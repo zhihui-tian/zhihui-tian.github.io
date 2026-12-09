@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score-based SDE, interactive</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+aside.check { margin: 1.8em 0; padding: 0.7em 1em; border: 1px solid #c9c9c9; border-radius: 4px; }
+aside.check::before { content: 'Check'; display: block; font-weight: bold; font-size: 0.85em; letter-spacing: 0.04em; }
+:lang(zh) aside.check::before { content: '检查题'; font-family: inherit; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre, aside.check { break-inside: avoid; } }
+</style>
+<link rel="stylesheet" href="interactive.css">
+</head>
+<body id="top">
+<nav class="nav" aria-label="Contents"><div class="in">
+  <span class="grp"><a href="roadmap.html">Roadmap</a></span>
+  <span class="grp"><a href="score-langevin-demo.html#ch1"><b>1</b>Score function</a><a href="score-langevin-demo.html#ch2"><b>2</b>Langevin dynamics</a><a href="score-langevin-demo.html#ch3"><b>3</b>Noise perturbation</a></span>
+  <span class="grp"><a href="score-matching-demo.html#ch4"><b>4</b>Denoising score matching</a><a href="score-matching-demo.html#ch5"><b>5</b>NCSN</a></span>
+  <span class="grp"><a href="diffusion-demo.html"><b>6</b>Diffusion model (DDPM)</a></span>
+  <span class="grp here"><a href="#top" aria-current="page"><b>7</b>Score-based SDE</a></span>
+  <span class="grp"><a href="deterministic-sampling-demo.html"><b>8</b>Probability flow ODE, DDIM</a></span>
+  <span class="grp"><a href="flow-matching-demo.html"><b>9</b>Flow matching</a></span>
+  <span class="grp"><a href="summary.html">Summary</a></span>
+</div></nav>
+<script>(function(){var n=document.querySelector('.nav .in'),h=n.querySelector('.here');n.scrollLeft=h.offsetLeft-(n.clientWidth-h.offsetWidth)/2;})();</script>
+
+<h1>Score-based SDE: diffusion in continuous time</h1>
+<p class="author">Diffusion course, part 1 · chapter 7</p>
+<p>Chapter 6 used 100 fixed steps. Let the steps become infinitely small and the process is described by an equation of motion, a stochastic differential equation (SDE). Three ideas. First, the forward SDE: noising is a continuous motion. In every instant a point is pulled slightly toward zero and given a tiny random kick. Then the reverse SDE: the same motion run backward in time is also an SDE, and the only unknown in it is the score. Finally, one framework: chapters 5 and 6 are two choices inside this one equation, and so is the kick-free sampling of chapter 8.</p>
+<p class="where">Generalizes chapters 5 and 6: both are tied to a fixed grid of steps and look unrelated. In continuous time they are one equation.</p>
+
+<section id="s7-1">
+<h2>7.1 Forward SDE: noising as continuous motion</h2>
+<p>The equation says how a point changes during a tiny time interval \(\mathrm{d}t\).</p>
+$$\underbrace{\mathrm{d}x}_{\text{tiny change of the point}} = \underbrace{f(t)\cdot x\cdot\mathrm{d}t}_{\text{pull toward zero}} + \underbrace{g(t)\cdot\mathrm{d}W}_{\text{tiny random kick}}$$
+<p>The two functions \(f\) and \(g\) are chosen by the designer; they are the noise schedule. Follow this equation from time 0 to time \(t\) and the point ends up at \(x_t = \alpha_t\cdot x_0 + \sigma_t\cdot\varepsilon\), the formula of chapter 6. The SDE is the same process, described instant by instant.</p>
+</section>
+
+<section id="s7-2">
+<h2>7.2 Reverse SDE: the same motion, backward in time</h2>
+<p>Run time from 1 back to 0. The backward motion obeys an equation with one extra term, and that term is the score of the noisy data at the current time.</p>
+$$\underbrace{\mathrm{d}x}_{\text{tiny change, going backward}} = \big[\underbrace{f(t)\cdot x}_{\text{undo the pull}} - \underbrace{g(t)^2\cdot s(x,t)}_{\text{move toward denser data}}\big]\,\mathrm{d}t + \underbrace{g(t)\cdot\mathrm{d}W}_{\text{tiny random kick}}$$
+<p>Everything here is known except the score \(s(x,t)\), and denoising score matching (chapter 4) learns it. So the recipe is: learn the score at every time, put it into this equation, and follow the equation from pure noise at \(t = 1\) down to \(t = 0\). This is why the method is called score-based.</p>
+
+<p>Run both directions. The paths are random in both, and the crowd of points has the same distribution at each time whichever way you go.</p>
+  <div class="card" id="cardS">
+    <div class="controls">
+      <div class="ctl">Direction
+        <div class="seg" id="segDir">
+          <button data-v="fwd" aria-pressed="true">forward SDE: data to noise</button>
+          <button data-v="rev" aria-pressed="false">reverse SDE: noise to data</button>
+        </div>
+      </div>
+      <button class="btn primary" id="btnRunS">Run again</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-rect" style="background:var(--s4)"></i>forward: data points and 40 of their paths (simulated)</span>
+      <span><i class="key-rect"></i>reverse: generated points and 40 of their paths (simulated)</span>
+      <span><i class="key-line"></i>density of the clean data p(x)</span>
+      <span><i class="key-line" style="border-color:var(--s4)"></i>exact density at the current time</span>
+    </div>
+    <canvas id="cvS" role="img" aria-label="Paths of 40 points through time under the forward or reverse SDE, and the histogram of all points at the current time."></canvas>
+    <div class="tip" id="tipS" hidden></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Time t now</div><div class="val" id="tS_t">0.00</div><div class="sub">0 is data, 1 is noise</div></div>
+      <div class="tile"><div class="lab">Width of the whole crowd</div><div class="val" id="tS_sd">–</div><div class="sub">standard deviation; pure noise is 1.00</div></div>
+    </div>
+  </div>
+<p>The simulation follows each equation in 100 small steps. The reverse direction uses a score learned from 800 data points, as in chapter 6.</p>
+</section>
+
+<section id="s7-3">
+<h2>7.3 One framework for the earlier chapters</h2>
+<div class="scroll-wrapper">
+<table aria-label="Earlier methods as choices inside the SDE framework">
+  <thead><tr><th>Method</th><th>Choice of \(f\) and \(g\)</th><th>Common name</th></tr></thead>
+  <tbody>
+    <tr><td>Chapter 5: NCSN</td><td>No pull toward zero; the noise only grows</td><td>Variance exploding SDE</td></tr>
+    <tr><td>Chapter 6: DDPM</td><td>Pull and noise balanced; the crowd stays bounded</td><td>Variance preserving SDE</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Their samplers fit the same picture. The chapter 6 sampler follows the reverse SDE with one step per noise level. The chapter 5 sampler reaches the same distributions by running Langevin steps at each level.</p>
+<p class="next">The reverse SDE still contains a random kick. The same framework also contains a motion with no kick at all that produces the same distributions. That is the next chapter.</p>
+</section>
+
+  <nav class="pager" aria-label="Previous and next page"><a class="prev" href="diffusion-demo.html"><small>← Previous</small>Chapter 6: Diffusion model (DDPM)</a><a class="next" href="deterministic-sampling-demo.html"><small>Next →</small>Chapter 8: Probability flow ODE and DDIM</a></nav>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- the running example ----------
+  const MU = 2, TAU = 0.5, T2 = TAU * TAU;
+  const XMIN = -5, XMAX = 5;
+  const SQ2PI = Math.sqrt(2 * Math.PI);
+  const gauss = z => Math.exp(-0.5 * z * z) / SQ2PI;
+  const pdfV = (x, v) => { const sd = Math.sqrt(v); return 0.5 * (gauss((x + MU) / sd) + gauss((x - MU) / sd)) / sd; };
+  const pdf = x => pdfV(x, T2);
+  let spare = null;
+  function randn() {
+    if (spare !== null) { const v = spare; spare = null; return v; }
+    let u = 0; while (u === 0) u = Math.random();
+    const r = Math.sqrt(-2 * Math.log(u)), th = 2 * Math.PI * Math.random();
+    spare = r * Math.sin(th);
+    return r * Math.cos(th);
+  }
+
+  // ---------- shared drawing helpers ----------
+  const FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const K_ = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const n of ['surface', 'ink', 'ink2', 'grid', 'axis', 's1', 's2', 's3', 's4']) {
+      K_[n] = cs.getPropertyValue('--' + n).trim();
+    }
+  }
+  function fit(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = FONT;
+    return { ctx, w, h };
+  }
+  const ML = 46, MR = 14;
+  const fmtNeg = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  const $ = id => document.getElementById(id);
+
+  function panelFrame(ctx, pw, p) {
+    const Y = v => p.top + p.h - (v - p.min) / (p.max - p.min) * p.h;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = K_.ink2;
+    ctx.textAlign = 'left';
+    ctx.fillText(p.title, ML, p.top - 13);
+    ctx.lineWidth = 1;
+    for (const t of p.ticks) {
+      const y = Math.round(Y(t)) + 0.5;
+      ctx.strokeStyle = (t === p.base) ? K_.axis : K_.grid;
+      ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillStyle = K_.ink2;
+      ctx.fillText(p.fmt(t), ML - 8, y);
+    }
+    return Y;
+  }
+  function curve(ctx, pw, p, Y, f, col) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, p.top - 2, pw, p.h + 4); ctx.clip();
+    ctx.beginPath();
+    for (let i = 0; i <= pw; i++) {
+      const x = XMIN + (i / pw) * (XMAX - XMIN), y = Y(f(x));
+      if (i) ctx.lineTo(ML + i, y); else ctx.moveTo(ML + i, y);
+    }
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function dot(ctx, x, y, r, col) {
+    ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fillStyle = K_.surface; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+  }
+  function xTicks(ctx, X, y) {
+    ctx.fillStyle = K_.ink2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const t of [-4, -2, 0, 2, 4]) ctx.fillText(fmtNeg(t, 0), X(t), y);
+    ctx.textAlign = 'right';
+    ctx.fillText('x', X(XMAX), y);
+  }
+  const NB = 50, BW = (XMAX - XMIN) / NB;   // display bins
+  function binCounts(arr, n, counts) {
+    counts.fill(0);
+    for (let i = 0; i < n; i++) {
+      const b = Math.floor((arr[i] - XMIN) / BW);
+      if (b >= 0 && b < NB) counts[b]++;
+    }
+  }
+  function hoverLine(ctx, pw, P, hover) {
+    if (hover < 0) return;
+    const hx = Math.round(ML + (hover + 0.5) * pw / NB) + 0.5;
+    ctx.strokeStyle = K_.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx, P.top); ctx.lineTo(hx, P.top + P.h); ctx.stroke();
+  }
+  function drawBars(ctx, pw, P, Y, counts, total, col, hover, alpha) {
+    const slot = pw / NB, bwPx = Math.max(1, Math.min(24, slot - 2));
+    ctx.fillStyle = col;
+    for (let b = 0; b < NB; b++) {
+      if (!counts[b]) continue;
+      const dens = counts[b] / (total * BW);
+      const x0 = ML + b * slot + (slot - bwPx) / 2, yb = Y(0);
+      const over = dens > P.max;
+      const yt = over ? P.top + 9 : Y(dens), hgt = yb - yt;
+      ctx.globalAlpha = alpha * ((hover === b) ? 0.75 : 1);
+      const r = over ? 0 : Math.min(4, bwPx / 2, hgt);
+      ctx.beginPath();
+      ctx.moveTo(x0, yb); ctx.lineTo(x0, yt + r); ctx.quadraticCurveTo(x0, yt, x0 + r, yt);
+      ctx.lineTo(x0 + bwPx - r, yt); ctx.quadraticCurveTo(x0 + bwPx, yt, x0 + bwPx, yt + r);
+      ctx.lineTo(x0 + bwPx, yb); ctx.closePath(); ctx.fill();
+      if (over) {   // bar taller than the axis: mark it as cut off
+        const mx = x0 + bwPx / 2;
+        ctx.beginPath(); ctx.moveTo(mx, P.top); ctx.lineTo(mx - 4, P.top + 6); ctx.lineTo(mx + 4, P.top + 6);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    hoverLine(ctx, pw, P, hover);
+  }
+  // hover tooltip over a panel; rowsFor(bin) -> [[text, name, color], ...]
+  function attachTip(cv, card, tip, P, rowsFor, setHover) {
+    function fill(b) {
+      const a = XMIN + b * BW;
+      tip.textContent = '';
+      const t = document.createElement('div'); t.className = 't';
+      t.textContent = 'x from ' + fmtNeg(a, 1) + ' to ' + fmtNeg(a + BW, 1);
+      tip.appendChild(t);
+      for (const [val, name, col] of rowsFor(b)) {
+        const r = document.createElement('div'); r.className = 'r';
+        const key = document.createElement('i'); key.className = 'k'; key.style.borderTopColor = col;
+        const v = document.createElement('b'); v.textContent = val;
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = name;
+        r.append(key, v, n); tip.appendChild(r);
+      }
+    }
+    function hide() { if (tip.hidden) return; tip.hidden = true; setHover(-1); }
+    cv.addEventListener('pointermove', e => {
+      const r = cv.getBoundingClientRect(), pw = r.width - ML - MR;
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const b = Math.floor((mx - ML) / (pw / NB));
+      if (my < P.top - 10 || my > P.top + P.h + 4 || b < 0 || b >= NB) { hide(); return; }
+      setHover(b);
+      tip.hidden = false;
+      fill(b);
+      const cr = card.getBoundingClientRect();
+      let left = e.clientX - cr.left + 14;
+      if (left + tip.offsetWidth > cr.width - 8) left = e.clientX - cr.left - tip.offsetWidth - 14;
+      tip.style.left = left + 'px';
+      tip.style.top = (e.clientY - cr.top - 10) + 'px';
+    });
+    cv.addEventListener('pointerleave', hide);
+    return fill;
+  }
+  function seg(id, fn) {
+    const el = $(id);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      for (const o of el.querySelectorAll('button')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+      fn(b.dataset.v);
+    });
+  }
+
+  // =====================================================
+  // Forward process and the learned predictor (same as chapter 6)
+  // =====================================================
+  const alphaT = t => Math.cos(Math.PI * t / 2), sigmaT = t => Math.sin(Math.PI * t / 2);
+  function pdfT(x, t) {   // exact density of x_t, for the comparison curve only
+    const a = alphaT(t), s = sigmaT(t), sd = Math.sqrt(a * a * T2 + s * s);
+    return 0.5 * (gauss((x + MU * a) / sd) + gauss((x - MU * a) / sd)) / sd;
+  }
+  const M = 800;
+  const data = new Float64Array(M);
+  for (let i = 0; i < M; i++) data[i] = (i < M / 2 ? -MU : MU) + TAU * randn();
+  // Stand-in for the network: for each time, the average clean point given the noisy point.
+  const GRID = 100, LO = -8, HI = 8, BWT = 0.1, NT = Math.round((HI - LO) / BWT), MINC = 8, ROUNDS = 100;
+  function trainTable(t) {
+    const a = alphaT(t), s = sigmaT(t);
+    const sum = new Float64Array(NT), cnt = new Float64Array(NT), val = new Float64Array(NT);
+    for (let r = 0; r < ROUNDS; r++) {
+      for (let i = 0; i < M; i++) {
+        const b = Math.floor((a * data[i] + s * randn() - LO) / BWT);
+        if (b >= 0 && b < NT) { sum[b] += data[i]; cnt[b]++; }
+      }
+    }
+    const ok = [];
+    for (let b = 0; b < NT; b++) if (cnt[b] >= MINC) { val[b] = sum[b] / cnt[b]; ok.push(b); }
+    for (let b = 0; b < NT; b++) {
+      if (cnt[b] >= MINC) continue;
+      let best = ok[0];
+      for (const o of ok) if (Math.abs(o - b) < Math.abs(best - b)) best = o;
+      val[b] = val[best];
+    }
+    return val;
+  }
+  const tables = [null];
+  for (let k = 1; k <= GRID; k++) tables[k] = trainTable(k / GRID);
+  function x0hat(val, x) {
+    const f = (x - LO) / BWT - 0.5, b0 = Math.floor(f), w = f - b0;
+    const g = b => val[Math.max(0, Math.min(NT - 1, b))];
+    return g(b0) * (1 - w) + g(b0 + 1) * w;
+  }
+
+  // =====================================================
+  // Chart S: paths of the forward and reverse SDE
+  // =====================================================
+  const cvS = $('cvS'), N = 1000, NPATH = 40;
+  const PP = { top: 24, h: 240, min: 0, max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], base: null,
+               title: 'paths of 40 points through time: data at the bottom (t = 0), noise at the top (t = 1)', fmt: t => t.toFixed(2) };
+  const PQ = { top: 326, h: 150, min: 0, max: 0.9, ticks: [0, 0.2, 0.4, 0.6, 0.8], base: 0,
+               title: 'histogram of all points at the current time (simulated)', fmt: t => t.toFixed(1) };
+  const sCounts = new Float64Array(NB);
+  let dir = 'fwd', pos = [], pathIdx = [], reveal = 1, revealT0 = 0, animating = false, hoverS = -1;
+  const REVEAL_MS = 3500;
+  const timeOf = j => dir === 'fwd' ? j / GRID : 1 - j / GRID;   // time after j steps
+
+  function runSDE() {
+    if (dir === 'fwd') {
+      // Forward SDE, followed on a grid: over one small step the point is scaled by a and gets a kick of size b.
+      pos = [Float64Array.from(data)];
+      for (let j = 1; j <= GRID; j++) {
+        const t0 = (j - 1) / GRID, t1 = j / GRID;
+        const a = alphaT(t1) / alphaT(t0), b = Math.sqrt(Math.max(0, sigmaT(t1) ** 2 - a * a * sigmaT(t0) ** 2));
+        const prev = pos[j - 1], next = new Float64Array(M);
+        for (let i = 0; i < M; i++) next[i] = a * prev[i] + b * randn();
+        pos.push(next);
+      }
+      pathIdx = Array.from({ length: NPATH }, (_, q) => Math.floor((q + 0.5) * M / NPATH));
+    } else {
+      // Reverse SDE, followed on the same grid with the learned predictor (the chapter 6 sampler).
+      pos = [Float64Array.from({ length: N }, () => randn())];
+      for (let j = 1; j <= GRID; j++) {
+        const k = GRID - j + 1, t = k / GRID, s = (k - 1) / GRID;
+        const at = alphaT(t), st = sigmaT(t), as = alphaT(s), ss = sigmaT(s);
+        const ats = at / as, vts = st * st - ats * ats * ss * ss;
+        const c1 = ats * ss * ss / (st * st), c2 = as * vts / (st * st), kick = Math.sqrt(Math.max(0, vts * ss * ss / (st * st)));
+        const prev = pos[j - 1], next = new Float64Array(N), tab = tables[k];
+        for (let i = 0; i < N; i++) next[i] = c1 * prev[i] + c2 * x0hat(tab, prev[i]) + kick * randn();
+        pos.push(next);
+      }
+      pathIdx = Array.from({ length: NPATH }, (_, q) => q);
+    }
+    reveal = 0; revealT0 = null; animating = true;
+  }
+
+  function drawS() {
+    const { ctx, w } = fit(cvS);
+    const pw = w - ML - MR;
+    const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+    const Yt = panelFrame(ctx, pw, PP);
+    const col = dir === 'fwd' ? K_.s4 : K_.s3;
+    const upto = reveal * GRID, full = Math.floor(upto), frac = upto - full;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, PP.top - 5, pw, PP.h + 10); ctx.clip();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.25; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = 0.8;
+    for (const i of pathIdx) {
+      ctx.beginPath();
+      ctx.moveTo(X(pos[0][i]), Yt(timeOf(0)));
+      for (let j = 1; j <= full; j++) ctx.lineTo(X(pos[j][i]), Yt(timeOf(j)));
+      if (full < GRID && frac > 0) {
+        const xa = pos[full][i], xb = pos[full + 1][i];
+        ctx.lineTo(X(xa + (xb - xa) * frac), Yt(timeOf(full + frac)));
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (const i of pathIdx) {
+      const xa = pos[full][i], xb = pos[Math.min(GRID, full + 1)][i];
+      dot(ctx, X(xa + (xb - xa) * frac), Yt(timeOf(full + frac)), 3, col);
+    }
+    ctx.restore();
+    xTicks(ctx, X, PP.top + PP.h + 16);
+
+    const Y = panelFrame(ctx, pw, PQ);
+    const cur = pos[full], tNow = timeOf(full);
+    binCounts(cur, cur.length, sCounts);
+    drawBars(ctx, pw, PQ, Y, sCounts, cur.length, col, hoverS, dir === 'fwd' ? 0.5 : 1);
+    curve(ctx, pw, PQ, Y, x => pdfT(x, tNow), K_.s4);
+    curve(ctx, pw, PQ, Y, pdf, K_.s1);
+    xTicks(ctx, X, PQ.top + PQ.h + 16);
+
+    let m = 0, q = 0;
+    for (let i = 0; i < cur.length; i++) m += cur[i];
+    m /= cur.length;
+    for (let i = 0; i < cur.length; i++) q += (cur[i] - m) * (cur[i] - m);
+    $('tS_t').textContent = tNow.toFixed(2);
+    $('tS_sd').textContent = Math.sqrt(q / cur.length).toFixed(2);
+  }
+  attachTip(cvS, $('cardS'), $('tipS'), PQ, b => {
+    const mid = XMIN + (b + 0.5) * BW, cur = pos[Math.floor(reveal * GRID)];
+    return [[(sCounts[b] / (cur.length * BW)).toFixed(2), 'points (simulated)', dir === 'fwd' ? K_.s4 : K_.s3],
+            [pdfT(mid, timeOf(Math.floor(reveal * GRID))).toFixed(2), 'exact density at this time', K_.s4],
+            [pdf(mid).toFixed(2), 'clean data density', K_.s1]];
+  }, b => { hoverS = b; if (!animating) drawS(); });
+
+  seg('segDir', v => { dir = v; runSDE(); });
+  $('btnRunS').addEventListener('click', runSDE);
+
+  // ---------- loop and boot ----------
+  function frame(now) {
+    if (animating) {
+      if (revealT0 === null) revealT0 = now;   // the clock starts at the first drawn frame
+      reveal = Math.max(0, Math.min(1, (now - revealT0) / REVEAL_MS));
+      if (reveal >= 1) animating = false;
+      drawS();
+    }
+    requestAnimationFrame(frame);
+  }
+  function redrawAll() { readColors(); drawS(); }
+  readColors();
+  runSDE();
+  drawS();
+  window.addEventListener('resize', redrawAll);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

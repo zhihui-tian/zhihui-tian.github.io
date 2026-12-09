@@ -1,4 +1,4 @@
-# Links in the top navigation bar (anchors on the single home page).
+# Links in the top navigation bar: anchors on the home page, then the separate pages.
 main:
   - title: "About Me"
     url: "/#about-me"
@@ -14,5 +14,7 @@ main:
     url: "/#-experience"
   - title: "Education"
     url: "/#-education"
+  - title: "Blog"
+    url: "/blog/"
   - title: "CV"
     url: "/files/Zhihui_Tian_CV.pdf"

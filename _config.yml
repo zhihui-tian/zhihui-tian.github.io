@@ -67,6 +67,8 @@ include:
 exclude:
   - docs
   - README.md
+  - run_server.sh
+  - sync_blog.sh
   - google_scholar_crawler
   - "*.sublime-project"
   - "*.sublime-workspace"
