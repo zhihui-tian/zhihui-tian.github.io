@@ -64,7 +64,7 @@ More broadly, I am interested in scientific machine learning, surrogate modeling
 
 # 🎬 Demo
 
-<div style="width:100%;max-width:480px;aspect-ratio:1/1;overflow:hidden;border-radius:6px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.15);">
+<div style="width:100%;max-width:320px;aspect-ratio:1/1;overflow:hidden;border-radius:6px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.15);">
   <video src="files/grain_growth_3dprimme.mp4" poster="images/demo_3dprimme_poster.png" autoplay loop muted playsinline style="display:block;width:100%;height:100%;object-fit:cover;transform:translateY(-2.5%) scale(1.65);transform-origin:center;"></video>
 </div>
 
