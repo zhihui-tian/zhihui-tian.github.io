@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffusion model (DDPM), interactive</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+aside.check { margin: 1.8em 0; padding: 0.7em 1em; border: 1px solid #c9c9c9; border-radius: 4px; }
+aside.check::before { content: 'Check'; display: block; font-weight: bold; font-size: 0.85em; letter-spacing: 0.04em; }
+:lang(zh) aside.check::before { content: '检查题'; font-family: inherit; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre, aside.check { break-inside: avoid; } }
+</style>
+<link rel="stylesheet" href="interactive.css">
+</head>
+<body id="top">
+<nav class="nav" aria-label="Contents"><div class="in">
+  <span class="grp"><a href="roadmap.html">Roadmap</a></span>
+  <span class="grp"><a href="score-langevin-demo.html#ch1"><b>1</b>Score function</a><a href="score-langevin-demo.html#ch2"><b>2</b>Langevin dynamics</a><a href="score-langevin-demo.html#ch3"><b>3</b>Noise perturbation</a></span>
+  <span class="grp"><a href="score-matching-demo.html#ch4"><b>4</b>Denoising score matching</a><a href="score-matching-demo.html#ch5"><b>5</b>NCSN</a></span>
+  <span class="grp here"><a href="#top" aria-current="page"><b>6</b>Diffusion model (DDPM)</a></span>
+  <span class="grp"><a href="score-sde-demo.html"><b>7</b>Score-based SDE</a></span>
+  <span class="grp"><a href="deterministic-sampling-demo.html"><b>8</b>Probability flow ODE, DDIM</a></span>
+  <span class="grp"><a href="flow-matching-demo.html"><b>9</b>Flow matching</a></span>
+  <span class="grp"><a href="summary.html">Summary</a></span>
+</div></nav>
+<script>(function(){var n=document.querySelector('.nav .in'),h=n.querySelector('.here');n.scrollLeft=h.offsetLeft-(n.clientWidth-h.offsetWidth)/2;})();</script>
+
+<h1>Diffusion model (DDPM)</h1>
+<p class="author">Diffusion course, part 1 · chapter 6</p>
+<p>Chapter 5 used four hand-picked noise levels. A diffusion model replaces them with one continuous process. It has three parts. First, <strong>forward</strong>: turn data into pure noise, gradually. This is a fixed formula with nothing to learn. Then <strong>training</strong>: at every moment of that process, learn to predict the noise that was added. This is chapter 4 again. Finally, <strong>sampling</strong>: start from pure noise and undo it in small steps.</p>
+<p class="where">Fixes two limits of chapter 5: the ladder of noise levels is hand-made, and sampling starts from an arbitrary point.</p>
+
+<section id="s6-1">
+<h2>6.1 Forward process: from data to pure noise</h2>
+<p>Time \(t\) runs from 0 (clean data) to 1 (pure noise). At time \(t\), each data point is shrunk toward zero and has noise added.</p>
+$$\underbrace{x_t}_{\text{point at time } t} = \underbrace{\alpha_t \cdot x_0}_{\text{signal, fading}} + \underbrace{\sigma_t \cdot \varepsilon}_{\text{noise, growing}}$$
+<p>As \(t\) grows, the factor \(\alpha_t\) on the clean point fades and the factor \(\sigma_t\) on the noise grows.</p>
+<div class="card" id="cardH">
+    <div class="controls">
+      <label class="ctl grow"><span>Time t = <span id="tLab">0.00</span></span>
+        <input type="range" id="tR" min="0" max="1" step="0.01" value="0">
+      </label>
+      <button class="btn primary" id="btnPlayH">Play</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-line"></i>density of the clean data p(x)</span>
+      <span><i class="key-rect" style="background:var(--s4)"></i>the 800 data points at time t (simulated)</span>
+      <span><i class="key-line" style="border-color:var(--s4)"></i>exact density at time t</span>
+      <span><i class="key-dot"></i>six example points</span>
+    </div>
+    <canvas id="cvH" role="img" aria-label="The 800 data points at time t of the forward process, with their histogram and the exact density at that time."></canvas>
+    <div class="tip" id="tipH" hidden></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Time t</div><div class="val" id="tH_t">0.00</div><div class="sub">0 is data, 1 is noise</div></div>
+      <div class="tile"><div class="lab">Signal kept</div><div class="val" id="tH_a">1.00</div><div class="sub">the factor α on the clean point</div></div>
+      <div class="tile"><div class="lab">Noise level</div><div class="val" id="tH_s">0.00</div><div class="sub">the factor σ on the noise</div></div>
+    </div>
+  </div>
+<p>At \(t = 1\) no signal is left. Whatever the data was, it ends as the same bell curve, and you can draw points from a bell curve directly. This gives sampling a known starting point, which chapter 5 did not have.</p>
+</section>
+
+<section id="s6-2">
+<h2>6.2 Noise prediction: train to predict the added noise</h2>
+<p>Take a data point, pick a random time, add the noise for that time, and ask the network which noise was added.</p>
+$$\text{loss} = \text{average of } \big(\varepsilon_\theta(x_t, t) - \varepsilon\big)^2 \quad \text{over data points, times and noise}$$
+<p>This is the denoising trick of chapter 4, done at every time by one network that also receives \(t\). Predicting the noise and predicting the score are the same thing rescaled: \(\varepsilon_\theta = -\sigma_t \cdot s_\theta\). On this page a table of averages stands in for the network, built from the 800 data points only.</p>
+</section>
+
+<section id="s6-3">
+<h2>6.3 Reverse process: from pure noise back to data</h2>
+<p>1,000 points start on the bell curve at \(t = 1\). Each step goes a little back in time: predict the noise in the point, remove part of it, and add a small fresh kick.</p>
+<div class="card" id="cardJ">
+    <div class="controls">
+      <button class="btn primary" id="btnGen">Generate</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-line"></i>true density p(x), for checking</span>
+      <span><i class="key-rect"></i>histogram of the 1,000 generated points (simulated)</span>
+      <span><i class="key-line" style="border-color:var(--s4)"></i>exact density at the current time, for checking</span>
+    </div>
+    <canvas id="cvJ" class="chain" role="img" aria-label="Histogram of 1,000 points being generated by the reverse process, against the true density."></canvas>
+    <div class="tip" id="tipJ" hidden></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Time t</div><div class="val" id="tJ_t">1.00</div><div class="sub" id="tJ_k">step 0 of 100</div></div>
+      <div class="tile"><div class="lab">Points on the left (x &lt; 0)</div><div class="val" id="tJ_l">50%</div><div class="sub">target 50%</div></div>
+      <div class="tile"><div class="lab">Points on the right (x &gt; 0)</div><div class="val" id="tJ_r">50%</div><div class="sub">target 50%</div></div>
+    </div>
+  </div>
+<div class="scroll-wrapper">
+<table aria-label="Chapter 5 and chapter 6 compared">
+  <thead><tr><th></th><th>Where sampling starts</th><th>Steps</th><th>Noise levels</th></tr></thead>
+  <tbody>
+    <tr><td>Chapter 5: ladder</td><td>An arbitrary point (\(x = +3\))</td><td>1,200</td><td>4, chosen by hand, 300 steps at each</td></tr>
+    <tr><td>Chapter 6: diffusion</td><td>Pure noise, known exactly</td><td>100</td><td>100, one step at each</td></tr>
+  </tbody>
+</table>
+</div>
+<p>One step per level is enough because neighbouring levels are so close together. After each step the points are already almost where the next level needs them, so nothing has to settle and nothing has to cross a valley.</p>
+<p class="next">Each sampling step still contains a random kick. Next is chapter 7, the score-based SDE, which describes this process in continuous time. Chapter 8 then shows that the kick can be removed, which makes sampling a smooth path from noise to data and leads to flow matching.</p>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="score-matching-demo.html"><small>← Previous</small>Chapters 4 and 5: Denoising score matching, NCSN</a><a class="next" href="score-sde-demo.html"><small>Next →</small>Chapter 7: Score-based SDE</a></nav>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- the running example ----------
+  const MU = 2, TAU = 0.5, T2 = TAU * TAU;
+  const XMIN = -5, XMAX = 5;
+  const SQ2PI = Math.sqrt(2 * Math.PI);
+  const gauss = z => Math.exp(-0.5 * z * z) / SQ2PI;
+  const pdfV = (x, v) => { const sd = Math.sqrt(v); return 0.5 * (gauss((x + MU) / sd) + gauss((x - MU) / sd)) / sd; };
+  const pdf = x => pdfV(x, T2);
+  let spare = null;
+  function randn() {
+    if (spare !== null) { const v = spare; spare = null; return v; }
+    let u = 0; while (u === 0) u = Math.random();
+    const r = Math.sqrt(-2 * Math.log(u)), th = 2 * Math.PI * Math.random();
+    spare = r * Math.sin(th);
+    return r * Math.cos(th);
+  }
+
+  // ---------- shared drawing helpers ----------
+  const FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const K = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const n of ['surface', 'ink', 'ink2', 'grid', 'axis', 's1', 's2', 's3', 's4']) {
+      K[n] = cs.getPropertyValue('--' + n).trim();
+    }
+  }
+  function fit(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = FONT;
+    return { ctx, w, h };
+  }
+  const ML = 46, MR = 14;
+  const fmtNeg = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  const $ = id => document.getElementById(id);
+
+  function panelFrame(ctx, pw, p) {
+    const Y = v => p.top + p.h - (v - p.min) / (p.max - p.min) * p.h;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = K.ink2;
+    ctx.textAlign = 'left';
+    ctx.fillText(p.title, ML, p.top - 13);
+    ctx.lineWidth = 1;
+    for (const t of p.ticks) {
+      const y = Math.round(Y(t)) + 0.5;
+      ctx.strokeStyle = (t === p.base) ? K.axis : K.grid;
+      ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillStyle = K.ink2;
+      ctx.fillText(p.fmt(t), ML - 8, y);
+    }
+    return Y;
+  }
+  function curve(ctx, pw, p, Y, f, col) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, p.top - 2, pw, p.h + 4); ctx.clip();
+    ctx.beginPath();
+    for (let i = 0; i <= pw; i++) {
+      const x = XMIN + (i / pw) * (XMAX - XMIN), y = Y(f(x));
+      if (i) ctx.lineTo(ML + i, y); else ctx.moveTo(ML + i, y);
+    }
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function dot(ctx, x, y, r, col) {
+    ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fillStyle = K.surface; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+  }
+  function xTicks(ctx, X, y) {
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const t of [-4, -2, 0, 2, 4]) ctx.fillText(fmtNeg(t, 0), X(t), y);
+    ctx.textAlign = 'right';
+    ctx.fillText('x', X(XMAX), y);
+  }
+  const NB = 50, BW = (XMAX - XMIN) / NB;   // display bins
+  function binCounts(arr, n, counts) {
+    counts.fill(0);
+    for (let i = 0; i < n; i++) {
+      const b = Math.floor((arr[i] - XMIN) / BW);
+      if (b >= 0 && b < NB) counts[b]++;
+    }
+  }
+  function hoverLine(ctx, pw, P, hover) {
+    if (hover < 0) return;
+    const hx = Math.round(ML + (hover + 0.5) * pw / NB) + 0.5;
+    ctx.strokeStyle = K.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx, P.top); ctx.lineTo(hx, P.top + P.h); ctx.stroke();
+  }
+  function drawBars(ctx, pw, P, Y, counts, total, col, hover, alpha) {
+    const slot = pw / NB, bwPx = Math.max(1, Math.min(24, slot - 2));
+    ctx.fillStyle = col;
+    for (let b = 0; b < NB; b++) {
+      if (!counts[b]) continue;
+      const dens = counts[b] / (total * BW);
+      const x0 = ML + b * slot + (slot - bwPx) / 2, yb = Y(0);
+      const over = dens > P.max;
+      const yt = over ? P.top + 9 : Y(dens), hgt = yb - yt;
+      ctx.globalAlpha = alpha * ((hover === b) ? 0.75 : 1);
+      const r = over ? 0 : Math.min(4, bwPx / 2, hgt);
+      ctx.beginPath();
+      ctx.moveTo(x0, yb); ctx.lineTo(x0, yt + r); ctx.quadraticCurveTo(x0, yt, x0 + r, yt);
+      ctx.lineTo(x0 + bwPx - r, yt); ctx.quadraticCurveTo(x0 + bwPx, yt, x0 + bwPx, yt + r);
+      ctx.lineTo(x0 + bwPx, yb); ctx.closePath(); ctx.fill();
+      if (over) {   // bar taller than the axis: mark it as cut off
+        const mx = x0 + bwPx / 2;
+        ctx.beginPath(); ctx.moveTo(mx, P.top); ctx.lineTo(mx - 4, P.top + 6); ctx.lineTo(mx + 4, P.top + 6);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    hoverLine(ctx, pw, P, hover);
+  }
+  // hover tooltip over a panel; rowsFor(bin) -> [[text, name, color], ...]
+  function attachTip(cv, card, tip, P, rowsFor, setHover) {
+    function fill(b) {
+      const a = XMIN + b * BW;
+      tip.textContent = '';
+      const t = document.createElement('div'); t.className = 't';
+      t.textContent = 'x from ' + fmtNeg(a, 1) + ' to ' + fmtNeg(a + BW, 1);
+      tip.appendChild(t);
+      for (const [val, name, col] of rowsFor(b)) {
+        const r = document.createElement('div'); r.className = 'r';
+        const key = document.createElement('i'); key.className = 'k'; key.style.borderTopColor = col;
+        const v = document.createElement('b'); v.textContent = val;
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = name;
+        r.append(key, v, n); tip.appendChild(r);
+      }
+    }
+    function hide() { if (tip.hidden) return; tip.hidden = true; setHover(-1); }
+    cv.addEventListener('pointermove', e => {
+      const r = cv.getBoundingClientRect(), pw = r.width - ML - MR;
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const b = Math.floor((mx - ML) / (pw / NB));
+      if (my < P.top - 10 || my > P.top + P.h + 4 || b < 0 || b >= NB) { hide(); return; }
+      setHover(b);
+      tip.hidden = false;
+      fill(b);
+      const cr = card.getBoundingClientRect();
+      let left = e.clientX - cr.left + 14;
+      if (left + tip.offsetWidth > cr.width - 8) left = e.clientX - cr.left - tip.offsetWidth - 14;
+      tip.style.left = left + 'px';
+      tip.style.top = (e.clientY - cr.top - 10) + 'px';
+    });
+    cv.addEventListener('pointerleave', hide);
+    return fill;
+  }
+  function seg(id, fn) {
+    const el = $(id);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      for (const o of el.querySelectorAll('button')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+      fn(b.dataset.v);
+    });
+  }
+
+  // =====================================================
+  // The forward process: x_t = alpha_t * x_0 + sigma_t * eps
+  // =====================================================
+  const alphaT = t => Math.cos(Math.PI * t / 2), sigmaT = t => Math.sin(Math.PI * t / 2);
+  // exact density of x_t for the two-bump example (for the comparison curves only)
+  function pdfT(x, t) {
+    const a = alphaT(t), s = sigmaT(t), sd = Math.sqrt(a * a * T2 + s * s);
+    return 0.5 * (gauss((x + MU * a) / sd) + gauss((x - MU * a) / sd)) / sd;
+  }
+  const M = 800;
+  const data = new Float64Array(M), hEps = new Float64Array(M), hJit = new Float32Array(M), hPos = new Float64Array(M);
+  for (let i = 0; i < M; i++) { data[i] = (i < M / 2 ? -MU : MU) + TAU * randn(); hEps[i] = randn(); hJit[i] = Math.random(); }
+  const order = Array.from({ length: M }, (_, i) => i).sort((a, b) => data[a] - data[b]);
+  const EXAMPLES = [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(q => order[Math.floor(q * M)]);
+
+  const cvH = $('cvH');
+  const PH = { top: 24, h: 170, min: 0, max: 0.9, ticks: [0, 0.2, 0.4, 0.6, 0.8], base: 0,
+               title: 'density of the clean data, and of the data at time t (simulated)', fmt: t => t.toFixed(1) };
+  const ROW_H = { top: 238, h: 40 };
+  const hCounts = new Float64Array(NB);
+  let tH = 0, playingH = false, hoverH = -1;
+
+  function drawH() {
+    const { ctx, w } = fit(cvH);
+    const pw = w - ML - MR;
+    const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+    const Y = panelFrame(ctx, pw, PH);
+    const a = alphaT(tH), s = sigmaT(tH);
+    for (let i = 0; i < M; i++) hPos[i] = a * data[i] + s * hEps[i];
+    binCounts(hPos, M, hCounts);
+    drawBars(ctx, pw, PH, Y, hCounts, M, K.s4, hoverH, 0.5);
+    curve(ctx, pw, PH, Y, x => pdfT(x, tH), K.s4);
+    curve(ctx, pw, PH, Y, pdf, K.s1);
+    xTicks(ctx, X, PH.top + PH.h + 16);
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('each dot is one data point, at its position at time t', ML, ROW_H.top - 12);
+    const yD = i => ROW_H.top + 3 + hJit[i] * (ROW_H.h - 6);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, ROW_H.top - 6, pw, ROW_H.h + 12); ctx.clip();
+    ctx.fillStyle = K.s4; ctx.globalAlpha = 0.65;
+    for (let i = 0; i < M; i++) { ctx.beginPath(); ctx.arc(X(hPos[i]), yD(i), 1.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    for (const i of EXAMPLES) dot(ctx, X(hPos[i]), yD(i), 3.5, K.ink);
+    ctx.restore();
+  }
+  function setT(t) {
+    tH = Math.max(0, Math.min(1, t));
+    $('tR').value = tH;
+    $('tLab').textContent = tH.toFixed(2);
+    $('tH_t').textContent = tH.toFixed(2);
+    $('tH_a').textContent = alphaT(tH).toFixed(2);
+    $('tH_s').textContent = sigmaT(tH).toFixed(2);
+    drawH();
+  }
+  function setPlayingH(on) { playingH = on; $('btnPlayH').textContent = on ? 'Pause' : 'Play'; }
+  $('tR').addEventListener('input', e => { setPlayingH(false); setT(parseFloat(e.target.value)); });
+  $('btnPlayH').addEventListener('click', () => { if (!playingH && tH >= 1) setT(0); setPlayingH(!playingH); });
+  attachTip(cvH, $('cardH'), $('tipH'), PH, b => {
+    const mid = XMIN + (b + 0.5) * BW;
+    return [[(hCounts[b] / (M * BW)).toFixed(2), 'data at time t (simulated)', K.s4],
+            [pdfT(mid, tH).toFixed(2), 'exact density at time t', K.s4],
+            [pdf(mid).toFixed(2), 'clean data density', K.s1]];
+  }, b => { hoverH = b; if (!playingH) drawH(); });
+
+  // =====================================================
+  // Training stand-in: for each time, a table of the average clean point given the noisy point.
+  // The average noise follows from it exactly: eps_hat = (x_t - alpha_t * x0_hat) / sigma_t.
+  // =====================================================
+  const KSTEPS = 100, LO = -8, HI = 8, BWT = 0.1, NT = Math.round((HI - LO) / BWT), MINC = 8, ROUNDS = 100;
+  function trainTable(t) {
+    const a = alphaT(t), s = sigmaT(t);
+    const sum = new Float64Array(NT), cnt = new Float64Array(NT), val = new Float64Array(NT);
+    for (let r = 0; r < ROUNDS; r++) {
+      for (let i = 0; i < M; i++) {
+        const b = Math.floor((a * data[i] + s * randn() - LO) / BWT);
+        if (b >= 0 && b < NT) { sum[b] += data[i]; cnt[b]++; }
+      }
+    }
+    const ok = [];
+    for (let b = 0; b < NT; b++) if (cnt[b] >= MINC) { val[b] = sum[b] / cnt[b]; ok.push(b); }
+    for (let b = 0; b < NT; b++) {   // intervals with too few points borrow the nearest learned value
+      if (cnt[b] >= MINC) continue;
+      let best = ok[0];
+      for (const o of ok) if (Math.abs(o - b) < Math.abs(best - b)) best = o;
+      val[b] = val[best];
+    }
+    return val;
+  }
+  const tables = [null];
+  for (let k = 1; k <= KSTEPS; k++) tables[k] = trainTable(k / KSTEPS);
+  function x0hat(val, x) {
+    const f = (x - LO) / BWT - 0.5, b0 = Math.floor(f), w = f - b0;
+    const g = b => val[Math.max(0, Math.min(NT - 1, b))];
+    return g(b0) * (1 - w) + g(b0 + 1) * w;
+  }
+
+  // =====================================================
+  // Sampling: start from pure noise at t = 1 and step back to t = 0
+  // =====================================================
+  const cvJ = $('cvJ'), N = 1000;
+  const PB = { top: 24, h: 190, min: 0, max: 0.9, ticks: [0, 0.2, 0.4, 0.6, 0.8], base: 0,
+               title: 'true density and histogram of generated points (simulated)', fmt: t => t.toFixed(1) };
+  const STRIP = { top: 268, h: 44 };
+  const J = { xs: new Float64Array(N), jit: new Float32Array(N), counts: new Float64Array(NB), k: KSTEPS, running: false, hover: -1 };
+  for (let i = 0; i < N; i++) { J.xs[i] = randn(); J.jit[i] = Math.random(); }
+
+  function drawJ() {
+    const { ctx, w } = fit(cvJ);
+    const pw = w - ML - MR;
+    const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+    const Y = panelFrame(ctx, pw, PB);
+    binCounts(J.xs, N, J.counts);
+    drawBars(ctx, pw, PB, Y, J.counts, N, K.s3, J.hover, 1);
+    const t = J.k / KSTEPS;
+    if (J.k > 0) curve(ctx, pw, PB, Y, x => pdfT(x, t), K.s4);
+    curve(ctx, pw, PB, Y, pdf, K.s1);
+    xTicks(ctx, X, PB.top + PB.h + 16);
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('each dot is one generated point, at its current x', ML, STRIP.top - 12);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, STRIP.top - 4, pw, STRIP.h + 8); ctx.clip();
+    ctx.fillStyle = K.s3; ctx.globalAlpha = 0.5;
+    for (let i = 0; i < N; i++) {
+      ctx.beginPath();
+      ctx.arc(X(J.xs[i]), STRIP.top + 3 + J.jit[i] * (STRIP.h - 6), 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function statsJ() {
+    let left = 0;
+    for (let i = 0; i < N; i++) if (J.xs[i] < 0) left++;
+    const lp = left / N * 100;
+    $('tJ_t').textContent = (J.k / KSTEPS).toFixed(2);
+    $('tJ_k').textContent = 'step ' + (KSTEPS - J.k) + ' of ' + KSTEPS;
+    $('tJ_l').textContent = lp.toFixed(1) + '%';
+    $('tJ_r').textContent = (100 - lp).toFixed(1) + '%';
+  }
+  const fillTipJ = attachTip(cvJ, $('cardJ'), $('tipJ'), PB, b => {
+    const mid = XMIN + (b + 0.5) * BW;
+    const rows = [[(J.counts[b] / (N * BW)).toFixed(2), 'generated points (simulated)', K.s3], [pdf(mid).toFixed(2), 'true density', K.s1]];
+    if (J.k > 0) rows.push([pdfT(mid, J.k / KSTEPS).toFixed(2), 'exact density at this time', K.s4]);
+    return rows;
+  }, b => { J.hover = b; if (!J.running) drawJ(); });
+  function renderJ() { drawJ(); statsJ(); if (J.hover >= 0) fillTipJ(J.hover); }
+  // One reverse step, from time t = k/K to s = (k-1)/K.
+  function reverseStep() {
+    const k = J.k, t = k / KSTEPS, s = (k - 1) / KSTEPS;
+    const at = alphaT(t), st = sigmaT(t), as = alphaT(s), ss = sigmaT(s);
+    const ats = at / as, vts = st * st - ats * ats * ss * ss;
+    const c1 = ats * ss * ss / (st * st), c2 = as * vts / (st * st);
+    const kick = Math.sqrt(Math.max(0, vts * ss * ss / (st * st)));
+    const tab = tables[k];
+    for (let i = 0; i < N; i++) J.xs[i] = c1 * J.xs[i] + c2 * x0hat(tab, J.xs[i]) + kick * randn();
+    J.k = k - 1;
+  }
+  $('btnGen').addEventListener('click', () => {
+    for (let i = 0; i < N; i++) J.xs[i] = randn();
+    J.k = KSTEPS; J.running = true;
+    $('btnGen').textContent = 'Generate again';
+    renderJ();
+  });
+
+  // ---------- loop and boot ----------
+  let frameN = 0;
+  function frame() {
+    frameN++;
+    if (playingH) { setT(tH + 1 / 360); if (tH >= 1) setPlayingH(false); }
+    if (J.running && frameN % 2 === 0) { reverseStep(); if (J.k === 0) J.running = false; renderJ(); }
+    requestAnimationFrame(frame);
+  }
+  function redrawAll() { readColors(); drawH(); drawJ(); }
+  readColors();
+  setT(0);
+  renderJ();
+  window.addEventListener('resize', redrawAll);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning the score and noise levels, interactive</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+aside.check { margin: 1.8em 0; padding: 0.7em 1em; border: 1px solid #c9c9c9; border-radius: 4px; }
+aside.check::before { content: 'Check'; display: block; font-weight: bold; font-size: 0.85em; letter-spacing: 0.04em; }
+:lang(zh) aside.check::before { content: '检查题'; font-family: inherit; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre, aside.check { break-inside: avoid; } }
+</style>
+<link rel="stylesheet" href="interactive.css">
+</head>
+<body id="top">
+<nav class="nav" aria-label="Contents"><div class="in">
+  <span class="grp"><a href="roadmap.html">Roadmap</a></span>
+  <span class="grp"><a href="score-langevin-demo.html#ch1"><b>1</b>Score function</a><a href="score-langevin-demo.html#ch2"><b>2</b>Langevin dynamics</a><a href="score-langevin-demo.html#ch3"><b>3</b>Noise perturbation</a></span>
+  <span class="grp here"><a href="#ch4" aria-current="page"><b>4</b>Denoising score matching</a><a href="#ch5" aria-current="page"><b>5</b>NCSN</a></span>
+  <span class="grp"><a href="diffusion-demo.html"><b>6</b>Diffusion model (DDPM)</a></span>
+  <span class="grp"><a href="score-sde-demo.html"><b>7</b>Score-based SDE</a></span>
+  <span class="grp"><a href="deterministic-sampling-demo.html"><b>8</b>Probability flow ODE, DDIM</a></span>
+  <span class="grp"><a href="flow-matching-demo.html"><b>9</b>Flow matching</a></span>
+  <span class="grp"><a href="summary.html">Summary</a></span>
+</div></nav>
+<script>(function(){var n=document.querySelector('.nav .in'),h=n.querySelector('.here');n.scrollLeft=h.offsetLeft-(n.clientWidth-h.offsetWidth)/2;})();</script>
+
+<h1>Score matching, then sampling across noise levels</h1>
+<p class="author">Diffusion course, part 1 · chapters 4 and 5</p>
+<p>Two ideas, on the same two-bump example. Nothing on this page uses the formula for \(p(x)\) to learn or to sample: it only uses 800 data points. First, <strong>score matching</strong> means training a model so that its score matches the score of the data. The practical version, denoising score matching, does it from data alone: add noise to each point, then predict the arrow back to the clean point. Second, sampling is a separate step: learn the score at several noise levels, then run Langevin dynamics from the strongest level down to the weakest.</p>
+
+<section id="ch4">
+<h2>4. Denoising score matching (DSM): learn the score by denoising</h2>
+<p class="where">Fixes a limit of chapters 1 to 3: they were handed the exact score, but in practice there are only data points.</p>
+<p>Until now the simulations were handed the exact score. In practice you only have data points. The trick is to add the noise yourself. Then, for every noisy point, you know the arrow that leads back to its clean point. The average of those arrows at each location is the score of the noisy data.</p>
+$$\underbrace{x_t = x_0 + \sigma \cdot \varepsilon}_{\text{noisy point = clean point + noise}} \qquad \underbrace{(x_0 - x_t)/\sigma^2}_{\text{arrow back to the clean point}} \qquad \underbrace{s_\theta(x_t) \approx \text{average arrow at } x_t}_{\text{learned score}}$$
+<p>Each noisy point is its clean point plus noise scaled by \(\sigma\); its arrow points back to the clean point, and the learned score at \(x_t\) is the average of those arrows.</p>
+<p>Press <strong>Train</strong>. Each round adds fresh noise to all 800 points and updates the averages.</p>
+<div class="card" id="cardF">
+    <div class="controls">
+      <div class="ctl">Noise level
+        <div class="seg" id="segSigF">
+          <button data-v="1.5" aria-pressed="false">strong</button>
+          <button data-v="1" aria-pressed="true">medium</button>
+          <button data-v="0.5" aria-pressed="false">weak</button>
+          <button data-v="0.2" aria-pressed="false">very weak</button>
+        </div>
+      </div>
+      <button class="btn primary" id="btnTrain">Train</button>
+      <button class="btn" id="btnResetF">Reset</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-dot" style="background:var(--s1); opacity:.6"></i>clean data</span>
+      <span><i class="key-dot" style="background:var(--ink2); opacity:.6"></i>noisy points, and each one's arrow (simulated)</span>
+      <span><i class="key-line" style="border-color:var(--s3)"></i>learned score: the average arrow</span>
+      <span><i class="key-line" style="border-color:var(--s2)"></i>exact score of the noisy data, for checking</span>
+      <span><i class="key-dot"></i>six example points</span>
+    </div>
+    <canvas id="cvF" role="img" aria-label="Clean and noisy data points, and a scatter of each noisy point's arrow back to its clean point, with the learned and exact score curves."></canvas>
+    <div class="tip" id="tipF" hidden></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Training rounds</div><div class="val" id="tF_r">0</div><div class="sub">stops at 200</div></div>
+      <div class="tile"><div class="lab">Noisy points averaged</div><div class="val" id="tF_n">0</div><div class="sub">800 per round</div></div>
+    </div>
+  </div>
+<p>In the lower chart, a dot above zero means that point's clean position lies to its right. Single arrows are scattered, but their average settles onto the exact score. A neural network learns the same average by minimising the squared error between its output and the arrow; here a plain average over small intervals of \(x\) stands in for the network.</p>
+<p>Where no noisy points land there is nothing to average, so the green curve has gaps. Try <strong>very weak</strong>: the valley and the far edges stay unlearned. Try <strong>strong</strong>: everything is covered, but it is the score of a blurred version of the data.</p>
+<p class="next">Chapter 5 learns the score this way at several noise levels, then runs Langevin dynamics from the strongest level down to the weakest.</p>
+</section>
+
+<section id="ch5">
+<h2>5. NCSN and annealed Langevin dynamics: sample from strong noise to weak</h2>
+<p class="where">Fixes the trade-off of chapter 3: no single noise level gives both the right split and the right shape.</p>
+<p>A score has been learned at each of four noise levels, from the 800 data points only. Every chain starts at \(x = +3\) and runs Langevin dynamics with those learned scores. Compare the two ways of running it.</p>
+<div class="card" id="cardG">
+    <div class="controls">
+      <button class="btn primary" id="btnAll">Run all four levels, strong to very weak</button>
+      <button class="btn" id="btnWeak">Run the very weak level only</button>
+    </div>
+    <div class="pills" id="pills">
+      <span>Noise level now:</span>
+      <span class="pill">strong</span><span>→</span>
+      <span class="pill">medium</span><span>→</span>
+      <span class="pill">weak</span><span>→</span>
+      <span class="pill">very weak</span>
+    </div>
+    <div class="legend">
+      <span><i class="key-line"></i>true density p(x), for checking</span>
+      <span><i class="key-rect"></i>histogram of the 1,000 chains (simulated)</span>
+      <span><i class="key-line" style="border-color:var(--s4)"></i>density of the noisy data at the current level</span>
+    </div>
+    <canvas id="cvG" class="chain" role="img" aria-label="Histogram of 1,000 simulated chains sampled with learned scores, against the true density."></canvas>
+    <div class="tip" id="tipG" hidden></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Steps taken</div><div class="val" id="tG_k">0</div><div class="sub" id="tG_sub">not started</div></div>
+      <div class="tile"><div class="lab">Chains on the left (x &lt; 0)</div><div class="val" id="tG_l">0%</div><div class="sub">target 50%</div></div>
+      <div class="tile"><div class="lab">Chains on the right (x &gt; 0)</div><div class="val" id="tG_r">100%</div><div class="sub">target 50%</div></div>
+    </div>
+  </div>
+<div class="scroll-wrapper">
+<table aria-label="Result of the two ways of sampling, both run for 1,200 steps from x = +3">
+  <thead><tr><th>How it is run (1,200 steps)</th><th>Chains on the left</th><th>Shape of the bumps</th></tr></thead>
+  <tbody>
+    <tr><td>All four levels, 300 steps each</td><td>About half (45–52%)</td><td>Close to the true shape</td></tr>
+    <tr><td>Very weak level only</td><td>About 1–4%</td><td>Right bump only</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Strong noise sets the split between the bumps. Each weaker level then sharpens the shape, and the chains never have to cross the valley again. The last level is very weak noise, not zero, because the denoising trick needs some noise to work; the bumps therefore come out slightly wider than the true ones.</p>
+<p class="next">Turning this ladder of four levels into one continuous process is the next step of the map, and it is what a diffusion model is.</p>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="score-langevin-demo.html"><small>← Previous</small>Chapters 1 to 3: Score function, Langevin dynamics, noise</a><a class="next" href="diffusion-demo.html"><small>Next →</small>Chapter 6: Diffusion model (DDPM)</a></nav>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- the running example ----------
+  const MU = 2, TAU = 0.5, T2 = TAU * TAU;
+  const XMIN = -5, XMAX = 5;
+  const SQ2PI = Math.sqrt(2 * Math.PI);
+  const gauss = z => Math.exp(-0.5 * z * z) / SQ2PI;
+  const pdfV = (x, v) => { const sd = Math.sqrt(v); return 0.5 * (gauss((x + MU) / sd) + gauss((x - MU) / sd)) / sd; };
+  const pdf = x => pdfV(x, T2);
+  // exact score of the data after noise of variance v - T2 is added (used only for the comparison curve)
+  const scoreV = (x, v) => (MU * Math.tanh(MU * x / v) - x) / v;
+  let spare = null;
+  function randn() {
+    if (spare !== null) { const v = spare; spare = null; return v; }
+    let u = 0; while (u === 0) u = Math.random();
+    const r = Math.sqrt(-2 * Math.log(u)), th = 2 * Math.PI * Math.random();
+    spare = r * Math.sin(th);
+    return r * Math.cos(th);
+  }
+
+  // ---------- shared drawing helpers ----------
+  const FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const K = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const n of ['surface', 'ink', 'ink2', 'grid', 'axis', 's1', 's2', 's3', 's4']) {
+      K[n] = cs.getPropertyValue('--' + n).trim();
+    }
+  }
+  function fit(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = FONT;
+    return { ctx, w, h };
+  }
+  const ML = 46, MR = 14;
+  const fmtSigned = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  const fmtNeg = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  const $ = id => document.getElementById(id);
+
+  function panelFrame(ctx, pw, p) {
+    const Y = v => p.top + p.h - (v - p.min) / (p.max - p.min) * p.h;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = K.ink2;
+    ctx.textAlign = 'left';
+    ctx.fillText(p.title, ML, p.top - 13);
+    ctx.lineWidth = 1;
+    for (const t of p.ticks) {
+      const y = Math.round(Y(t)) + 0.5;
+      ctx.strokeStyle = (t === p.base) ? K.axis : K.grid;
+      ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillStyle = K.ink2;
+      ctx.fillText(p.fmt(t), ML - 8, y);
+    }
+    return Y;
+  }
+  function curve(ctx, pw, p, Y, f, col) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, p.top - 2, pw, p.h + 4); ctx.clip();
+    ctx.beginPath();
+    for (let i = 0; i <= pw; i++) {
+      const x = XMIN + (i / pw) * (XMAX - XMIN), y = Y(f(x));
+      if (i) ctx.lineTo(ML + i, y); else ctx.moveTo(ML + i, y);
+    }
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function dot(ctx, x, y, r, col) {
+    ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fillStyle = K.surface; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+  }
+  function xTicks(ctx, X, y) {
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const t of [-4, -2, 0, 2, 4]) ctx.fillText(fmtNeg(t, 0), X(t), y);
+    ctx.textAlign = 'right';
+    ctx.fillText('x', X(XMAX), y);
+  }
+  const NB = 50, BW = (XMAX - XMIN) / NB;   // display bins
+  function binCounts(arr, n, counts) {
+    counts.fill(0);
+    for (let i = 0; i < n; i++) {
+      const b = Math.floor((arr[i] - XMIN) / BW);
+      if (b >= 0 && b < NB) counts[b]++;
+    }
+  }
+  function hoverLine(ctx, pw, P, hover) {
+    if (hover < 0) return;
+    const hx = Math.round(ML + (hover + 0.5) * pw / NB) + 0.5;
+    ctx.strokeStyle = K.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx, P.top); ctx.lineTo(hx, P.top + P.h); ctx.stroke();
+  }
+  function drawBars(ctx, pw, P, Y, counts, total, col, hover) {
+    const slot = pw / NB, bwPx = Math.max(1, Math.min(24, slot - 2));
+    ctx.fillStyle = col;
+    for (let b = 0; b < NB; b++) {
+      if (!counts[b]) continue;
+      const dens = counts[b] / (total * BW);
+      const x0 = ML + b * slot + (slot - bwPx) / 2, yb = Y(0);
+      const over = dens > P.max;
+      const yt = over ? P.top + 9 : Y(dens), hgt = yb - yt;
+      ctx.globalAlpha = (hover === b) ? 0.75 : 1;
+      const r = over ? 0 : Math.min(4, bwPx / 2, hgt);
+      ctx.beginPath();
+      ctx.moveTo(x0, yb); ctx.lineTo(x0, yt + r); ctx.quadraticCurveTo(x0, yt, x0 + r, yt);
+      ctx.lineTo(x0 + bwPx - r, yt); ctx.quadraticCurveTo(x0 + bwPx, yt, x0 + bwPx, yt + r);
+      ctx.lineTo(x0 + bwPx, yb); ctx.closePath(); ctx.fill();
+      if (over) {   // bar taller than the axis: mark it as cut off
+        const mx = x0 + bwPx / 2;
+        ctx.beginPath(); ctx.moveTo(mx, P.top); ctx.lineTo(mx - 4, P.top + 6); ctx.lineTo(mx + 4, P.top + 6);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    hoverLine(ctx, pw, P, hover);
+  }
+  // hover tooltip over a panel; rowsFor(bin) -> [[text, name, color], ...]
+  function attachTip(cv, card, tip, P, rowsFor, setHover) {
+    function fill(b) {
+      const a = XMIN + b * BW;
+      tip.textContent = '';
+      const t = document.createElement('div'); t.className = 't';
+      t.textContent = 'x from ' + fmtNeg(a, 1) + ' to ' + fmtNeg(a + BW, 1);
+      tip.appendChild(t);
+      for (const [val, name, col] of rowsFor(b)) {
+        const r = document.createElement('div'); r.className = 'r';
+        const key = document.createElement('i'); key.className = 'k'; key.style.borderTopColor = col;
+        const v = document.createElement('b'); v.textContent = val;
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = name;
+        r.append(key, v, n); tip.appendChild(r);
+      }
+    }
+    function hide() { if (tip.hidden) return; tip.hidden = true; setHover(-1); }
+    cv.addEventListener('pointermove', e => {
+      const r = cv.getBoundingClientRect(), pw = r.width - ML - MR;
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const b = Math.floor((mx - ML) / (pw / NB));
+      if (my < P.top - 10 || my > P.top + P.h + 4 || b < 0 || b >= NB) { hide(); return; }
+      setHover(b);
+      tip.hidden = false;
+      fill(b);
+      const cr = card.getBoundingClientRect();
+      let left = e.clientX - cr.left + 14;
+      if (left + tip.offsetWidth > cr.width - 8) left = e.clientX - cr.left - tip.offsetWidth - 14;
+      tip.style.left = left + 'px';
+      tip.style.top = (e.clientY - cr.top - 10) + 'px';
+    });
+    cv.addEventListener('pointerleave', hide);
+    return fill;
+  }
+  function seg(id, fn) {
+    const el = $(id);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      for (const o of el.querySelectorAll('button')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+      fn(b.dataset.v);
+    });
+  }
+
+  // =====================================================
+  // The data, and a score learned from it by denoising
+  // =====================================================
+  const M = 800;
+  const data = new Float64Array(M);
+  for (let i = 0; i < M; i++) data[i] = (i < M / 2 ? -MU : MU) + TAU * randn();
+
+  // The "model" is a table: the average arrow in each small interval of x.
+  const LO = -8, HI = 8, BWT = BW, NT = Math.round((HI - LO) / BWT), MINC = 8;
+  const OFF = Math.round((XMIN - LO) / BWT);   // table bin of the first display bin
+  const newTable = () => ({ sum: new Float64Array(NT), cnt: new Float64Array(NT), rounds: 0 });
+  // One training round: fresh noise on every data point; the target is the arrow back, (x0 - xt) / sigma^2.
+  function trainRound(t, sig, epsOut) {
+    for (let i = 0; i < M; i++) {
+      const e = randn(), xt = data[i] + sig * e;
+      if (epsOut) epsOut[i] = e;
+      const b = Math.floor((xt - LO) / BWT);
+      if (b >= 0 && b < NT) { t.sum[b] += (data[i] - xt) / (sig * sig); t.cnt[b]++; }
+    }
+    t.rounds++;
+  }
+  const tableAt = (t, b) => t.cnt[b] >= MINC ? t.sum[b] / t.cnt[b] : null;
+  function learned(t, x) {   // linear interpolation between interval centres; 0 where nothing was learned
+    const f = (x - LO) / BWT - 0.5, b0 = Math.floor(f), w = f - b0;
+    const g = b => { const v = tableAt(t, Math.max(0, Math.min(NT - 1, b))); return v === null ? 0 : v; };
+    return g(b0) * (1 - w) + g(b0 + 1) * w;
+  }
+
+  // =====================================================
+  // Chart F (step 4): arrows back to the clean points, and their average
+  // =====================================================
+  const cvF = $('cvF');
+  const fEps = new Float64Array(M), fJit = new Float32Array(M);
+  for (let i = 0; i < M; i++) { fEps[i] = randn(); fJit[i] = Math.random(); }
+  const order = Array.from({ length: M }, (_, i) => i).sort((a, b) => data[a] - data[b]);
+  const EXAMPLES = [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(q => order[Math.floor(q * M)]);
+  let sigF = 1, tabF = newTable(), training = false, hoverF = -1, frameN = 0;
+  const YR = { '1.5': { max: 3, ticks: [-2, 0, 2] }, '1': { max: 4.5, ticks: [-4, -2, 0, 2, 4] },
+               '0.5': { max: 8, ticks: [-6, -3, 0, 3, 6] }, '0.2': { max: 18, ticks: [-15, 0, 15] } };
+  const ROW_C = { top: 24, h: 28 }, ROW_T = { top: 84, h: 28 };
+  const PF = { top: 160, h: 210, min: -3, max: 3, ticks: [], base: 0,
+               title: 'arrow back to the clean point, for each noisy point', fmt: t => fmtSigned(t, 0) };
+  const MAX_ROUNDS = 200;
+
+  function drawF() {
+    const { ctx, w } = fit(cvF);
+    const pw = w - ML - MR;
+    const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+    const yr = YR[String(sigF)];
+    PF.min = -yr.max; PF.max = yr.max; PF.ticks = yr.ticks;
+    const Y = panelFrame(ctx, pw, PF);
+    const xt = i => data[i] + sigF * fEps[i], arrow = i => -fEps[i] / sigF;
+    const yC = i => ROW_C.top + 3 + fJit[i] * (ROW_C.h - 6), yT = i => ROW_T.top + 3 + fJit[i] * (ROW_T.h - 6);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, 0, pw, PF.top + PF.h + 2); ctx.clip();
+    ctx.globalAlpha = 0.5; ctx.fillStyle = K.s1;
+    for (let i = 0; i < M; i++) { ctx.beginPath(); ctx.arc(X(data[i]), yC(i), 1.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 0.4; ctx.fillStyle = K.ink2;
+    for (let i = 0; i < M; i++) { ctx.beginPath(); ctx.arc(X(xt(i)), yT(i), 1.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+
+    // scatter of arrows, exact score, learned score
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, PF.top - 2, pw, PF.h + 4); ctx.clip();
+    ctx.globalAlpha = 0.4; ctx.fillStyle = K.ink2;
+    for (let i = 0; i < M; i++) { ctx.beginPath(); ctx.arc(X(xt(i)), Y(arrow(i)), 1.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    const v = T2 + sigF * sigF;
+    curve(ctx, pw, PF, Y, x => scoreV(x, v), K.s2);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, PF.top - 2, pw, PF.h + 4); ctx.clip();
+    ctx.strokeStyle = K.s3; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    let open = false;
+    ctx.beginPath();
+    for (let b = 0; b < NB; b++) {
+      const val = tableAt(tabF, b + OFF);
+      if (val === null) { open = false; continue; }
+      const px = X(XMIN + (b + 0.5) * BW), py = Y(val);
+      if (open) ctx.lineTo(px, py); else { ctx.moveTo(px, py); open = true; }
+    }
+    ctx.stroke();
+    ctx.restore();
+    hoverLine(ctx, pw, PF, hoverF);
+
+    // six example points: clean -> noisy -> its arrow in the scatter
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML - 6, 0, pw + 12, PF.top + PF.h + 6); ctx.clip();
+    for (const i of EXAMPLES) {
+      const ya = Math.max(PF.top, Math.min(PF.top + PF.h, Y(arrow(i))));
+      ctx.strokeStyle = K.ink; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(X(data[i]), yC(i)); ctx.lineTo(X(xt(i)), yT(i)); ctx.stroke();
+      ctx.strokeStyle = K.axis;
+      ctx.beginPath(); ctx.moveTo(X(xt(i)), yT(i)); ctx.lineTo(X(xt(i)), ya); ctx.stroke();
+    }
+    for (const i of EXAMPLES) {
+      const ya = Math.max(PF.top, Math.min(PF.top + PF.h, Y(arrow(i))));
+      dot(ctx, X(data[i]), yC(i), 3.5, K.ink); dot(ctx, X(xt(i)), yT(i), 3.5, K.ink); dot(ctx, X(xt(i)), ya, 3.5, K.ink);
+    }
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const [txt, y] of [['clean data: ' + M + ' points', ROW_C.top - 12],
+                            ['the same points with noise added', ROW_T.top + ROW_T.h + 12],
+                            [PF.title, PF.top - 13]]) {
+      ctx.fillStyle = K.surface; ctx.fillRect(ML - 2, y - 8, ctx.measureText(txt).width + 6, 16);
+      ctx.fillStyle = K.ink2; ctx.fillText(txt, ML, y);
+    }
+    xTicks(ctx, X, PF.top + PF.h + 16);
+  }
+  function tilesF() {
+    $('tF_r').textContent = tabF.rounds;
+    $('tF_n').textContent = (tabF.rounds * M).toLocaleString('en-US');
+  }
+  function setTraining(on) { training = on; $('btnTrain').textContent = on ? 'Pause' : 'Train'; }
+  function resetF() { setTraining(false); tabF = newTable(); for (let i = 0; i < M; i++) fEps[i] = randn(); tilesF(); drawF(); }
+  $('btnTrain').addEventListener('click', () => { if (!training && tabF.rounds >= MAX_ROUNDS) tabF = newTable(); setTraining(!training); });
+  $('btnResetF').addEventListener('click', resetF);
+  seg('segSigF', v => { sigF = parseFloat(v); resetF(); });
+  attachTip(cvF, $('cardF'), $('tipF'), PF, b => {
+    const mid = XMIN + (b + 0.5) * BW, val = tableAt(tabF, b + OFF);
+    return [[val === null ? 'none' : fmtSigned(val, 2), 'learned score', K.s3],
+            [fmtSigned(scoreV(mid, T2 + sigF * sigF), 2), 'exact score', K.s2]];
+  }, b => { hoverF = b; if (!training) drawF(); });
+
+  // =====================================================
+  // Chart G (step 5): sampling with the learned scores, strong noise to weak
+  // =====================================================
+  const LEVELS = [{ s: 1.5, name: 'strong' }, { s: 1, name: 'medium' }, { s: 0.5, name: 'weak' }, { s: 0.2, name: 'very weak' }];
+  const tabs = LEVELS.map(L => { const t = newTable(); for (let r = 0; r < 300; r++) trainRound(t, L.s, null); return t; });
+  const V_MIN = T2 + 0.2 * 0.2, ETA_MIN = 0.01, PER_LEVEL = 300, SPF = 5, N = 1000;
+  const cvG = $('cvG');
+  const PB = { top: 24, h: 190, min: 0, max: 0.9, ticks: [0, 0.2, 0.4, 0.6, 0.8], base: 0,
+               title: 'true density and histogram of chains (simulated)', fmt: t => t.toFixed(1) };
+  const STRIP = { top: 268, h: 44 };
+  const G = { xs: new Float64Array(N).fill(3), jit: new Float32Array(N), counts: new Float64Array(NB),
+              k: 0, li: -1, inLevel: 0, mode: 'all', running: false, hover: -1 };
+  for (let i = 0; i < N; i++) G.jit[i] = Math.random();
+  const pills = Array.from($('pills').querySelectorAll('.pill'));
+
+  function drawG() {
+    const { ctx, w } = fit(cvG);
+    const pw = w - ML - MR;
+    const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+    const Y = panelFrame(ctx, pw, PB);
+    binCounts(G.xs, N, G.counts);
+    drawBars(ctx, pw, PB, Y, G.counts, N, K.s3, G.hover);
+    if (G.li >= 0) { const v = T2 + LEVELS[G.li].s * LEVELS[G.li].s; curve(ctx, pw, PB, Y, x => pdfV(x, v), K.s4); }
+    curve(ctx, pw, PB, Y, pdf, K.s1);
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('true p(x)', X(-2.75), Y(0.34));
+    xTicks(ctx, X, PB.top + PB.h + 16);
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'left';
+    ctx.fillText('each dot is one chain, at its current x', ML, STRIP.top - 12);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, STRIP.top - 4, pw, STRIP.h + 8); ctx.clip();
+    ctx.fillStyle = K.s3; ctx.globalAlpha = 0.5;
+    for (let i = 0; i < N; i++) {
+      ctx.beginPath();
+      ctx.arc(X(G.xs[i]), STRIP.top + 3 + G.jit[i] * (STRIP.h - 6), 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function statsG() {
+    let left = 0;
+    for (let i = 0; i < N; i++) if (G.xs[i] < 0) left++;
+    const lp = left / N * 100;
+    $('tG_k').textContent = G.k.toLocaleString('en-US');
+    $('tG_l').textContent = lp.toFixed(1) + '%';
+    $('tG_r').textContent = (100 - lp).toFixed(1) + '%';
+    $('tG_sub').textContent = G.li < 0 ? 'not started' : (G.running ? 'now at: ' : 'finished at: ') + LEVELS[G.li].name + ' noise';
+    pills.forEach((p, i) => p.classList.toggle('on', i === G.li));
+  }
+  const fillTipG = attachTip(cvG, $('cardG'), $('tipG'), PB, b => {
+    const mid = XMIN + (b + 0.5) * BW;
+    const rows = [[(G.counts[b] / (N * BW)).toFixed(2), 'chains (simulated)', K.s3], [pdf(mid).toFixed(2), 'true density', K.s1]];
+    if (G.li >= 0) rows.push([pdfV(mid, T2 + LEVELS[G.li].s * LEVELS[G.li].s).toFixed(2), 'noisy-data density', K.s4]);
+    return rows;
+  }, b => { G.hover = b; if (!G.running) drawG(); });
+  function renderG() { drawG(); statsG(); if (G.hover >= 0) fillTipG(G.hover); }
+  function startG(mode) {
+    G.mode = mode; G.li = mode === 'all' ? 0 : LEVELS.length - 1;
+    G.k = 0; G.inLevel = 0; G.xs.fill(3); G.running = true;
+    renderG();
+  }
+  function stepG(n) {
+    const L = LEVELS[G.li], t = tabs[G.li];
+    const eta = ETA_MIN * (T2 + L.s * L.s) / V_MIN, sq = Math.sqrt(2 * eta);   // larger steps at stronger noise
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < N; i++) {
+        const x = G.xs[i] + eta * learned(t, G.xs[i]) + sq * randn();
+        G.xs[i] = Math.max(LO, Math.min(HI, x));
+      }
+    }
+    G.k += n; G.inLevel += n;
+  }
+  function tickG() {
+    if (!G.running) return;
+    stepG(SPF);
+    const limit = G.mode === 'all' ? PER_LEVEL : PER_LEVEL * LEVELS.length;
+    if (G.inLevel >= limit) {
+      if (G.mode === 'all' && G.li < LEVELS.length - 1) { G.li++; G.inLevel = 0; }
+      else G.running = false;
+    }
+    renderG();
+  }
+  $('btnAll').addEventListener('click', () => startG('all'));
+  $('btnWeak').addEventListener('click', () => startG('weak'));
+
+  // ---------- loop and boot ----------
+  function frame() {
+    frameN++;
+    if (training && frameN % 6 === 0) {
+      trainRound(tabF, sigF, fEps); trainRound(tabF, sigF, fEps);
+      if (tabF.rounds >= MAX_ROUNDS) setTraining(false);
+      tilesF(); drawF();
+    }
+    tickG();
+    requestAnimationFrame(frame);
+  }
+  function redrawAll() { readColors(); drawF(); drawG(); }
+  readColors();
+  tilesF(); drawF();
+  renderG();
+  window.addEventListener('resize', redrawAll);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score function and Langevin dynamics, interactive</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+aside.check { margin: 1.8em 0; padding: 0.7em 1em; border: 1px solid #c9c9c9; border-radius: 4px; }
+aside.check::before { content: 'Check'; display: block; font-weight: bold; font-size: 0.85em; letter-spacing: 0.04em; }
+:lang(zh) aside.check::before { content: '检查题'; font-family: inherit; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre, aside.check { break-inside: avoid; } }
+</style>
+<link rel="stylesheet" href="interactive.css">
+</head>
+<body id="top">
+<nav class="nav" aria-label="Contents"><div class="in">
+  <span class="grp"><a href="roadmap.html">Roadmap</a></span>
+  <span class="grp here"><a href="#ch1" aria-current="page"><b>1</b>Score function</a><a href="#ch2" aria-current="page"><b>2</b>Langevin dynamics</a><a href="#ch3" aria-current="page"><b>3</b>Noise perturbation</a></span>
+  <span class="grp"><a href="score-matching-demo.html#ch4"><b>4</b>Denoising score matching</a><a href="score-matching-demo.html#ch5"><b>5</b>NCSN</a></span>
+  <span class="grp"><a href="diffusion-demo.html"><b>6</b>Diffusion model (DDPM)</a></span>
+  <span class="grp"><a href="score-sde-demo.html"><b>7</b>Score-based SDE</a></span>
+  <span class="grp"><a href="deterministic-sampling-demo.html"><b>8</b>Probability flow ODE, DDIM</a></span>
+  <span class="grp"><a href="flow-matching-demo.html"><b>9</b>Flow matching</a></span>
+  <span class="grp"><a href="summary.html">Summary</a></span>
+</div></nav>
+<script>(function(){var n=document.querySelector('.nav .in'),h=n.querySelector('.here');n.scrollLeft=h.offsetLeft-(n.clientWidth-h.offsetWidth)/2;})();</script>
+
+<h1>Score function and Langevin dynamics</h1>
+<p class="author">Diffusion course, part 1 · chapters 1 to 3</p>
+<p>Three ideas, shown on one example: two narrow bumps at −2 and +2 with an almost empty valley between them. First, the score is an arrow that points uphill on the data density. Then, following the arrow and adding random kicks produces samples. Finally, this fails across an empty valley, and adding noise to the data is the way out.</p>
+
+<section id="ch1">
+<h2>1. Score function: the arrow that points uphill</h2>
+<p class="where">Starting point. The goal is to generate new samples of the data. Modelling the density directly needs a normalizing constant nobody can compute, so the score, the slope of the log-density, is modelled instead.</p>
+$$s(x) = \nabla_x \log p(x)$$
+<p>The score is the slope of the log-density. Move the pointer over the chart: the orange tangent on the middle curve has that slope, and the bottom curve plots it.</p>
+  <div class="card">
+    <div class="controls">
+      <label class="ctl grow"><span>Probe at x = <span id="pxLab">0.20</span>: the score is <strong id="sLab">+6.6</strong>, <span id="dirLab">push to the right</span></span>
+        <input type="range" id="pxR" min="-5" max="5" step="0.01" value="0.2">
+      </label>
+    </div>
+    <canvas id="cvA" role="img" aria-label="Three stacked curves over x: the density, the log-density, and the score, with a row of score arrows underneath."></canvas>
+  </div>
+<p>Multiplying \(p(x)\) by a constant only shifts the middle curve up or down, so its slope does not change. This is why the score needs no normalizing constant.</p>
+<p class="next">Next is chapter 2, Langevin dynamics. It turns these arrows into samples by following them and adding random kicks.</p>
+</section>
+
+<section id="ch2">
+<h2>2. Langevin dynamics: push plus kick</h2>
+<p class="where">Builds on chapter 1: a score is a field of arrows, not samples. Langevin dynamics turns the arrows into samples.</p>
+<p>Picture the log-density as a landscape and a hiker on it in fog. At each step the hiker takes a small step uphill (the push, set by the score) and is then shoved a random distance by the wind (the kick). A sample is where the hiker is standing when you look.</p>
+$$\underbrace{x_{k+1}}_{\text{next position}} = \underbrace{x_k}_{\text{current position}} + \underbrace{\eta \cdot s(x_k)}_{\text{uphill push}} + \underbrace{\sqrt{2\eta} \cdot z_k}_{\text{random kick}}$$
+<p>Each step moves the point a little uphill along the score and then shifts it by a random amount. \(\eta\) is the step size and \(z_k\) is a fresh random number from a standard normal distribution.</p>
+
+<h3>One chain, one step at a time</h3>
+<p>Press <strong>Next step</strong> to see one push and one kick. Then press <strong>Play</strong>.</p>
+  <div class="card">
+    <div class="controls">
+      <button class="btn primary" id="cNext">Next step</button>
+      <button class="btn" id="cPlay">Play</button>
+      <button class="btn" id="cReset">Reset to x = 0.2</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-line"></i>log-density landscape</span>
+      <span><i class="key-dot"></i>the chain now</span>
+      <span><i class="key-line" style="border-color:var(--s2)"></i>push</span>
+      <span><i class="key-line" style="border-color:var(--ink)"></i>kick</span>
+      <span><i class="key-dot" style="background:var(--s3); opacity:.55"></i>footprints (simulated)</span>
+    </div>
+    <canvas id="cvC" role="img" aria-label="One Langevin chain on the log-density landscape, with the push and kick of the current step drawn as arrows."></canvas>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Starts at</div><div class="val" id="tC_x0">0.20</div><div class="sub" id="tC_k">no steps taken yet</div></div>
+      <div class="tile"><div class="lab">+ push</div><div class="val" id="tC_p">–</div><div class="sub" id="tC_ps">step size 0.05 × score</div></div>
+      <div class="tile"><div class="lab">+ kick</div><div class="val" id="tC_z">–</div><div class="sub" id="tC_zs">a new random number each step</div></div>
+      <div class="tile"><div class="lab">= lands at</div><div class="val" id="tC_x1">–</div><div class="sub">&nbsp;</div></div>
+    </div>
+  </div>
+<p>The push is large in the valley and almost zero at a hilltop. There the kick keeps knocking the chain off and the push brings it back, so the footprints form a cloud with the shape of the bump.</p>
+
+<h3>A thousand chains at once</h3>
+<p>The bars show where 1,000 chains are. If the method works, they match the blue curve. Run A, B and C in order.</p>
+  <div class="card" id="cardB">
+    <div class="exps" id="exps">
+      <button class="exp" data-v="A" aria-pressed="true"><b>A. Start everywhere, kick off</b><span>Every chain climbs to a peak and stops: two spikes.</span></button>
+      <button class="exp" data-v="B" aria-pressed="false"><b>B. Start everywhere, kick on</b><span>The bars settle onto the blue curve.</span></button>
+      <button class="exp" data-v="C" aria-pressed="false"><b>C. Start all at x = +3, kick on</b><span>The right bump fills in. The left stays almost empty.</span></button>
+    </div>
+    <div class="controls" style="margin-top:14px">
+      <button class="btn primary" id="btnRun">Run</button>
+      <button class="btn" id="btnReset">Restart</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-line"></i>true density p(x)</span>
+      <span><i class="key-rect"></i>histogram of the 1,000 chains (simulated)</span>
+    </div>
+    <canvas id="cvB" class="chain" role="img" aria-label="Histogram of 1,000 simulated Langevin chains against the true density, with the chains drawn as dots underneath."></canvas>
+    <div class="tip" id="tipB" hidden></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Steps taken</div><div class="val" id="tB_k">0</div><div class="sub">step size η = 0.01</div></div>
+      <div class="tile"><div class="lab">Chains on the left (x &lt; 0)</div><div class="val" id="tB_l">0%</div><div class="sub">target 50%</div></div>
+      <div class="tile"><div class="lab">Chains on the right (x &gt; 0)</div><div class="val" id="tB_r">100%</div><div class="sub">target 50%</div></div>
+    </div>
+  </div>
+<p>In B the 50/50 split came from the start: half the chains began on each side and stayed there. C shows that the method cannot find the split itself, because chains almost never cross the empty valley.</p>
+<p class="next">Next is chapter 3, noise perturbation. It fixes what run C shows: chains almost never cross the empty valley, and adding noise to the data is the way out.</p>
+</section>
+
+<section id="ch3">
+<h2>3. Noise perturbation: add noise to the data</h2>
+<p class="where">Fixes a limit of chapter 2: chains cannot cross the empty region between the two bumps.</p>
+<p>Move every data point by its own random amount. The valley fills in, but the bumps blur. Choose a noise level and watch the points jump.</p>
+  <div class="card" id="cardD">
+    <div class="controls">
+      <div class="ctl">Noise added to each data point
+        <div class="seg" id="segSigma">
+          <button data-v="0" aria-pressed="true">none</button>
+          <button data-v="0.5" aria-pressed="false">weak</button>
+          <button data-v="1" aria-pressed="false">medium</button>
+          <button data-v="1.5" aria-pressed="false">strong</button>
+        </div>
+      </div>
+      <button class="btn" id="btnReroll">Draw new random noise</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-line"></i>true density p(x)</span>
+      <span><i class="key-dot" style="background:var(--s1); opacity:.6"></i>original data</span>
+      <span><i class="key-rect" style="background:var(--s4)"></i>data after noise (simulated)</span>
+      <span><i class="key-line" style="border-color:var(--s4)"></i>exact density of the noisy data</span>
+      <span><i class="key-dot"></i>six example points</span>
+    </div>
+    <canvas id="cvD" role="img" aria-label="Data points before and after random noise is added to each one, with the histogram of the noisy points."></canvas>
+    <div class="tip" id="tipD" hidden></div>
+    <p class="note" style="margin-top:14px">Each jump is random, but the histogram always takes the shape of the yellow curve.</p>
+
+    <p style="margin-top:18px"><strong>Chains started at x = +3, running on the noisy data</strong></p>
+    <div class="controls">
+      <button class="btn primary" id="btnRunE">Run</button>
+      <button class="btn" id="btnResetE">Restart</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-line"></i>true density p(x)</span>
+      <span><i class="key-rect"></i>histogram of the 1,000 chains (simulated)</span>
+      <span><i class="key-line" style="border-color:var(--s4)"></i>density of the noisy data</span>
+    </div>
+    <canvas id="cvE" class="chain" role="img" aria-label="Histogram of 1,000 simulated Langevin chains running on the noisy data, against the true density and the noisy-data density."></canvas>
+    <div class="tip" id="tipE" hidden></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Steps taken</div><div class="val" id="tE_k">0</div><div class="sub" id="tE_sub">no added noise</div></div>
+      <div class="tile"><div class="lab">Chains on the left (x &lt; 0)</div><div class="val" id="tE_l">0%</div><div class="sub">target 50%</div></div>
+      <div class="tile"><div class="lab">Chains on the right (x &gt; 0)</div><div class="val" id="tE_r">100%</div><div class="sub">target 50%</div></div>
+    </div>
+  </div>
+<div class="scroll-wrapper">
+<table aria-label="Effect of the noise level on chains started at x = +3">
+  <thead><tr><th>Noise</th><th>Do the chains reach both sides?</th><th>Do the bars match the true blue curve?</th></tr></thead>
+  <tbody>
+    <tr><td>none</td><td>No. About 1% on the left at step 1,000.</td><td>Yes, but only the right bump.</td></tr>
+    <tr><td>strong</td><td>Yes. About 50% on the left at step 3,000.</td><td>No. The bumps blur into one wide blob.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Neither level works alone. Choose <strong>strong</strong>, press Run and wait for about 50/50. Then click <strong>medium</strong>, <strong>weak</strong> and <strong>none</strong>. The chains keep the split while the bumps sharpen.</p>
+<p class="next">That sequence of noise levels becomes chapter 5. First, chapter 4 removes the exact score that these simulations were handed, and learns it from data.</p>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="roadmap.html"><small>← Previous</small>Roadmap</a><a class="next" href="score-matching-demo.html"><small>Next →</small>Chapters 4 and 5: Denoising score matching, NCSN</a></nav>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- the running example ----------
+  const MU = 2, TAU = 0.5, T2 = TAU * TAU;
+  const XMIN = -5, XMAX = 5;
+  const SQ2PI = Math.sqrt(2 * Math.PI);
+  const gauss = z => Math.exp(-0.5 * z * z) / SQ2PI;
+  const pdf = x => 0.5 * (gauss((x + MU) / TAU) + gauss((x - MU) / TAU)) / TAU;
+  const wPlus = x => 1 / (1 + Math.exp(-2 * MU * x / T2));
+  const score = x => (MU * Math.tanh(MU * x / T2) - x) / T2;
+
+  // ---------- shared drawing helpers ----------
+  const FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const K = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const n of ['surface', 'ink', 'ink2', 'grid', 'axis', 's1', 's2', 's3', 's4']) {
+      K[n] = cs.getPropertyValue('--' + n).trim();
+    }
+  }
+  function fit(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = FONT;
+    return { ctx, w, h };
+  }
+  const ML = 46, MR = 14;   // left / right margins shared by both charts
+  const fmtSigned = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  const fmtNeg = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+
+  function panelFrame(ctx, pw, p) {
+    const Y = v => p.top + p.h - (v - p.min) / (p.max - p.min) * p.h;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = K.ink2;
+    ctx.textAlign = 'left';
+    ctx.fillText(p.title, ML, p.top - 13);
+    ctx.lineWidth = 1;
+    for (const t of p.ticks) {
+      const y = Math.round(Y(t)) + 0.5;
+      ctx.strokeStyle = (t === p.base) ? K.axis : K.grid;
+      ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillStyle = K.ink2;
+      ctx.fillText(p.fmt(t), ML - 8, y);
+    }
+    return Y;
+  }
+  function curve(ctx, pw, p, Y, f, col, fill) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, p.top - 2, pw, p.h + 4); ctx.clip();
+    ctx.beginPath();
+    for (let i = 0; i <= pw; i++) {
+      const x = XMIN + (i / pw) * (XMAX - XMIN), y = Y(f(x));
+      if (i) ctx.lineTo(ML + i, y); else ctx.moveTo(ML + i, y);
+    }
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.stroke();
+    if (fill) {
+      ctx.lineTo(ML + pw, Y(0)); ctx.lineTo(ML, Y(0)); ctx.closePath();
+      ctx.globalAlpha = 0.10; ctx.fillStyle = col; ctx.fill();
+    }
+    ctx.restore();
+  }
+  function dot(ctx, x, y, r, col) {
+    ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fillStyle = K.surface; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+  }
+  function arrow(ctx, x0, x1, y, col) {
+    const d = Math.sign(x1 - x0);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1 - d * 4, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x1 - d * 6, y - 4); ctx.lineTo(x1 - d * 6, y + 4);
+    ctx.closePath(); ctx.fill();
+  }
+  function xTicks(ctx, X, y) {
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const t of [-4, -2, 0, 2, 4]) ctx.fillText(fmtNeg(t, 0), X(t), y);
+    ctx.textAlign = 'right';
+    ctx.fillText('x', X(XMAX), y);
+  }
+  const $ = id => document.getElementById(id);
+
+  // =====================================================
+  // Chart A: density -> log-density -> score
+  // =====================================================
+  const cvA = $('cvA');
+  let probe = 0.2, cScale = 1;
+  const PA = [
+    { top: 24,  h: 130, min: 0,   max: 0.85, ticks: [0, 0.2, 0.4, 0.6, 0.8], base: 0,
+      title: 'p(x): the density', fmt: t => t.toFixed(1) },
+    { top: 190, h: 130, min: -21, max: 1,    ticks: [-20, -15, -10, -5, 0], base: null,
+      title: 'log p(x): the log-density', fmt: t => fmtNeg(t, 0) },
+    { top: 356, h: 130, min: -14, max: 14,   ticks: [-10, 0, 10], base: 0,
+      title: 's(x): the score = slope of the curve above', fmt: t => fmtSigned(t, 0) }
+  ];
+  const STRIP_Y = 532;
+
+  function drawA() {
+    const { ctx, w } = fit(cvA);
+    const pw = w - ML - MR;
+    const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+    const fs = [x => cScale * pdf(x), x => Math.log(cScale * pdf(x)), score];
+    const cols = [K.s1, K.s1, K.s2];
+    const Ys = PA.map(p => panelFrame(ctx, pw, p));
+
+    // probe hairline through all three panels
+    const px = Math.round(X(probe)) + 0.5;
+    ctx.strokeStyle = K.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, PA[0].top); ctx.lineTo(px, PA[2].top + PA[2].h); ctx.stroke();
+
+    PA.forEach((p, i) => curve(ctx, pw, p, Ys[i], fs[i], cols[i], i === 0));
+
+    // tangent on the log-density panel: slope = score
+    const p1 = PA[1], s = score(probe), y0 = fs[1](probe), half = 0.7;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, p1.top - 2, pw, p1.h + 4); ctx.clip();
+    ctx.strokeStyle = K.s2; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(X(probe - half), Ys[1](y0 - s * half));
+    ctx.lineTo(X(probe + half), Ys[1](y0 + s * half));
+    ctx.stroke();
+    ctx.restore();
+
+    PA.forEach((p, i) => {
+      const y = Math.max(p.top, Math.min(p.top + p.h, Ys[i](fs[i](probe))));
+      dot(ctx, X(probe), y, 4.5, cols[i]);
+    });
+
+    // arrow strip
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('the score as arrows (longer = larger)', ML, STRIP_Y - 22);
+    const stepX = pw < 520 ? 1 : 0.5, spacing = pw * stepX / (XMAX - XMIN);
+    for (let x = XMIN + stepX / 2; x < XMAX; x += stepX) {
+      const sv = score(x);
+      const len = Math.max(9, Math.min(1, Math.sqrt(Math.abs(sv) / 11)) * 0.85 * spacing) * Math.sign(sv);
+      arrow(ctx, X(x) - len / 2, X(x) + len / 2, STRIP_Y, K.s2);
+    }
+    xTicks(ctx, X, STRIP_Y + 28);
+  }
+
+  function updateA() {
+    const s = score(probe);
+    $('pxLab').textContent = fmtNeg(probe, 2);
+    $('sLab').textContent = fmtSigned(s, 1);
+    $('dirLab').textContent = Math.abs(s) < 0.05 ? 'the two pulls cancel' : s > 0 ? 'push to the right' : 'push to the left';
+    drawA();
+  }
+  function setProbe(x) {
+    probe = Math.max(XMIN, Math.min(XMAX, Math.round(x * 100) / 100));
+    $('pxR').value = probe;
+    updateA();
+  }
+  $('pxR').addEventListener('input', e => setProbe(parseFloat(e.target.value)));
+  cvA.addEventListener('pointermove', e => {
+    const r = cvA.getBoundingClientRect(), pw = r.width - ML - MR;
+    setProbe(XMIN + (e.clientX - r.left - ML) / pw * (XMAX - XMIN));
+  });
+
+  // =====================================================
+  // Chart C: one chain, one step at a time
+  // =====================================================
+  let spare = null;
+  function randn() {
+    if (spare !== null) { const v = spare; spare = null; return v; }
+    let u = 0; while (u === 0) u = Math.random();
+    const r = Math.sqrt(-2 * Math.log(u)), th = 2 * Math.PI * Math.random();
+    spare = r * Math.sin(th);
+    return r * Math.cos(th);
+  }
+  const cvC = $('cvC');
+  const ETA_C = 0.05, X0_C = 0.2;
+  const PC = { top: 24, h: 170, min: -12, max: 1, ticks: [0, -4, -8, -12], base: null,
+               title: 'log p(x): the landscape the chain climbs', fmt: t => fmtNeg(t, 0) };
+  const ROW_PUSH = PC.top + PC.h + 24, ROW_KICK = ROW_PUSH + 24;
+  const logp = x => Math.log(pdf(x));
+  const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+  let cx = X0_C, cK = 0, kickOnC = true, playingC = false, feet = [], anim = null, last = null;
+
+  function arrowTo(ctx, x0, x1, y, col) {
+    const len = x1 - x0, a = Math.abs(len), d = Math.sign(len);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    if (a < 1.5) { ctx.beginPath(); ctx.arc(x0, y, 2.5, 0, Math.PI * 2); ctx.fill(); return; }
+    const hd = Math.min(7, a * 0.6);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1 - d * hd * 0.6, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x1 - d * hd, y - hd * 0.7); ctx.lineTo(x1 - d * hd, y + hd * 0.7);
+    ctx.closePath(); ctx.fill();
+  }
+  function drawC(now) {
+    const { ctx, w } = fit(cvC);
+    const pw = w - ML - MR;
+    const cl = x => Math.max(XMIN, Math.min(XMAX, x));
+    const X = x => ML + (cl(x) - XMIN) / (XMAX - XMIN) * pw;
+    const Y = panelFrame(ctx, pw, PC);
+    const Yc = x => Math.min(PC.top + PC.h, Y(logp(cl(x))));
+    curve(ctx, pw, PC, Y, logp, K.s1, false);
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('hill', X(-2), Y(-4)); ctx.fillText('hill', X(2), Y(-4));
+    ctx.textAlign = 'right'; ctx.fillText('valley', X(-0.3), Y(-10.3));
+
+    // footprints
+    ctx.fillStyle = K.s3; ctx.globalAlpha = 0.4;
+    for (const f of feet) { ctx.beginPath(); ctx.arc(X(f), Yc(f), 3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    let st = null;
+    if (anim) {
+      const u = (now - anim.t0) / anim.dur;
+      st = { x0: anim.x0, push: anim.push, kick: anim.kick, p1: ease(u / 0.45), p2: ease((u - 0.5) / 0.45) };
+    } else if (last) {
+      st = { x0: last.x0, push: last.push, kick: last.kick, p1: 1, p2: 1 };
+    }
+    const xnow = st ? st.x0 + st.push * st.p1 + st.kick * st.p2 : cx;
+
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'right';
+    ctx.fillText('push', ML - 8, ROW_PUSH); ctx.fillText('kick', ML - 8, ROW_KICK);
+    if (st) {
+      const xm = st.x0 + st.push;
+      ctx.strokeStyle = K.axis; ctx.lineWidth = 1;
+      const hl = (x, ya, yb) => { const gx = Math.round(X(x)) + 0.5; ctx.beginPath(); ctx.moveTo(gx, ya); ctx.lineTo(gx, yb); ctx.stroke(); };
+      hl(st.x0, Yc(st.x0), ROW_PUSH);
+      if (st.p1 >= 1) hl(xm, ROW_PUSH, ROW_KICK);
+      if (st.p2 >= 1) hl(xm + st.kick, Yc(xm + st.kick), ROW_KICK);
+      // where the step started: hollow ring
+      ctx.beginPath(); ctx.arc(X(st.x0), Yc(st.x0), 5, 0, Math.PI * 2);
+      ctx.fillStyle = K.surface; ctx.fill(); ctx.strokeStyle = K.ink2; ctx.lineWidth = 1.5; ctx.stroke();
+      if (st.p1 > 0) arrowTo(ctx, X(st.x0), X(st.x0 + st.push * st.p1), ROW_PUSH, K.s2);
+      if (st.p2 > 0 && st.kick !== 0) arrowTo(ctx, X(xm), X(xm + st.kick * st.p2), ROW_KICK, K.ink);
+    }
+    dot(ctx, X(xnow), Yc(xnow), 5.5, K.ink);
+    xTicks(ctx, X, ROW_KICK + 26);
+  }
+  function tilesC() {
+    const s = anim || last;
+    $('tC_k').textContent = cK === 0 && !s ? 'no steps taken yet' : 'step ' + (cK + (anim ? 1 : 0));
+    if (!s) {
+      $('tC_x0').textContent = fmtNeg(cx, 2);
+      for (const id of ['tC_p', 'tC_z', 'tC_x1']) $(id).textContent = '–';
+      $('tC_ps').textContent = 'step size ' + ETA_C + ' × score';
+      $('tC_zs').textContent = kickOnC ? 'a new random number each step' : 'the kick is off';
+      return;
+    }
+    $('tC_x0').textContent = fmtNeg(s.x0, 2);
+    $('tC_p').textContent = fmtSigned(s.push, 2);
+    $('tC_ps').textContent = ETA_C + ' × score of ' + fmtSigned(score(s.x0), 1);
+    $('tC_z').textContent = s.kickOn ? fmtSigned(s.kick, 2) : '0';
+    $('tC_zs').textContent = s.kickOn ? 'a new random number each step' : 'the kick is off';
+    $('tC_x1').textContent = fmtNeg(s.x1, 2);
+  }
+  function beginStep(dur) {
+    const push = ETA_C * score(cx);
+    const kick = kickOnC ? Math.sqrt(2 * ETA_C) * randn() : 0;
+    anim = { x0: cx, push, kick, kickOn: kickOnC, x1: cx + push + kick, t0: performance.now(), dur };
+    tilesC();
+  }
+  function commitStep() {
+    feet.push(anim.x0); if (feet.length > 600) feet.shift();
+    cx = anim.x1; cK++; last = anim; anim = null;
+    tilesC();
+  }
+  function setPlayingC(on) { playingC = on; $('cPlay').textContent = on ? 'Pause' : 'Play'; }
+  $('cNext').addEventListener('click', () => { if (anim) commitStep(); setPlayingC(false); beginStep(1100); });
+  $('cPlay').addEventListener('click', () => { setPlayingC(!playingC); if (playingC && !anim) beginStep(240); });
+  $('cReset').addEventListener('click', () => {
+    setPlayingC(false); anim = null; last = null; feet = []; cx = X0_C; cK = 0;
+    tilesC(); drawC(performance.now());
+  });
+
+  // =====================================================
+  // Shared pieces for the histogram charts (2b and 2c)
+  // =====================================================
+  const N = 1000, NB = 50, BW = (XMAX - XMIN) / NB, ETA_B = 0.01, SPF = 5;
+  const scoreV = (x, v) => (MU * Math.tanh(MU * x / v) - x) / v;
+  const pdfV = (x, v) => { const sd = Math.sqrt(v); return 0.5 * (gauss((x + MU) / sd) + gauss((x - MU) / sd)) / sd; };
+  const PB = { top: 24, h: 190, min: 0, max: 0.9, ticks: [0, 0.2, 0.4, 0.6, 0.8], base: 0,
+               title: 'true density and histogram of chains (simulated)', fmt: t => t.toFixed(1) };
+  const STRIP = { top: 268, h: 44 };
+
+  function binCounts(arr, n, counts) {
+    counts.fill(0);
+    for (let i = 0; i < n; i++) {
+      const b = Math.floor((arr[i] - XMIN) / BW);
+      if (b >= 0 && b < NB) counts[b]++;
+    }
+  }
+  function drawBars(ctx, pw, P, Y, counts, total, col, hover, alpha) {
+    const slot = pw / NB, bwPx = Math.max(1, Math.min(24, slot - 2));
+    ctx.fillStyle = col;
+    for (let b = 0; b < NB; b++) {
+      if (!counts[b]) continue;
+      const dens = counts[b] / (total * BW);
+      const x0 = ML + b * slot + (slot - bwPx) / 2, yb = Y(0);
+      const over = dens > P.max;
+      const yt = over ? P.top + 9 : Y(dens), hgt = yb - yt;
+      ctx.globalAlpha = alpha * ((hover === b) ? 0.75 : 1);
+      const r = over ? 0 : Math.min(4, bwPx / 2, hgt);
+      ctx.beginPath();
+      ctx.moveTo(x0, yb); ctx.lineTo(x0, yt + r); ctx.quadraticCurveTo(x0, yt, x0 + r, yt);
+      ctx.lineTo(x0 + bwPx - r, yt); ctx.quadraticCurveTo(x0 + bwPx, yt, x0 + bwPx, yt + r);
+      ctx.lineTo(x0 + bwPx, yb); ctx.closePath(); ctx.fill();
+      if (over) {   // bar taller than the axis: mark it as cut off
+        const mx = x0 + bwPx / 2;
+        ctx.beginPath(); ctx.moveTo(mx, P.top); ctx.lineTo(mx - 4, P.top + 6); ctx.lineTo(mx + 4, P.top + 6);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (hover >= 0) {
+      const hx = Math.round(ML + (hover + 0.5) * slot) + 0.5;
+      ctx.strokeStyle = K.axis; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, P.top); ctx.lineTo(hx, P.top + P.h); ctx.stroke();
+    }
+  }
+  // hover tooltip over a histogram panel; rowsFor(bin) -> [[value, name, color], ...]
+  function attachTip(cv, card, tip, P, rowsFor, setHover) {
+    function fill(b) {
+      const a = XMIN + b * BW;
+      tip.textContent = '';
+      const t = document.createElement('div'); t.className = 't';
+      t.textContent = 'x from ' + fmtNeg(a, 1) + ' to ' + fmtNeg(a + BW, 1);
+      tip.appendChild(t);
+      for (const [val, name, col] of rowsFor(b)) {
+        const r = document.createElement('div'); r.className = 'r';
+        const key = document.createElement('i'); key.className = 'k'; key.style.borderTopColor = col;
+        const v = document.createElement('b'); v.textContent = val.toFixed(2);
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = name;
+        r.append(key, v, n); tip.appendChild(r);
+      }
+    }
+    function hide() { if (tip.hidden) return; tip.hidden = true; setHover(-1); }
+    cv.addEventListener('pointermove', e => {
+      const r = cv.getBoundingClientRect(), pw = r.width - ML - MR;
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const b = Math.floor((mx - ML) / (pw / NB));
+      if (my < P.top - 10 || my > P.top + P.h + 4 || b < 0 || b >= NB) { hide(); return; }
+      setHover(b);
+      tip.hidden = false;
+      fill(b);
+      const cr = card.getBoundingClientRect();
+      let left = e.clientX - cr.left + 14;
+      if (left + tip.offsetWidth > cr.width - 8) left = e.clientX - cr.left - tip.offsetWidth - 14;
+      tip.style.left = left + 'px';
+      tip.style.top = (e.clientY - cr.top - 10) + 'px';
+    });
+    cv.addEventListener('pointerleave', hide);
+    return fill;
+  }
+
+  // =====================================================
+  // A chart of 1,000 Langevin chains (used in 2b and 2c)
+  // =====================================================
+  function chainChart(o) {
+    const xs = new Float64Array(N), jit = new Float32Array(N), counts = new Float64Array(NB);
+    for (let i = 0; i < N; i++) jit[i] = Math.random();
+    const st = { start: o.start, kick: o.kick, k: 0, running: false, hover: -1 };
+    const vNow = () => T2 + o.sigma() * o.sigma();
+
+    function draw() {
+      const { ctx, w } = fit(o.cv);
+      const pw = w - ML - MR;
+      const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+      const Y = panelFrame(ctx, pw, PB);
+      binCounts(xs, N, counts);
+      drawBars(ctx, pw, PB, Y, counts, N, K.s3, st.hover, 1);
+      if (o.sigma() > 0) { const v = vNow(); curve(ctx, pw, PB, Y, x => pdfV(x, v), K.s4, false); }
+      curve(ctx, pw, PB, Y, pdf, K.s1, false);
+      ctx.fillStyle = K.ink2; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText('true p(x)', X(-2.75), Y(0.34));
+      xTicks(ctx, X, PB.top + PB.h + 16);
+
+      ctx.fillStyle = K.ink2; ctx.textAlign = 'left';
+      ctx.fillText('each dot is one chain, at its current x', ML, STRIP.top - 12);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(ML, STRIP.top - 4, pw, STRIP.h + 8); ctx.clip();
+      ctx.fillStyle = K.s3; ctx.globalAlpha = 0.5;
+      for (let i = 0; i < N; i++) {
+        ctx.beginPath();
+        ctx.arc(X(xs[i]), STRIP.top + 3 + jit[i] * (STRIP.h - 6), 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    function stats() {
+      let left = 0;
+      for (let i = 0; i < N; i++) if (xs[i] < 0) left++;
+      const lp = left / N * 100;
+      $(o.ids.k).textContent = st.k.toLocaleString('en-US');
+      $(o.ids.l).textContent = lp.toFixed(1) + '%';
+      $(o.ids.r).textContent = (100 - lp).toFixed(1) + '%';
+      if (o.ids.sub) $(o.ids.sub).textContent = o.sigma() > 0 ? 'added noise σ = ' + o.sigma() : 'no added noise';
+    }
+    const fillTip = attachTip(o.cv, o.card, o.tip, PB, b => {
+      const mid = XMIN + (b + 0.5) * BW;
+      const rows = [[counts[b] / (N * BW), 'chains (simulated)', K.s3], [pdf(mid), 'true density', K.s1]];
+      if (o.sigma() > 0) rows.push([pdfV(mid, vNow()), 'noisy-data density', K.s4]);
+      return rows;
+    }, b => { st.hover = b; if (!st.running) draw(); });
+    function render() { draw(); stats(); if (st.hover >= 0) fillTip(st.hover); }
+    function reset() {
+      for (let i = 0; i < N; i++) xs[i] = st.start === 'spread' ? -4 + 8 * Math.random() : st.start;
+      st.k = 0;
+      render();
+    }
+    function step(n) {
+      const sq = Math.sqrt(2 * ETA_B), v = vNow();
+      for (let j = 0; j < n; j++) {
+        for (let i = 0; i < N; i++) {
+          const x = xs[i];
+          xs[i] = x + ETA_B * scoreV(x, v) + (st.kick ? sq * randn() : 0);
+        }
+      }
+      st.k += n;
+    }
+    function setRunning(on) { st.running = on; o.runBtn.textContent = on ? 'Pause' : 'Run'; }
+    o.runBtn.addEventListener('click', () => setRunning(!st.running));
+    o.resetBtn.addEventListener('click', () => { setRunning(false); reset(); });
+    return { st, draw, render, reset, setRunning, tick() { if (st.running) { step(SPF); render(); } } };
+  }
+
+  // ---------- 2b: chains on the original data ----------
+  const EXPS = { A: { start: 'spread', kick: false }, B: { start: 'spread', kick: true }, C: { start: 3, kick: true } };
+  const chartB = chainChart({
+    cv: $('cvB'), card: $('cardB'), tip: $('tipB'), runBtn: $('btnRun'), resetBtn: $('btnReset'),
+    ids: { k: 'tB_k', l: 'tB_l', r: 'tB_r' }, start: 'spread', kick: false, sigma: () => 0
+  });
+  $('exps').addEventListener('click', e => {
+    const b = e.target.closest('button.exp'); if (!b) return;
+    for (const o of $('exps').querySelectorAll('button.exp')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+    chartB.st.start = EXPS[b.dataset.v].start; chartB.st.kick = EXPS[b.dataset.v].kick;
+    chartB.reset(); chartB.setRunning(true);
+  });
+
+  // =====================================================
+  // Chart D (2c): data points before and after noise
+  // =====================================================
+  const cvD = $('cvD');
+  const M = 800;
+  const d0 = new Float64Array(M), dEps = new Float64Array(M), dDisp = new Float64Array(M), dFrom = new Float64Array(M);
+  const dJit = new Float32Array(M), dCounts = new Float64Array(NB);
+  for (let i = 0; i < M; i++) {
+    d0[i] = (i < M / 2 ? -MU : MU) + TAU * randn();
+    dEps[i] = randn(); dDisp[i] = d0[i]; dJit[i] = Math.random();
+  }
+  // six example points, spread across both bumps
+  const order = Array.from({ length: M }, (_, i) => i).sort((a, b) => d0[a] - d0[b]);
+  const EXAMPLES = [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(q => order[Math.floor(q * M)]);
+  let sigD = 0, animD = null, hoverD = -1;
+  const PD = { top: 24, h: 150, min: 0, max: 0.9, ticks: [0, 0.2, 0.4, 0.6, 0.8], base: 0,
+               title: 'true density and histogram of the data after noise (simulated)', fmt: t => t.toFixed(1) };
+  const ROW_O = { top: 224, h: 30 }, ROW_N = { top: 286, h: 30 };
+
+  function moveData() { dFrom.set(dDisp); animD = { t0: performance.now(), dur: 900 }; }
+  function updateD(now) {
+    if (!animD) return;
+    const raw = (now - animD.t0) / animD.dur, u = ease(raw);
+    for (let i = 0; i < M; i++) dDisp[i] = dFrom[i] + (d0[i] + sigD * dEps[i] - dFrom[i]) * u;
+    if (raw >= 1) animD = null;
+  }
+  function drawD() {
+    const { ctx, w } = fit(cvD);
+    const pw = w - ML - MR;
+    const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+    const Y = panelFrame(ctx, pw, PD);
+    binCounts(dDisp, M, dCounts);
+    drawBars(ctx, pw, PD, Y, dCounts, M, K.s4, hoverD, 0.5);
+    if (sigD > 0) { const v = T2 + sigD * sigD; curve(ctx, pw, PD, Y, x => pdfV(x, v), K.s4, false); }
+    curve(ctx, pw, PD, Y, pdf, K.s1, false);
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('true p(x)', X(-2.75), Y(0.34));
+    xTicks(ctx, X, PD.top + PD.h + 16);
+
+    const yO = i => ROW_O.top + 3 + dJit[i] * (ROW_O.h - 6), yN = i => ROW_N.top + 3 + dJit[i] * (ROW_N.h - 6);
+    ctx.fillStyle = K.ink2; ctx.textAlign = 'left';
+    ctx.fillText('original data: ' + M + ' points drawn from p(x)', ML, ROW_O.top - 12);
+    ctx.fillText('the same points after each one gets its own random noise', ML, ROW_N.top + ROW_N.h + 14);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, ROW_O.top - 4, pw, ROW_N.top + ROW_N.h - ROW_O.top + 8); ctx.clip();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = K.s1;
+    for (let i = 0; i < M; i++) { ctx.beginPath(); ctx.arc(X(d0[i]), yO(i), 1.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = K.s4; ctx.globalAlpha = 0.65;
+    for (let i = 0; i < M; i++) { ctx.beginPath(); ctx.arc(X(dDisp[i]), yN(i), 1.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = K.ink; ctx.lineWidth = 1;
+    for (const i of EXAMPLES) { ctx.beginPath(); ctx.moveTo(X(d0[i]), yO(i)); ctx.lineTo(X(dDisp[i]), yN(i)); ctx.stroke(); }
+    for (const i of EXAMPLES) { dot(ctx, X(d0[i]), yO(i), 3.5, K.ink); dot(ctx, X(dDisp[i]), yN(i), 3.5, K.ink); }
+    ctx.restore();
+  }
+  attachTip(cvD, $('cardD'), $('tipD'), PD, b => {
+    const mid = XMIN + (b + 0.5) * BW;
+    const rows = [[dCounts[b] / (M * BW), 'data after noise (simulated)', K.s4], [pdf(mid), 'true density', K.s1]];
+    if (sigD > 0) rows.splice(1, 0, [pdfV(mid, T2 + sigD * sigD), 'exact noisy-data density', K.s4]);
+    return rows;
+  }, b => { hoverD = b; if (!animD) drawD(); });
+
+  // ---------- 2c: chains on the noisy data ----------
+  const chartE = chainChart({
+    cv: $('cvE'), card: $('cardD'), tip: $('tipE'), runBtn: $('btnRunE'), resetBtn: $('btnResetE'),
+    ids: { k: 'tE_k', l: 'tE_l', r: 'tE_r', sub: 'tE_sub' }, start: 3, kick: true, sigma: () => sigD
+  });
+
+  // ---------- controls ----------
+  function seg(id, fn) {
+    const el = $(id);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      for (const o of el.querySelectorAll('button')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+      fn(b.dataset.v);
+    });
+  }
+  seg('segSigma', v => { sigD = parseFloat(v); moveData(); chartE.render(); });
+  $('btnReroll').addEventListener('click', () => { for (let i = 0; i < M; i++) dEps[i] = randn(); moveData(); });
+
+  function frame(now) {
+    if (anim) {
+      if (now - anim.t0 >= anim.dur) { commitStep(); if (playingC) beginStep(240); }
+      drawC(now);
+    }
+    if (animD) { updateD(now); drawD(); }
+    chartB.tick();
+    chartE.tick();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- boot ----------
+  function redrawAll() { readColors(); drawA(); drawC(performance.now()); chartB.draw(); drawD(); chartE.draw(); }
+  readColors();
+  updateA();
+  tilesC(); drawC(performance.now());
+  chartB.reset();
+  drawD();
+  chartE.reset();
+  window.addEventListener('resize', redrawAll);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

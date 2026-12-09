@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow matching, interactive</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+aside.check { margin: 1.8em 0; padding: 0.7em 1em; border: 1px solid #c9c9c9; border-radius: 4px; }
+aside.check::before { content: 'Check'; display: block; font-weight: bold; font-size: 0.85em; letter-spacing: 0.04em; }
+:lang(zh) aside.check::before { content: '检查题'; font-family: inherit; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre, aside.check { break-inside: avoid; } }
+</style>
+<link rel="stylesheet" href="interactive.css">
+</head>
+<body id="top">
+<nav class="nav" aria-label="Contents"><div class="in">
+  <span class="grp"><a href="roadmap.html">Roadmap</a></span>
+  <span class="grp"><a href="score-langevin-demo.html#ch1"><b>1</b>Score function</a><a href="score-langevin-demo.html#ch2"><b>2</b>Langevin dynamics</a><a href="score-langevin-demo.html#ch3"><b>3</b>Noise perturbation</a></span>
+  <span class="grp"><a href="score-matching-demo.html#ch4"><b>4</b>Denoising score matching</a><a href="score-matching-demo.html#ch5"><b>5</b>NCSN</a></span>
+  <span class="grp"><a href="diffusion-demo.html"><b>6</b>Diffusion model (DDPM)</a></span>
+  <span class="grp"><a href="score-sde-demo.html"><b>7</b>Score-based SDE</a></span>
+  <span class="grp"><a href="deterministic-sampling-demo.html"><b>8</b>Probability flow ODE, DDIM</a></span>
+  <span class="grp here"><a href="#top" aria-current="page"><b>9</b>Flow matching</a></span>
+  <span class="grp"><a href="summary.html">Summary</a></span>
+</div></nav>
+<script>(function(){var n=document.querySelector('.nav .in'),h=n.querySelector('.here');n.scrollLeft=h.offsetLeft-(n.clientWidth-h.offsetWidth)/2;})();</script>
+
+<h1>Flow matching: learn the velocity directly</h1>
+<p class="author">Diffusion course, part 1 · chapter 9</p>
+<p>Chapter 8 showed that sampling can be nothing more than moving points along a velocity field. That field was obtained indirectly, through the SDE, the score and noise prediction. Flow matching learns it directly. Three ideas. First, the path: connect each data point to a noise point with a straight line. Then training: at a point on a line, predict the line's direction. The network ends up with the average direction of all lines through each point, and that is the velocity field. Finally, sampling: start from noise and follow the velocity field to data.</p>
+<p class="where">Alternative route to the velocity field of chapter 8: instead of reaching it through the SDE and the score, choose a straight path and learn the velocity directly.</p>
+
+<section id="s9-1">
+<h2>9.1 Straight-line path: connect data to noise</h2>
+$$\underbrace{x_t = (1-t)\cdot x_0 + t\cdot\varepsilon}_{\text{point on the line at time } t}\qquad\underbrace{\varepsilon - x_0}_{\text{direction of the line, the same at every } t}$$
+<p>At \(t = 0\) the point is the data point, and at \(t = 1\) it is the noise point. This is the chapter 6 formula with the simplest possible schedule: \(\alpha_t = 1 - t\) and \(\sigma_t = t\).</p>
+</section>
+
+<section id="s9-2">
+<h2>9.2 Conditional flow matching: predict the line's direction</h2>
+<p>Take a data point and a noise point, pick a time, and stand at that point on their line. Ask the network for the line's direction.</p>
+$$\text{loss} = \text{average of }\big(v_\theta(x_t,t) - (\varepsilon - x_0)\big)^2\quad\text{over data points, noise points and times}$$
+<p>Many lines pass through the same place at the same time, heading in different directions. The network sees only the place and the time, so the best it can do is the average direction. As in chapter 4, the average of simple per-example targets is exactly the field we want. On this page a table of averages stands in for the network, built from 800 data points.</p>
+</section>
+
+<section id="s9-3">
+<h2>9.3 Sampling: follow the velocity</h2>
+$$\underbrace{x_{t-h}}_{\text{point a little earlier}} = \underbrace{x_t}_{\text{point now}} - \underbrace{h\cdot v_\theta(x_t,t)}_{\text{step size}\,\times\,\text{learned velocity}}$$
+<p>Start from a noise point at \(t=1\) and repeat this step until \(t=0\): each step moves the point a small distance back in time along the learned velocity.</p>
+<p>Compare the two views. The training lines are straight and cross each other. The learned flow follows the average direction, so its paths bend and never cross. The crowd of points has the same distribution at every time in both.</p>
+  <div class="card" id="cardV">
+    <div class="controls">
+      <div class="ctl">View
+        <div class="seg" id="segView">
+          <button data-v="lines" aria-pressed="true">training lines</button>
+          <button data-v="flow" aria-pressed="false">learned flow</button>
+        </div>
+      </div>
+      <div class="ctl">Steps for the learned flow
+        <div class="seg" id="segSteps">
+          <button data-v="5" aria-pressed="false">5</button>
+          <button data-v="20" aria-pressed="true">20</button>
+          <button data-v="100" aria-pressed="false">100</button>
+        </div>
+      </div>
+      <button class="btn primary" id="btnRunV">Run again</button>
+    </div>
+    <div class="legend">
+      <span><i class="key-rect" style="background:var(--s4)"></i>training lines: data and noise pairs, 40 lines shown (simulated)</span>
+      <span><i class="key-rect"></i>learned flow: generated points, 40 paths shown (simulated)</span>
+      <span><i class="key-line"></i>true density p(x), for checking</span>
+      <span><i class="key-line" style="border-color:var(--s4)"></i>exact density at the current time</span>
+    </div>
+    <canvas id="cvV" role="img" aria-label="Straight training lines between data and noise points, or the paths of the learned flow, with the histogram of all points at the current time."></canvas>
+    <div class="tip" id="tipV" hidden></div>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Ended on the side they started</div><div class="val" id="tV_same">–</div><div class="sub">left or right of x = 0</div></div>
+      <div class="tile"><div class="lab">Spread around the nearest bump</div><div class="val" id="tV_spread">–</div><div class="sub">true value 0.50</div></div>
+      <div class="tile"><div class="lab">Points on the left (x &lt; 0)</div><div class="val" id="tV_left">–</div><div class="sub">target 50%</div></div>
+    </div>
+  </div>
+<p>The training lines cannot be used for sampling, because each line needs its data point, which is the thing we want to generate. The learned flow needs only the current position and time.</p>
+</section>
+
+<section id="s9-4">
+<h2>9.4 How flow matching relates to diffusion</h2>
+<div class="scroll-wrapper">
+<table aria-label="Diffusion and flow matching compared">
+  <thead><tr><th></th><th>Diffusion (chapters 6 to 8)</th><th>Flow matching</th></tr></thead>
+  <tbody>
+    <tr><td>Path from data to noise</td><td>A curved schedule, such as cosine</td><td>A straight line</td></tr>
+    <tr><td>What the network predicts</td><td>The noise (equivalently the score)</td><td>Velocity: noise minus data</td></tr>
+    <tr><td>Sampling</td><td>Kick (reverse SDE) or no kick (ODE)</td><td>Without a kick (ODE)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>With Gaussian noise these are the same model in two forms. The chapter 8 velocity was built from the predicted clean point and the predicted noise; for a straight line it reduces to predicted noise minus predicted clean point, which is what flow matching learns in one piece. So flow matching is the chapter 8 sampler with a straight-line schedule and a network that outputs the velocity directly.</p>
+<p>The training lines are straight, but the learned paths are not: where lines cross, the average direction bends. In this example flow matching needs about as many steps as chapter 8. About 20 steps give the same result as 100.</p>
+<p class="next">Next is the summary, which shows how the nine chapters connect.</p>
+</section>
+
+  <nav class="pager" aria-label="Previous and next page"><a class="prev" href="deterministic-sampling-demo.html"><small>← Previous</small>Chapter 8: Probability flow ODE and DDIM</a><a class="next" href="summary.html"><small>Next →</small>Summary: How the nine chapters connect</a></nav>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- the running example ----------
+  const MU = 2, TAU = 0.5, T2 = TAU * TAU;
+  const XMIN = -5, XMAX = 5;
+  const SQ2PI = Math.sqrt(2 * Math.PI);
+  const gauss = z => Math.exp(-0.5 * z * z) / SQ2PI;
+  const pdfV = (x, v) => { const sd = Math.sqrt(v); return 0.5 * (gauss((x + MU) / sd) + gauss((x - MU) / sd)) / sd; };
+  const pdf = x => pdfV(x, T2);
+  let spare = null;
+  function randn() {
+    if (spare !== null) { const v = spare; spare = null; return v; }
+    let u = 0; while (u === 0) u = Math.random();
+    const r = Math.sqrt(-2 * Math.log(u)), th = 2 * Math.PI * Math.random();
+    spare = r * Math.sin(th);
+    return r * Math.cos(th);
+  }
+
+  // ---------- shared drawing helpers ----------
+  const FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const K_ = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const n of ['surface', 'ink', 'ink2', 'grid', 'axis', 's1', 's2', 's3', 's4']) {
+      K_[n] = cs.getPropertyValue('--' + n).trim();
+    }
+  }
+  function fit(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = FONT;
+    return { ctx, w, h };
+  }
+  const ML = 46, MR = 14;
+  const fmtNeg = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  const $ = id => document.getElementById(id);
+
+  function panelFrame(ctx, pw, p) {
+    const Y = v => p.top + p.h - (v - p.min) / (p.max - p.min) * p.h;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = K_.ink2;
+    ctx.textAlign = 'left';
+    ctx.fillText(p.title, ML, p.top - 13);
+    ctx.lineWidth = 1;
+    for (const t of p.ticks) {
+      const y = Math.round(Y(t)) + 0.5;
+      ctx.strokeStyle = (t === p.base) ? K_.axis : K_.grid;
+      ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillStyle = K_.ink2;
+      ctx.fillText(p.fmt(t), ML - 8, y);
+    }
+    return Y;
+  }
+  function curve(ctx, pw, p, Y, f, col) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, p.top - 2, pw, p.h + 4); ctx.clip();
+    ctx.beginPath();
+    for (let i = 0; i <= pw; i++) {
+      const x = XMIN + (i / pw) * (XMAX - XMIN), y = Y(f(x));
+      if (i) ctx.lineTo(ML + i, y); else ctx.moveTo(ML + i, y);
+    }
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function dot(ctx, x, y, r, col) {
+    ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fillStyle = K_.surface; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+  }
+  function xTicks(ctx, X, y) {
+    ctx.fillStyle = K_.ink2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const t of [-4, -2, 0, 2, 4]) ctx.fillText(fmtNeg(t, 0), X(t), y);
+    ctx.textAlign = 'right';
+    ctx.fillText('x', X(XMAX), y);
+  }
+  const NB = 50, BW = (XMAX - XMIN) / NB;   // display bins
+  function binCounts(arr, n, counts) {
+    counts.fill(0);
+    for (let i = 0; i < n; i++) {
+      const b = Math.floor((arr[i] - XMIN) / BW);
+      if (b >= 0 && b < NB) counts[b]++;
+    }
+  }
+  function hoverLine(ctx, pw, P, hover) {
+    if (hover < 0) return;
+    const hx = Math.round(ML + (hover + 0.5) * pw / NB) + 0.5;
+    ctx.strokeStyle = K_.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx, P.top); ctx.lineTo(hx, P.top + P.h); ctx.stroke();
+  }
+  function drawBars(ctx, pw, P, Y, counts, total, col, hover, alpha) {
+    const slot = pw / NB, bwPx = Math.max(1, Math.min(24, slot - 2));
+    ctx.fillStyle = col;
+    for (let b = 0; b < NB; b++) {
+      if (!counts[b]) continue;
+      const dens = counts[b] / (total * BW);
+      const x0 = ML + b * slot + (slot - bwPx) / 2, yb = Y(0);
+      const over = dens > P.max;
+      const yt = over ? P.top + 9 : Y(dens), hgt = yb - yt;
+      ctx.globalAlpha = alpha * ((hover === b) ? 0.75 : 1);
+      const r = over ? 0 : Math.min(4, bwPx / 2, hgt);
+      ctx.beginPath();
+      ctx.moveTo(x0, yb); ctx.lineTo(x0, yt + r); ctx.quadraticCurveTo(x0, yt, x0 + r, yt);
+      ctx.lineTo(x0 + bwPx - r, yt); ctx.quadraticCurveTo(x0 + bwPx, yt, x0 + bwPx, yt + r);
+      ctx.lineTo(x0 + bwPx, yb); ctx.closePath(); ctx.fill();
+      if (over) {   // bar taller than the axis: mark it as cut off
+        const mx = x0 + bwPx / 2;
+        ctx.beginPath(); ctx.moveTo(mx, P.top); ctx.lineTo(mx - 4, P.top + 6); ctx.lineTo(mx + 4, P.top + 6);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    hoverLine(ctx, pw, P, hover);
+  }
+  // hover tooltip over a panel; rowsFor(bin) -> [[text, name, color], ...]
+  function attachTip(cv, card, tip, P, rowsFor, setHover) {
+    function fill(b) {
+      const a = XMIN + b * BW;
+      tip.textContent = '';
+      const t = document.createElement('div'); t.className = 't';
+      t.textContent = 'x from ' + fmtNeg(a, 1) + ' to ' + fmtNeg(a + BW, 1);
+      tip.appendChild(t);
+      for (const [val, name, col] of rowsFor(b)) {
+        const r = document.createElement('div'); r.className = 'r';
+        const key = document.createElement('i'); key.className = 'k'; key.style.borderTopColor = col;
+        const v = document.createElement('b'); v.textContent = val;
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = name;
+        r.append(key, v, n); tip.appendChild(r);
+      }
+    }
+    function hide() { if (tip.hidden) return; tip.hidden = true; setHover(-1); }
+    cv.addEventListener('pointermove', e => {
+      const r = cv.getBoundingClientRect(), pw = r.width - ML - MR;
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const b = Math.floor((mx - ML) / (pw / NB));
+      if (my < P.top - 10 || my > P.top + P.h + 4 || b < 0 || b >= NB) { hide(); return; }
+      setHover(b);
+      tip.hidden = false;
+      fill(b);
+      const cr = card.getBoundingClientRect();
+      let left = e.clientX - cr.left + 14;
+      if (left + tip.offsetWidth > cr.width - 8) left = e.clientX - cr.left - tip.offsetWidth - 14;
+      tip.style.left = left + 'px';
+      tip.style.top = (e.clientY - cr.top - 10) + 'px';
+    });
+    cv.addEventListener('pointerleave', hide);
+    return fill;
+  }
+  function seg(id, fn) {
+    const el = $(id);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      for (const o of el.querySelectorAll('button')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+      fn(b.dataset.v);
+    });
+  }
+
+  // =====================================================
+  // Straight-line path and the learned velocity
+  // =====================================================
+  function pdfT(x, t) {   // exact density of x_t = (1 - t) x_0 + t eps, for the comparison curve only
+    const a = 1 - t, sd = Math.sqrt(a * a * T2 + t * t);
+    return 0.5 * (gauss((x + MU * a) / sd) + gauss((x - MU * a) / sd)) / sd;
+  }
+  const M = 800;
+  const data = new Float64Array(M);
+  for (let i = 0; i < M; i++) data[i] = (i < M / 2 ? -MU : MU) + TAU * randn();
+  // Stand-in for the network: for each time, the average direction (eps - x_0) of the training lines
+  // passing through each small interval of x.
+  const GRID = 100, LO = -8, HI = 8, BWT = 0.1, NT = Math.round((HI - LO) / BWT), MINC = 8, ROUNDS = 100;
+  function trainVelocity(t) {
+    const sum = new Float64Array(NT), cnt = new Float64Array(NT), val = new Float64Array(NT);
+    for (let r = 0; r < ROUNDS; r++) {
+      for (let i = 0; i < M; i++) {
+        const e = randn(), b = Math.floor(((1 - t) * data[i] + t * e - LO) / BWT);
+        if (b >= 0 && b < NT) { sum[b] += e - data[i]; cnt[b]++; }
+      }
+    }
+    const ok = [];
+    for (let b = 0; b < NT; b++) if (cnt[b] >= MINC) { val[b] = sum[b] / cnt[b]; ok.push(b); }
+    for (let b = 0; b < NT; b++) {   // intervals with too few lines borrow the nearest learned value
+      if (cnt[b] >= MINC) continue;
+      let best = ok[0];
+      for (const o of ok) if (Math.abs(o - b) < Math.abs(best - b)) best = o;
+      val[b] = val[best];
+    }
+    return val;
+  }
+  const vTables = [null];
+  for (let k = 1; k <= GRID; k++) vTables[k] = trainVelocity(k / GRID);
+  function velocity(val, x) {
+    const f = (x - LO) / BWT - 0.5, b0 = Math.floor(f), w = f - b0;
+    const g = b => val[Math.max(0, Math.min(NT - 1, b))];
+    return g(b0) * (1 - w) + g(b0 + 1) * w;
+  }
+
+  // =====================================================
+  // Chart V: training lines, or paths of the learned flow
+  // =====================================================
+  const cvV = $('cvV'), N = 1000, NPATH = 40;
+  const PP = { top: 24, h: 240, min: 0, max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], base: null,
+               title: 'paths of 40 points: time runs down, from noise (t = 1) to data (t = 0)', fmt: t => t.toFixed(2) };
+  const PQ = { top: 326, h: 150, min: 0, max: 0.9, ticks: [0, 0.2, 0.4, 0.6, 0.8], base: 0,
+               title: 'true density and histogram of all points at the current time (simulated)', fmt: t => t.toFixed(1) };
+  const vCounts = new Float64Array(NB);
+  let view = 'lines', K = 20, steps = GRID, pos = [], pathIdx = [], reveal = 1, revealT0 = 0, animating = false, hoverV = -1;
+  const REVEAL_MS = 3000;
+  const timeOf = j => 1 - j / steps;
+
+  function runV() {
+    if (view === 'lines') {
+      // each data point is paired with a fresh noise point; the point slides along their straight line
+      steps = GRID;
+      const eps = Float64Array.from({ length: M }, () => randn());
+      pos = [];
+      for (let j = 0; j <= steps; j++) {
+        const t = 1 - j / steps, row = new Float64Array(M);
+        for (let i = 0; i < M; i++) row[i] = (1 - t) * data[i] + t * eps[i];
+        pos.push(row);
+      }
+      pathIdx = Array.from({ length: NPATH }, (_, q) => Math.floor((q + 0.5) * M / NPATH));
+    } else {
+      // learned flow: start from noise and take K steps along the learned velocity
+      steps = K;
+      const stride = GRID / K, h = 1 / K;
+      pos = [Float64Array.from({ length: N }, () => randn())];
+      for (let j = 1; j <= K; j++) {
+        const tab = vTables[(K - j + 1) * stride], prev = pos[j - 1], next = new Float64Array(N);
+        for (let i = 0; i < N; i++) next[i] = prev[i] - h * velocity(tab, prev[i]);
+        pos.push(next);
+      }
+      pathIdx = Array.from({ length: NPATH }, (_, q) => q);
+    }
+    const st = pos[0], fin = pos[steps], n = fin.length;
+    let left = 0, same = 0, q = 0;
+    for (let i = 0; i < n; i++) {
+      const x = fin[i];
+      if (x < 0) left++;
+      if ((st[i] < 0) === (x < 0)) same++;
+      const d = x - (x < 0 ? -MU : MU); q += d * d;
+    }
+    $('tV_same').textContent = (same / n * 100).toFixed(1) + '%';
+    $('tV_spread').textContent = Math.sqrt(q / n).toFixed(2);
+    $('tV_left').textContent = (left / n * 100).toFixed(1) + '%';
+    reveal = 0; revealT0 = null; animating = true;
+  }
+
+  function drawV() {
+    const { ctx, w } = fit(cvV);
+    const pw = w - ML - MR;
+    const X = x => ML + (x - XMIN) / (XMAX - XMIN) * pw;
+    const Yt = panelFrame(ctx, pw, PP);
+    const col = view === 'lines' ? K_.s4 : K_.s3;
+    const upto = reveal * steps, full = Math.floor(upto), frac = upto - full;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, PP.top - 5, pw, PP.h + 10); ctx.clip();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = 0.8;
+    for (const i of pathIdx) {
+      ctx.beginPath();
+      ctx.moveTo(X(pos[0][i]), Yt(1));
+      for (let j = 1; j <= full; j++) ctx.lineTo(X(pos[j][i]), Yt(timeOf(j)));
+      if (full < steps && frac > 0) {
+        const xa = pos[full][i], xb = pos[full + 1][i];
+        ctx.lineTo(X(xa + (xb - xa) * frac), Yt(timeOf(full + frac)));
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (const i of pathIdx) {
+      ctx.beginPath(); ctx.arc(X(pos[0][i]), Yt(1), 2.5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+      const xa = pos[full][i], xb = pos[Math.min(steps, full + 1)][i];
+      dot(ctx, X(xa + (xb - xa) * frac), Yt(timeOf(full + frac)), 3, col);
+    }
+    ctx.restore();
+    xTicks(ctx, X, PP.top + PP.h + 16);
+
+    const Y = panelFrame(ctx, pw, PQ);
+    const cur = pos[full], tNow = timeOf(full);
+    binCounts(cur, cur.length, vCounts);
+    drawBars(ctx, pw, PQ, Y, vCounts, cur.length, col, hoverV, view === 'lines' ? 0.5 : 1);
+    if (tNow > 0) curve(ctx, pw, PQ, Y, x => pdfT(x, tNow), K_.s4);
+    curve(ctx, pw, PQ, Y, pdf, K_.s1);
+    xTicks(ctx, X, PQ.top + PQ.h + 16);
+  }
+  attachTip(cvV, $('cardV'), $('tipV'), PQ, b => {
+    const mid = XMIN + (b + 0.5) * BW, cur = pos[Math.floor(reveal * steps)];
+    return [[(vCounts[b] / (cur.length * BW)).toFixed(2), 'points (simulated)', view === 'lines' ? K_.s4 : K_.s3],
+            [pdf(mid).toFixed(2), 'true density', K_.s1]];
+  }, b => { hoverV = b; if (!animating) drawV(); });
+
+  seg('segView', v => { view = v; runV(); });
+  seg('segSteps', v => { K = parseInt(v, 10); if (view === 'flow') runV(); });
+  $('btnRunV').addEventListener('click', runV);
+
+  // ---------- loop and boot ----------
+  function frame(now) {
+    if (animating) {
+      if (revealT0 === null) revealT0 = now;   // the clock starts at the first drawn frame
+      reveal = Math.max(0, Math.min(1, (now - revealT0) / REVEAL_MS));
+      if (reveal >= 1) animating = false;
+      drawV();
+    }
+    requestAnimationFrame(frame);
+  }
+  function redrawAll() { readColors(); drawV(); }
+  readColors();
+  runV();
+  drawV();
+  window.addEventListener('resize', redrawAll);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

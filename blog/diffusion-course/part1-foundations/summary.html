@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summary: score matching, diffusion and flow matching</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+aside.check { margin: 1.8em 0; padding: 0.7em 1em; border: 1px solid #c9c9c9; border-radius: 4px; }
+aside.check::before { content: 'Check'; display: block; font-weight: bold; font-size: 0.85em; letter-spacing: 0.04em; }
+:lang(zh) aside.check::before { content: '检查题'; font-family: inherit; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre, aside.check { break-inside: avoid; } }
+</style>
+<link rel="stylesheet" href="interactive.css">
+</head>
+<body id="top">
+<nav class="nav" aria-label="Contents"><div class="in">
+  <span class="grp"><a href="roadmap.html">Roadmap</a></span>
+  <span class="grp"><a href="score-langevin-demo.html#ch1"><b>1</b>Score function</a><a href="score-langevin-demo.html#ch2"><b>2</b>Langevin dynamics</a><a href="score-langevin-demo.html#ch3"><b>3</b>Noise perturbation</a></span>
+  <span class="grp"><a href="score-matching-demo.html#ch4"><b>4</b>Denoising score matching</a><a href="score-matching-demo.html#ch5"><b>5</b>NCSN</a></span>
+  <span class="grp"><a href="diffusion-demo.html"><b>6</b>Diffusion model (DDPM)</a></span>
+  <span class="grp"><a href="score-sde-demo.html"><b>7</b>Score-based SDE</a></span>
+  <span class="grp"><a href="deterministic-sampling-demo.html"><b>8</b>Probability flow ODE, DDIM</a></span>
+  <span class="grp"><a href="flow-matching-demo.html"><b>9</b>Flow matching</a></span>
+  <span class="grp here"><a href="#top" aria-current="page">Summary</a></span>
+</div></nav>
+<script>(function(){var n=document.querySelector('.nav .in'),h=n.querySelector('.here');n.scrollLeft=h.offsetLeft-(n.clientWidth-h.offsetWidth)/2;})();</script>
+
+<h1>Summary: how the nine chapters connect</h1>
+<p class="author">Diffusion course, part 1 · summary</p>
+
+<p>The <a href="roadmap.html">roadmap</a> at the start lists the nine chapters and what each one fixes. This page puts the methods side by side.</p>
+
+<!-- ANCHOR: new sections go directly above this line -->
+
+<!-- ============ 4. SUMMARY (always last; the table exists from the first chunk) ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>What the network learns</th><th>How it samples</th></tr></thead>
+  <tbody>
+    <tr><td>NCSN (chapters 4, 5)</td><td>Score, at a few noise levels</td><td>Langevin, levels strong to weak</td></tr>
+    <tr><td>DDPM (chapter 6)</td><td>Added noise, at every time</td><td>One step per level, with a kick</td></tr>
+    <tr><td>Score-based SDE (chapter 7)</td><td>Score, at every time</td><td>Follow the reverse SDE</td></tr>
+    <tr><td>DDIM (chapter 8)</td><td>Nothing new: DDPM's network</td><td>Steps without a kick</td></tr>
+    <tr><td>Flow matching (chapter 9)</td><td>Velocity, at every time</td><td>Steps along the velocity, no kick</td></tr>
+  </tbody>
+</table>
+</div>
+<p>How they relate to each other: NCSN is the score-based SDE with noise that only grows. DDPM is the score-based SDE with shrinking plus noise, and the noise it learns is the score rescaled. The score-based SDE contains NCSN and DDPM as two choices. DDIM follows the probability flow ODE, the kick-free twin of the reverse SDE. Flow matching is the probability flow ODE with a straight-line schedule.</p>
+<!-- ANCHOR: wrap-up goes below this line when the map is finished:
+     h3 Unified view (+ one figure) / h3 From the basics to real systems (dl.systems) /
+     h3 Common confusions / h3 What to read next -->
+
+<h3>Unified view</h3>
+<p>The quantities the different methods learn are conversions of one another. If you have one for a noisy point, you can compute the other three. In the table, DDPM uses the noise, NCSN and the score-based SDE use the score, and the probability flow ODE and flow matching use the velocity.</p>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Form</th><th>What it says about the noisy point</th><th>From \(\hat x_0\)</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>Predicted clean point \(\hat x_0\)</td><td>Where its clean version probably is</td><td>(starting point)</td><td>1.85</td></tr>
+    <tr><td>Predicted noise \(\hat\varepsilon\)</td><td>What noise was probably added</td><td>\((x_t-\alpha_t\hat x_0)/\sigma_t\)</td><td>−0.43</td></tr>
+    <tr><td>Score \(s\)</td><td>Which way the data is denser</td><td>\(-\hat\varepsilon/\sigma_t\)</td><td>+0.61</td></tr>
+    <tr><td>Velocity \(v\)</td><td>Which way it moves as time increases</td><td>\(\alpha_t'\hat x_0+\sigma_t'\hat\varepsilon\)</td><td>−2.54</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The example is the two-bump data with the cosine schedule of chapter 6, at time \(t=0.5\) (so \(\alpha=\sigma=0.71\)) and a noisy point at \(x=1\). The numbers come from the exact formulas. The score is positive, so denser data lies to the right. The velocity is negative as time increases, so going back in time, which is the sampling direction, the point moves to the right, toward the bump at +2.</p>
+
+<h3>From the basics to real systems</h3>
+<dl class="systems">
+  <dt>Stable Diffusion</dt>
+  <dd>It is trained with the noise-prediction loss of chapter 6 and sampled with kick-free samplers of the chapter 8 kind, such as DDIM. On top of that it runs the diffusion on a compressed version of the image, takes a text prompt as a condition, and strengthens the effect of the prompt with guidance. Part 2 covers these additions (steps B1, A1 and A3). <span class="source">(Rombach et al., 2022; Hugging Face, "Stable Diffusion with Diffusers", 22 August 2022)</span></dd>
+  <dt>Stable Diffusion 3</dt>
+  <dd>It learns the velocity along straight paths between data and noise, as in chapter 9, and puts more training weight on intermediate noise levels. Its network is a transformer that processes text and image together (part 2, step C2). <span class="source">(Esser et al., 2024, arXiv:2403.03206)</span></dd>
+  <dt>Sora</dt>
+  <dd>It applies diffusion to patches of compressed video with a transformer, and is trained to predict the clean patches from noisy ones, which is the "predicted clean point" form of the table above. OpenAI has not published further details. <span class="source">(OpenAI, "Video generation models as world simulators", February 2024)</span></dd>
+</dl>
+
+<h3>Common confusions</h3>
+<p><strong>Score function or score matching?</strong> The score function is the object: an arrow toward denser data. Score matching is how you learn that object from data.</p>
+<p><strong>Do I need score matching to understand diffusion?</strong> Only the denoising version. Training a diffusion model is denoising score matching at every noise level, written as noise prediction.</p>
+<p><strong>Two kinds of noise.</strong> Noise added to the data changes the landscape and is part of training. The random kick is part of sampling. Chapters 8 and 9 remove the kick but keep the noise added to the data.</p>
+<p><strong>Probability flow ODE or DDIM?</strong> The ODE is an equation and DDIM is an algorithm that follows it in steps. They were found separately.</p>
+<p><strong>Is flow matching a different model from diffusion?</strong> With Gaussian noise, no. It is the same model with a straight-line schedule and a network that outputs velocity. It is simpler to derive and more general, and it is not automatically faster.</p>
+
+<h3>What to read next</h3>
+<p>1. Song and Ermon, 2019. Generative Modeling by Estimating Gradients of the Data Distribution. Covers chapters 1 to 5.</p>
+<p>2. Ho, Jain and Abbeel, 2020. Denoising Diffusion Probabilistic Models. Covers chapter 6.</p>
+<p>3. Song et al., 2021. Score-Based Generative Modeling through Stochastic Differential Equations. Covers chapter 7, and the ODE of chapter 8.</p>
+<p>4. Song, Meng and Ermon, 2021. Denoising Diffusion Implicit Models. Covers chapter 8.</p>
+<p>5. Lipman et al., 2023. Flow Matching for Generative Modeling. Covers chapter 9.</p>
+<p>6. Vincent, 2011. A Connection Between Score Matching and Denoising Autoencoders. Covers chapter 4, for the proof.</p>
+<p>The first paper is the best starting point because it motivates the score, Langevin dynamics and the noise levels in the same order as these pages.</p>
+<p class="next"><a href="../part2-image-generator/image-generator.html">Next is part 2: from model to image generator →</a></p>
+</section>
+
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="flow-matching-demo.html"><small>← Previous</small>Chapter 9: Flow matching</a><a class="next" href="roadmap.html"><small>Back to the start →</small>Roadmap</a></nav>
+
+</body>
+</html>
