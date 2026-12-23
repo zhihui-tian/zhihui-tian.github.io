@@ -3,6 +3,7 @@ permalink: /
 title: ""
 excerpt: ""
 author_profile: true
+snow: true
 redirect_from:
   - /about/
   - /about.html
