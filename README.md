@@ -7,7 +7,7 @@ Personal academic homepage of Zhihui Tian, built from the
 - Sidebar and site settings: `_config.yml`; top navigation: `_data/navigation.yml`
 - Images: `images/`; CV PDF and the demo video: `files/`
 - Blog: standalone HTML pages under `blog/`, listed by hand on the Blog page, `_pages/blog.md` (served at `/blog/`).
-  `./sync_blog.sh` copies the diffusion course pages from `~/Documents/diffusion-course` into `blog/diffusion-course/`
+  `./sync_blog.sh` copies the notes from `~/Desktop/learning resource` into `blog/`
 - Deployment: `.github/workflows/deploy.yml` builds the site and publishes it to the `gh-pages` branch
 
 The previous al-folio version of the site is kept on the `al-folio-version` branch.

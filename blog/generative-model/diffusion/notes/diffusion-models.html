@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffusion models</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+pre code { font-size: 88%; } /* quoted real code has long lines: about 95 characters fit */
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre { break-inside: avoid; } }
+:root { color-scheme: light; }
+
+/* ---- side table of contents (built by the script at the end of the page) ---- */
+nav.toc {
+  position: fixed; top: 2rem; left: max(1rem, calc(50% - 23rem - 15rem));
+  width: 12.5rem; max-height: calc(100vh - 4rem); overflow-y: auto;
+  font-size: 0.85rem; line-height: 1.45; color: #555;
+}
+nav.toc .toc-head { margin: 0 0 0.5em 0.6rem; font-weight: bold; color: #222; letter-spacing: 0.06em; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc ol ol { margin-left: 1.1rem; border-left: 1px solid #d0d0d0; }
+nav.toc li { margin: 0; }
+nav.toc li::before { content: none; }
+nav.toc a, nav.toc span.todo {
+  display: block; padding: 0.24em 0.3em 0.24em 0.6rem; border-left: 2px solid transparent;
+  color: inherit; text-decoration: none;
+}
+nav.toc a:hover { color: #000; text-decoration: underline; }
+nav.toc a.active { color: #000; font-weight: bold; border-left-color: #333; }
+nav.toc span.todo { color: #aaa; }
+nav.toc .toc-num { display: inline-block; min-width: 1.9em; }
+.toc-toggle { display: none; }
+/* the list stays on the left at every width; only its size changes */
+@media (max-width: 78rem) { /* no room in the margin: the text moves right to make space */
+  body { margin-left: 14.5rem; margin-right: 1rem; }
+  nav.toc { left: 1rem; }
+}
+@media (max-width: 50rem) { /* a narrow window, such as half a screen: a slimmer list */
+  body { margin-left: 10.6rem; margin-right: 0.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+  nav.toc { left: 0.5rem; width: 9.8rem; font-size: 0.8rem; }
+  nav.toc ol ol { margin-left: 0.8rem; }
+}
+@media (max-width: 40rem) { /* too narrow for both: the list opens from a button, still on the left */
+  body { margin-left: auto; margin-right: auto; }
+  nav.toc {
+    display: none; left: 0.8rem; top: 3.2rem; width: min(18rem, 80vw); padding: 0.8rem 0.6rem; font-size: 0.85rem;
+    background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); z-index: 20;
+  }
+  body.toc-open nav.toc { display: block; }
+  .toc-toggle {
+    display: block; position: fixed; top: 0.7rem; left: 0.8rem; z-index: 21; font: inherit; font-size: 0.85rem;
+    padding: 0.25em 0.8em; color: #222; background: #fff; border: 1px solid #999; border-radius: 3px; cursor: pointer;
+  }
+}
+
+/* ---- roadmap drawn as a map (built by the script from ol.roadmap) ---- */
+.rmap-fig { margin: 1.6em 0 1.4em; }
+.rmap-scroll { overflow-x: auto; padding: 1rem 0 0.5rem; }
+.rmap { position: relative; display: flex; justify-content: center; min-width: min-content; }
+.rmap svg.rmap-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: #777; }
+.rmap-col { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+.rmap-fork { display: flex; align-items: flex-start; justify-content: center; gap: 1.5rem; }
+.rmap-node {
+  position: relative; z-index: 1; display: block; box-sizing: border-box; width: 12.5rem;
+  padding: 0.8em 0.7em 0.6em; text-align: center; font-size: 0.95rem; line-height: 1.4;
+  color: #111; background: #fff; border: 1.5px solid #333; border-radius: 4px; text-decoration: none;
+}
+a.rmap-node:hover { background: #f1f1ec; }
+.rmap-node.todo { color: #999; background: #fcfcfb; border: 1.5px dashed #aaa; }
+.rmap-node .rmap-num { font-weight: bold; margin-right: 0.45em; }
+.rmap-node .rmap-state { margin-left: 0.35em; }
+.rmap-node.done .rmap-state { color: #2a6f4e; }
+.rmap-node .rel { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); margin: 0; background: #fff; }
+p.rmap-legend { margin: 0.2em 0 0; text-align: center; }
+@media (max-width: 50rem) { .rmap-node { width: 10.4rem; font-size: 0.9rem; } .rmap-fork { gap: 1rem; } }
+
+@media print {
+  nav.toc, .toc-toggle { display: none !important; }
+  body { margin-left: auto; margin-right: auto; }
+  .rmap-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<h1>Diffusion models</h1>
+
+<!-- ============ 1. ROADMAP (always first; update with every chunk) ============ -->
+<section id="roadmap">
+<h2>Roadmap</h2>
+<p>Given only examples drawn from an unknown distribution, produce new samples from that same distribution. Every method in these notes does this by one construction: corrupt data with noise by a known rule, then learn to undo the corruption.</p>
+
+<ol class="roadmap">
+  <li class="done"><span class="rm-num">1</span><a class="rm-title" href="#s1">The goal and the shared construction: noise the data, learn to undo it</a>
+    <span class="rm-rel"><span class="rel">prereq</span>Every later step works with the family of noised distributions defined here. <span class="source">(Lai et al. 2025, Part B opening; Nakkiran et al. 2024, Sec. 1; Holderrieth &amp; Erives 2025, Sec. 1.3)</span></span>
+    <ol>
+      <li class="done"><span class="rm-num">2A</span><a class="rm-title" href="#s2A">Variational route: DDPM</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>One of three routes that split at step 1 toward the same goal, a trainable rule that undoes the noising. It treats the noising chain as a fixed encoder and trains the reverse chain with a bound on the likelihood, which reduces to predicting the added noise; it is tied to a time grid chosen before training. <span class="source">(Lai et al. 2025, Ch. 2; Luo 2022, "Variational Diffusion Models"; Yang et al. 2022, Sec. 2.1)</span></span></li>
+      <li class="done"><span class="rm-num">2B</span><a class="rm-title" href="#s2B">Score-based route: NCSN</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>The second route from step 1, not a fix of 2A. It learns the gradient of the log-density (the score) at each noise level and samples with Langevin dynamics; it bets that the gradient is enough and has no likelihood objective. <span class="source">(Lai et al. 2025, Ch. 3; Luo 2022, "Score-based Generative Models"; Yang et al. 2022, Sec. 2.2)</span></span></li>
+      <li class="done"><span class="rm-num">3</span><a class="rm-title" href="#s3">Score SDE: continuous time</a>
+    <span class="rm-rel"><span class="rel">general</span>Generalizes 2A and 2B: both are discretizations of one stochastic differential equation, which can be run backwards as a stochastic or as a deterministic process. <span class="source">(Lai et al. 2025, Ch. 4; Yang et al. 2022, Sec. 2.3)</span></span></li>
+      <li class="done"><span class="rm-num">4</span><a class="rm-title" href="#s4">Flow matching</a>
+    <span class="rm-rel"><span class="rel alt">alt</span>The third route from step 1, not a fix of step 3; it is told after step 3 because the comparison needs step 3's deterministic equation. It learns the velocity field of such an equation directly and does not need Gaussian noise; it gives up the stochastic sampler. <span class="source">(Lai et al. 2025, Ch. 5 and Fig. 5.1; Holderrieth &amp; Erives 2025, Sec. 3 and App. E; Nakkiran et al. 2024, Sec. 4, which presents it as a generalization of diffusion)</span></span></li>
+    </ol>
+  </li>
+  <li class="done"><span class="rm-num">5</span><a class="rm-title" href="#s5">One framework: the equivalences</a>
+    <span class="rm-rel"><span class="rel">combine</span>Combines 2A, 2B, 3 and 4: all are trained by regressing on a target known in closed form, and the four targets (noise, clean data, score, velocity) convert into one another. <span class="source">(Lai et al. 2025, Ch. 6; Luo 2022, "Three Equivalent Interpretations")</span></span>
+    <ol>
+      <li class="done"><span class="rm-num">6</span><a class="rm-title" href="#s6">Guidance</a>
+        <span class="rm-rel"><span class="rel fix">fix</span>Fixes the lack of control over what a trained model generates, by adding a steering term to the sampler. Calling this a fix is a reading made for these notes; the overviews present it as steering the sampler. <span class="source">(Lai et al. 2025, Ch. 8; Luo 2022, "Guidance"; Holderrieth &amp; Erives 2025, Sec. 5)</span></span></li>
+      <li class="done"><span class="rm-num">7A</span><a class="rm-title" href="#s7A">Better solvers</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>One of two alternative routes to cheaper sampling, a goal set by the samplers of 2A to 3, which need hundreds to thousands of network evaluations per sample. The two routes split at the trained model: this one keeps it and bets on a better numerical solver for step 3's deterministic equation, with no retraining. <span class="source">(Lai et al. 2025, Sec. 3.5 and Ch. 9; Yang et al. 2022, Sec. 3.1)</span></span></li>
+      <li class="done"><span class="rm-num">7B</span><a class="rm-title" href="#s7B">Few-step generators</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>The other route to cheaper sampling, not a fix of 7A: train a network that jumps along the sampling trajectory in one or a few steps; it pays with extra training. <span class="source">(Lai et al. 2025, Ch. 10 and 11; Yang et al. 2022, Sec. 3.2)</span></span></li>
+    </ol>
+  </li>
+</ol>
+<p>The drawn map gives each route one column, so it cannot show two things. Step 3 stands in the column of 2B, but it generalizes 2A as well. Steps 6, 7A and 7B stand side by side under step 5 because none of them builds on another; only 7A and 7B are alternatives to each other, and step 6 addresses a different problem.</p>
+<p class="source">The map was built from five overviews, accessed 2026-12-23: Lai, Song, Kim, Mitsufuji &amp; Ermon 2025, <a href="https://arxiv.org/abs/2510.21890">The Principles of Diffusion Models</a>; Yang et al. 2022, <a href="https://arxiv.org/abs/2209.00796">Diffusion Models: A Comprehensive Survey of Methods and Applications</a>; Luo 2022, <a href="https://arxiv.org/abs/2208.11970">Understanding Diffusion Models: A Unified Perspective</a>; Holderrieth &amp; Erives 2025, <a href="https://arxiv.org/abs/2506.02070">An Introduction to Flow Matching and Diffusion Models</a>; Nakkiran, Bradley, Zhou &amp; Advani 2024, <a href="https://arxiv.org/abs/2406.08929">Step-by-Step Diffusion: An Elementary Tutorial</a>. Their tables of contents, prefaces and chapter openings were read, not their full text. The map follows Lai et al., whose three perspectives (variational, score-based, flow-based) are then unified; they state that this order is conceptual, not historical. Yang et al. share the first three formulations and have no flow matching section. Luo tells a single line from the likelihood bound to diffusion, with the score as an equivalent reading. Holderrieth &amp; Erives use the opposite order: differential equations and flow matching first, score matching second, and DDPM's discrete-time view only in an appendix. Nakkiran et al. use no likelihood bound, no score and no stochastic differential equations: DDPM and DDIM appear as a stochastic and a deterministic sampler.</p>
+
+<h3>Where this is used</h3>
+<p>Each entry describes the version in the cited paper; later versions of these systems were not examined. All sources were accessed 2026-12-23.</p>
+<dl class="systems">
+  <dt>Stable Diffusion</dt>
+  <dd>A text-to-image generator with publicly released weights: it turns a text prompt into an image. Version 1 is trained with the noise-prediction loss of the DDPM route (2A); Stable Diffusion 3 is trained with the flow matching loss of route 4. <span class="source">(<a href="https://arxiv.org/abs/2112.10752">Rombach et al. 2022</a>; <a href="https://github.com/CompVis/stable-diffusion">CompVis/stable-diffusion README</a>; <a href="https://arxiv.org/abs/2403.03206">Esser et al. 2024</a>)</span></dd>
+  <dt>DALL·E 2</dt>
+  <dd>A text-to-image generator from OpenAI that first generates an image embedding from the caption and then an image from that embedding; its paper calls the method unCLIP. Its diffusion models are of the discrete-time kind of sections 2A and 2B; the paper cites both lines of work. <span class="source">(<a href="https://arxiv.org/abs/2204.06125">Ramesh et al. 2022</a>, Sec. 2 and Sec. 7)</span></dd>
+  <dt>AlphaFold 3</dt>
+  <dd>Predicts the joint three-dimensional structure of complexes of proteins, nucleic acids, small molecules and ions; the part that produces atom coordinates is a diffusion model. For its diffusion approach it cites Karras et al. (2022), the design-space paper named in section 5. <span class="source">(<a href="https://www.nature.com/articles/s41586-024-07487-w">Abramson et al. 2024</a>)</span></dd>
+  <dt>MatterGen</dt>
+  <dd>Generates stable inorganic crystal structures (atom types, coordinates and lattice of a unit cell) and can be steered toward target chemistry, symmetry or properties. It describes itself in the terms of the score-based route (2B, 3): a fixed corruption process reversed with a learned score network. <span class="source">(<a href="https://www.nature.com/articles/s41586-025-08628-5">Zeni et al. 2025</a>)</span></dd>
+</dl>
+</section>
+
+<!-- ============ 2. NOTATION ============ -->
+<section id="notation">
+<h2>Notation</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>\(x_0\), \(p_{\text{data}}\), \(d\)</td><td>a clean data sample, the unknown distribution it is drawn from, and its dimension</td></tr>
+    <tr><td>\(\epsilon\), \(z\)</td><td>standard Gaussian noise, \(\mathcal{N}(0, I)\): \(\epsilon\) is the noise that noised the data, \(z\) is fresh noise drawn inside one step of a sampler</td></tr>
+    <tr><td>\(t\), \(T\)</td><td>time, which doubles as the noise level: \(t = 0\) is clean data and \(t = T\) is (almost) pure noise. An integer step \(1, \dots, T\) in the discrete-time models of sections 2A and 2B, a real number in \([0, T]\) from section 3 on. Generation runs from \(t = T\) down to \(t = 0\). Flow matching papers usually run time the other way; the mapping is given where it matters.</td></tr>
+    <tr><td>\(x_t = \alpha_t x_0 + \sigma_t \epsilon\)</td><td>the noised sample at time \(t\); \(\alpha_t\) scales the signal and \(\sigma_t\) is the standard deviation of the noise. A prime, as in \(\alpha_t'\), is a derivative with respect to \(t\).</td></tr>
+    <tr><td>\(p_t(x_t \mid x_0)\)</td><td>the perturbation kernel \(\mathcal{N}(\alpha_t x_0, \sigma_t^2 I)\): the distribution of \(x_t\) for one given \(x_0\)</td></tr>
+    <tr><td>\(p_t(x)\), \(p_{\text{prior}}\)</td><td>the distribution of \(x_t\) over all data (so \(p_0 = p_{\text{data}}\)), and the simple Gaussian that \(p_T\) is close to, from which sampling starts. Ho et al. (2020) write \(q\) for these fixed noising distributions.</td></tr>
+    <tr><td>\(\beta_t\)</td><td>variance of the noise added in one step of the DDPM noising chain, so that \(\alpha_t = \prod_{s \le t} \sqrt{1 - \beta_s}\) and \(\sigma_t^2 = 1 - \alpha_t^2\). Ho et al. (2020) write \(\alpha_t\) for \(1 - \beta_t\) and \(\bar\alpha_t\) for its running product, so their \(\sqrt{\bar\alpha_t}\) is the \(\alpha_t\) of these notes.</td></tr>
+    <tr><td>\(\theta\), \(p_\theta\)</td><td>the parameters of the neural network, and a distribution defined by the trained network</td></tr>
+    <tr><td>\(\mu_\theta(x_t, t)\), \(\tilde\sigma_t^2\)</td><td>mean and variance of one learned denoising step \(p_\theta(x_{t-1} \mid x_t)\) in DDPM. Ho et al. (2020) write \(\sigma_t^2\) for this variance.</td></tr>
+    <tr><td>\(\epsilon_\theta\), \(x_\theta\), \(s_\theta\), \(v_\theta\)</td><td>a network that takes \((x_t, t)\) and predicts the noise, the clean data, the score, or the velocity</td></tr>
+    <tr><td>\(\nabla_x \log p_t(x)\)</td><td>the score: the gradient of the log-density with respect to the sample</td></tr>
+    <tr><td>\(f(t)\), \(g(t)\), \(w_t\)</td><td>drift and diffusion coefficients of the noising equation \(\mathrm{d}x = f(t)\,x\,\mathrm{d}t + g(t)\,\mathrm{d}w_t\), and the Wiener process (Brownian motion) that drives it; \(\bar w_t\) is a Wiener process running backwards in time</td></tr>
+    <tr><td>\(v_t(x)\)</td><td>a velocity field: the right-hand side of the deterministic equation \(\mathrm{d}x/\mathrm{d}t = v_t(x)\)</td></tr>
+    <tr><td>\(\Psi_{t \to s}(x)\), \(\Psi^\theta_{t \to s}\)</td><td>the flow map: the state at time \(s\) reached by following that deterministic equation from state \(x\) at time \(t\); with \(\theta\), a network trained to approximate it</td></tr>
+    <tr><td>\(c\), \(\varnothing\), \(\omega\)</td><td>a condition (class label, text), the placeholder for "no condition", and the guidance strength. Ho &amp; Salimans (2022) write \(w\) for \(\omega\).</td></tr>
+    <tr><td>\(N\)</td><td>the number of steps a sampler takes, which is roughly the number of network evaluations per sample</td></tr>
+    <tr><td>\(\mathcal{L}\), \(\lambda(t)\), \(\mathbb{E}\), \(D_{\mathrm{KL}}\)</td><td>a training loss, a positive weight given to time \(t\) in it, an expectation, and the Kullback–Leibler divergence</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ============ 3. SECTIONS (one per map step, in map order) ============ -->
+<section id="s1">
+<h2>1. The goal and the shared construction: noise the data, learn to undo it</h2>
+<p class="where">This is the starting point of the map. It is a prerequisite for every later step, because all of them work with the family of noised distributions \(p_t\) defined here, and the three routes of sections 2A, 2B and 4 split from this point.</p>
+<p>To generate an image, a molecular structure or any other object stored as a vector of \(d\) numbers is to draw a new sample from the unknown distribution that the training examples came from. Diffusion models reduce this one sampling problem to a sequence of easier ones. Take a known rule that mixes a data sample with Gaussian noise, with a dial \(t\) for how much. At a high setting every sample looks like the same featureless noise, which a computer can draw directly. If the mixing can be undone a little at a time, then starting from fresh noise and turning the dial down step by step ends at a new data sample. The mixing needs no learning; the undoing is what a network must learn.</p>
+<p>A drop of ink in water gives the picture. Each ink particle performs a random walk, and whatever shape the drop had, the cloud ends up as the same structureless blob. One particle stands for one data sample, a point in the \(d\)-dimensional data space, and the concentration profile at time \(t\) for the distribution \(p_t\) below. The rule that spreads the particles ignores the starting shape, but a rule that gathers them back must encode it, so the reverse direction has to be learned from data. The ink picture is an analogy made for these notes. Sohl-Dickstein et al., who introduced the construction, describe it as inspired by non-equilibrium statistical physics <span class="source">(<a href="https://arxiv.org/abs/1503.03585">Sohl-Dickstein, Weiss, Maheswaranathan &amp; Ganguli, 2015</a>, abstract)</span>.</p>
+<p>Formally, the training set is a finite number of samples from an unknown density \(p_{\text{data}}\) on \(\mathbb{R}^d\), and the task is a procedure that returns new samples distributed, approximately, as \(p_{\text{data}}\) <span class="source">(<a href="https://arxiv.org/abs/2506.02070">Holderrieth &amp; Erives, 2025</a>, Sec. 1.3, Key Ideas 2 and 3; <a href="https://arxiv.org/abs/2406.08929">Nakkiran et al., 2024</a>, Sec. 1)</span>. The noising rule is</p>
+$$ x_t = \alpha_t x_0 + \sigma_t \epsilon, \qquad x_0 \sim p_{\text{data}}, \quad \epsilon \sim \mathcal{N}(0, I). $$
+<p>A noised sample is the clean one scaled by \(\alpha_t\) plus Gaussian noise of standard deviation \(\sigma_t\). The two functions of \(t\), fixed in advance and together called the noise schedule, set how much signal and how much noise enter at each level; the simplest choice is \(\alpha_t = 1\), \(\sigma_t = t\), for which \(t\) is literally the amount of noise <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al., 2025</a>, opening of Part B, "A First Operational View of Diffusion Model Training and Sampling")</span>.</p>
+<div class="definition">For one fixed clean sample \(x_0\), the noised sample is Gaussian: \(p_t(x_t \mid x_0) = \mathcal{N}(\alpha_t x_0, \sigma_t^2 I)\). This is the <em>perturbation kernel</em>. Averaging it over all clean samples gives the <em>marginal</em> distribution \(p_t\) of noised samples at level \(t\).</div>
+$$ p_t(x) = \int p_t(x \mid x_0)\, p_{\text{data}}(x_0)\, \mathrm{d}x_0, \qquad p_0 = p_{\text{data}} \;\longrightarrow\; p_t \;\longrightarrow\; p_T \approx p_{\text{prior}}. $$
+<p>Each data point is smeared into a Gaussian blob and \(p_t\) is the sum of the blobs: a blurred copy of the data distribution that loses detail as \(t\) grows and ends close to a Gaussian \(p_{\text{prior}}\) that does not depend on the data. Drawing a sample from \(p_t\) is easy, since it takes only a training example and a noise draw, but the density \(p_t(x)\) cannot be evaluated, because the integral runs over the unknown \(p_{\text{data}}\) <span class="source">(Lai et al., 2025, opening of Part B for the family \(p_t\), Sec. 2.2.2 for the integral)</span>.</p>
+<p>Generation runs this family backwards. Suppose a procedure turned a sample of \(p_t\) into a sample of a slightly less noisy \(p_{t'}\), with \(t' &lt; t\). Starting from \(x_T \sim p_{\text{prior}}\) and applying it repeatedly would end with a sample of \(p_0 = p_{\text{data}}\), and each application has little to do, because neighbouring distributions are close <span class="source">(Nakkiran et al., 2024, Sec. 1.1, who call such a procedure a reverse sampler)</span>. The procedure depends on the current sample and on its noise level, so what is learned is one network that takes the pair \((x_t, t)\) as input. Its training examples are free: we made \(x_t\) ourselves, so the \(x_0\) and the \(\epsilon\) behind it are known and can serve as targets <span class="source">(Lai et al., 2025, opening of Part B)</span>.</p>
+<p>See <a href="https://arxiv.org/abs/1503.03585">Fig. 1 of Sohl-Dickstein et al. (2015)</a>: the top row shows \(p_t\) for two-dimensional data lying on a spiral, at \(t = 0\), \(T/2\) and \(T\), blurring into a round Gaussian cloud; the middle row shows the same three times for a trained reverse process, which starts from the Gaussian on the right and arrives at the spiral on the left. Time runs as in these notes; the paper writes \(q\) for the noising process and \(p\) for the learned one. <span class="source">(accessed 2026-12-23)</span></p>
+<p>The construction gives an end point that can be sampled directly, training pairs with known targets at every noise level, and a hard problem cut into many small ones. It costs iteration: one network evaluation per step. It leaves open what the network should output, which loss makes the reversal correct, and how the steps are taken. Generation does not rewind a recorded noising: a fresh \(x_T\) has no hidden clean sample behind it, and the result is a new sample <span class="source">(Lai et al., 2025, opening of Part B)</span>.</p>
+<p class="next">Next: three routes split here, each with its own answer to what the network learns and why the reversal works. Section 2A (the variational route, DDPM) comes first, then 2B (the score-based route, NCSN); the third, flow matching, is section 4.</p>
+</section>
+
+<section id="s2A">
+<h2>2A. Variational route: DDPM</h2>
+<p class="where">This is the first of the three routes that split at section 1 toward the same goal, a trainable rule that undoes the noising. The denoising diffusion probabilistic model (DDPM) of Ho et al. (2020), built on Sohl-Dickstein et al. (2015), bets on likelihood: it makes the reversal a probabilistic model of the data and trains it to make the training data probable.</p>
+<p>Read the noised versions \(x_1, \dots, x_T\) of a data point as hidden states of a generator that runs \(x_T \to \dots \to x_0\), each step a Gaussian whose mean a network computes. The probability this model gives a data point is a sum over all hidden paths, which cannot be computed, so training uses a computable bound, which needs a proposal for the hidden paths that go with each data point, usually made by a second learned network, the encoder. In DDPM the encoder is the fixed noising chain of section 1 and the learned reverse chain is the decoder. The bound then splits into one comparison of two Gaussians per step, which comes down to predicting the added noise.</p>
+<p>The noising takes \(T\) small steps (\(T = 1000\) in Ho et al., Sec. 4), each shrinking the sample slightly and adding noise of variance \(\beta_t\):</p>
+$$ p(x_t \mid x_{t-1}) = \mathcal{N}\big(\sqrt{1-\beta_t}\,x_{t-1},\ \beta_t I\big) \;\Longrightarrow\; p_t(x_t \mid x_0) = \mathcal{N}(\alpha_t x_0,\ \sigma_t^2 I), \quad \alpha_t = \prod_{s \le t}\sqrt{1-\beta_s},\quad \sigma_t^2 = 1-\alpha_t^2. $$
+<p>Gaussian steps compose into a Gaussian, so \(x_t\) can be drawn from \(x_0\) in one shot: this is the rule of section 1 with \(\alpha_t^2 + \sigma_t^2 = 1\) and \(\alpha_T\) close to zero, so that \(p_{\text{prior}} = \mathcal{N}(0, I)\) <span class="source">(<a href="https://arxiv.org/abs/2006.11239">Ho, Jain &amp; Abbeel, 2020</a>, Eq. 2 and 4; their \(q\) is the \(p\) of these notes and their \(\sqrt{\bar\alpha_t}\) is \(\alpha_t\))</span>.</p>
+<div class="definition">A <em>latent-variable model</em> generates data through variables that are never observed. Here they are \(x_1, \dots, x_T\): the model draws \(x_T \sim p_{\text{prior}}\), then each \(x_{t-1}\) from a learned Gaussian step \(p_\theta(x_{t-1} \mid x_t) = \mathcal{N}(\mu_\theta(x_t, t),\ \tilde\sigma_t^2 I)\). The probability it gives a data point is \(p_\theta(x_0) = \int p_{\text{prior}}(x_T) \prod_{t=1}^{T} p_\theta(x_{t-1} \mid x_t)\, \mathrm{d}x_{1:T}\), an integral over all hidden paths (Ho et al., 2020, Eq. 1).</div>
+<p>Maximizing \(\log p_\theta(x_0)\) directly is out of reach, since the integral runs over \(T \times d\) dimensions with a network inside. Averaging over noising paths, which are easy to sample, gives a computable bound:</p>
+$$ \mathbb{E}\big[-\log p_\theta(x_0)\big] \;\le\; \mathbb{E}\left[-\log \frac{p_\theta(x_{0:T})}{p(x_{1:T} \mid x_0)}\right] =: \mathcal{L}. $$
+<p>Pushing the right side down pushes down a ceiling on the negative log-likelihood; its negative is the evidence lower bound, or ELBO <span class="source">(Ho et al., 2020, Eq. 3; it follows from Jensen's inequality, <a href="https://arxiv.org/abs/2510.21890">Lai et al., 2025</a>, Theorem 2.1.1)</span>. For a reader from statistical mechanics, \(-\log p_\theta(x_0)\) is a free energy and \(\mathcal{L}\) a variational free energy with the noising chain as trial distribution; this analogy is added for these notes and is not from the cited sources.</p>
+<div class="definition">The <em>Kullback–Leibler divergence</em> \(D_{\mathrm{KL}}(a \,\|\, b) = \mathbb{E}_{x \sim a}[\log a(x) - \log b(x)]\) measures how far a distribution \(b\) is from a distribution \(a\): never negative, zero only when they are equal. For two Gaussians with fixed covariances proportional to the identity, it is a constant plus the squared distance between the means over twice the variance of \(b\).</div>
+<p>Rewriting \(\mathcal{L}\) with Bayes' rule sorts it into one comparison per step:</p>
+$$ \mathcal{L} = \mathbb{E}\Big[ D_{\mathrm{KL}}\big(p_T(x_T \mid x_0) \,\|\, p_{\text{prior}}(x_T)\big) + \sum_{t=2}^{T} D_{\mathrm{KL}}\big(p(x_{t-1} \mid x_t, x_0) \,\|\, p_\theta(x_{t-1} \mid x_t)\big) - \log p_\theta(x_0 \mid x_1) \Big]. $$
+<p>The first term has no parameters, the last scores the final step, and each of the \(T-1\) terms between asks one learned step to match a target distribution <span class="source">(Ho et al., 2020, Eq. 5)</span>.</p>
+<p>The target is where the trick lies. The true reverse step \(p(x_{t-1} \mid x_t)\) is a mixture over every data point that could have produced \(x_t\) and has no closed form. With the clean sample also given, \(p(x_{t-1} \mid x_t, x_0)\) is a single Gaussian, whose mean is a fixed linear combination of \(x_t\) and \(x_0\) and whose variance \((\sigma_{t-1}^2/\sigma_t^2)\,\beta_t\) depends only on the schedule <span class="source">(Ho et al., 2020, Eq. 6 and 7; Lai et al., 2025, Sec. 2.2.2 and Fig. 2.6)</span>. In training \(x_0\) is known, so each term is a squared distance between two means <span class="source">(Ho et al., 2020, Eq. 8)</span>. Substituting \(x_0 = (x_t - \sigma_t \epsilon)/\alpha_t\) leaves \(\epsilon\) as the only unknown in the target mean, so the network predicts the noise and the model mean is built from its output:</p>
+$$ \mu_\theta(x_t, t) = \frac{1}{\sqrt{1-\beta_t}}\Big(x_t - \frac{\beta_t}{\sigma_t}\,\epsilon_\theta(x_t, t)\Big), \qquad \mathcal{L}_{\text{simple}} = \mathbb{E}_{t,\,x_0,\,\epsilon}\Big[\big\|\epsilon - \epsilon_\theta(\alpha_t x_0 + \sigma_t \epsilon,\ t)\big\|^2\Big]. $$
+<p>Each term of the bound is this squared error times a weight \(\lambda(t) = \beta_t^2 / \big(2\tilde\sigma_t^2 (1-\beta_t)\,\sigma_t^2\big)\); \(\mathcal{L}_{\text{simple}}\) sets the weight to one, with \(t\) uniform on \(1, \dots, T\), which gave Ho et al. better samples. The variance \(\tilde\sigma_t^2\) is not learned but fixed to \(\beta_t\) or to the variance of the target <span class="source">(Ho et al., 2020, Eq. 11, 12 and 14, Sec. 3.2 and 3.4)</span>. Training is plain regression: noise a data point to a random level and ask the network which noise was added.</p>
+<p>Sampling walks the learned chain from noise to data, drawing each state given the one before it (ancestral sampling). Start from \(x_T \sim \mathcal{N}(0, I)\) and for \(t = T, \dots, 1\) set</p>
+$$ x_{t-1} = \frac{1}{\sqrt{1-\beta_t}}\Big(x_t - \frac{\beta_t}{\sigma_t}\,\epsilon_\theta(x_t, t)\Big) + \tilde\sigma_t\, z, \qquad z \sim \mathcal{N}(0, I). $$
+<p>Each step subtracts part of the predicted noise, rescales, and adds a smaller amount of fresh noise \(z\), left out at the last step <span class="source">(Ho et al., 2020, Algorithm 2)</span>.</p>
+<pre><code># Calculate the loss
+if self.loss_type == 'kl':  # the variational bound
+  losses = self._vb_terms_bpd(
+    denoise_fn=denoise_fn, x_start=x_start, x_t=x_t, t=t, clip_denoised=False, return_pred_xstart=False)
+elif self.loss_type == 'mse':  # unweighted MSE
+  assert self.model_var_type != 'learned'
+  target = {
+    'xprev': self.q_posterior_mean_variance(x_start=x_start, x_t=x_t, t=t)[0],
+    'xstart': x_start,
+    'eps': noise
+  }[self.model_mean_type]
+  model_output = denoise_fn(x_t, t)
+  assert model_output.shape == target.shape == x_start.shape
+  losses = nn.meanflat(tf.squared_difference(target, model_output))</code></pre>
+<p class="source">Source: <a href="https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/diffusion_utils_2.py#L286-L299">hojonathanho/diffusion, diffusion_tf/diffusion_utils_2.py, lines 286 to 299</a>, commit 1e0dceb3b3495bbe19116a5e1b3596cd0706c543 (official implementation, named in the paper's abstract; the repository has no license file).</p>
+<p>Here <code>x_start</code> is \(x_0\), <code>noise</code> is \(\epsilon\), <code>denoise_fn</code> is the network, and <code>t</code> counts from 0, so it is \(t - 1\) in these notes. With <code>model_mean_type</code> set to <code>'eps'</code>, the <code>'mse'</code> branch is \(\mathcal{L}_{\text{simple}}\); the <code>'kl'</code> branch computes the terms of the bound as KL divergences between the Gaussian target and the model's step. Same noised sample, same network: the two losses differ only in weighting. The line just before builds <code>x_t</code> as \(\alpha_t x_0 + \sigma_t \epsilon\); the training script draws <code>t</code> uniformly for each image and defaults to <code>'eps'</code> with <code>'mse'</code>, and the other options serve the paper's ablation (Sec. 4.2).</p>
+<figure>
+  <img src="https://arxiv.org/html/2006.11239v2/pgm_diagram_xarrow_small.png" alt="A chain of variables from x_T, shown as pure noise, to x_0, shown as a face, with a learned arrow from x_t to x_{t-1} and a dashed fixed arrow back">
+  <figcaption>The chain as a graphical model. Solid arrows, left to right, are the learned denoising steps \(p_\theta(x_{t-1} \mid x_t)\); the dashed arrow is one fixed noising step. Grey nodes are the hidden variables \(x_1, \dots, x_T\), the white node is the data \(x_0\), and the three thumbnails show pure noise, a noisy face and a clean face. The figure writes \(q\) for the noising step, which these notes write as \(p(x_t \mid x_{t-1})\). <span class="source">(Ho, Jain &amp; Abbeel, 2020, Fig. 2, <a href="https://arxiv.org/abs/2006.11239">source</a>, accessed 2026-12-23)</span></figcaption>
+</figure>
+<p>The route gives a generator trained by plain regression, with no encoder to learn and a loss that is a reweighted likelihood bound; Ho et al. showed that it produces high-quality image samples (Sec. 1). It costs \(T = 1000\) network evaluations per sample and is tied to its grid: \(T\) and the schedule are fixed before training, the network is trained only at those levels, and the Gaussian reverse step is justified only for small \(\beta_t\), hence many steps (Sec. 2 and 4). Its log-likelihoods are not competitive with other likelihood-based models (Sec. 1); <a href="https://arxiv.org/abs/2102.09672">Nichol &amp; Dhariwal (2021, abstract)</a> later reported competitive ones after a few modifications.</p>
+<p class="next">Next: section 2B, the second route from section 1, which is not a fix of DDPM but a different bet: learn the gradient of the log-density of \(p_t\), the score, and sample with Langevin dynamics, without a likelihood. Ho et al. remark that their loss resembles that route's (Sec. 3.2); sections 3 and 5 make the connection exact.</p>
+</section>
+
+<section id="s2B">
+<h2>2B. Score-based route: NCSN</h2>
+<p class="where">This section starts the second route from section 1; it is not a fix of 2A. Both routes want a trainable rule that undoes the noising, and they part on what the network should learn: 2A learns the steps of a denoising chain through a bound on the likelihood, while this route never writes a likelihood and bets that the gradient of the log-density is all that sampling needs. Section 3 merges the two.</p>
+<p>The idea is one you already use in molecular dynamics. Take a particle in a potential \(U(x)\) in a viscous medium, with inertia neglected and thermal noise on: overdamped Langevin (Brownian) dynamics. In units where the friction coefficient and the thermal energy are 1, its positions end up distributed as the Boltzmann distribution \(p(x) = e^{-U(x)}/Z\), and the simulation never needs the partition function \(Z\), only the force \(-\nabla U\). Read backwards, this is a sampling recipe: any density \(p\) is the Boltzmann distribution of the potential \(U = -\log p\), whose force is \(\nabla_x \log p(x)\), so knowing that vector field is enough to draw samples from \(p\).</p>
+<p>The plan is therefore to learn the force field of the data distribution with a network, then simulate. Two obstacles remain. The field must be learned from samples alone, which is done by training the network to denoise. And a learned field is wrong where there are no data, while Brownian dynamics crosses the empty regions between clusters of data slowly; this is handled by blurring the data with noise of many strengths and cooling down through them.</p>
+<div class="definition">The <em>score</em> of a density \(p\) is the vector field \(\nabla_x \log p(x)\). It points toward higher density. For \(p = e^{-U}/Z\) it equals \(-\nabla U\), because \(\log Z\) does not depend on \(x\).</div>
+<p>Sampling with the score alone is the Langevin update, repeated many times from any starting point:</p>
+$$x \leftarrow x + \eta\, \nabla_x \log p(x) + \sqrt{2\eta}\; z, \qquad z \sim \mathcal{N}(0, I).$$
+<p>Each step moves the sample along the force and adds a thermal kick; as the step size \(\eta\) goes to zero and the number of steps grows, \(x\) becomes a sample from \(p\). The step size \(\eta\) is used only in this section; \(z\) is fresh Gaussian noise at every step, kept apart from the \(\epsilon\) that noised the data. <span class="source">(<a href="https://arxiv.org/abs/1907.05600">Song &amp; Ermon 2019</a>, Eq. 4, whose step size \(\epsilon\) is \(2\eta\) here; <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Eqs. 3.1.2 and 3.1.5, and Sec. 3.1.4 for the physical reading)</span></p>
+<p>To learn the score one would regress a network on \(\nabla_x \log p_{\text{data}}\), which is unknown. Denoising score matching replaces the target. Noise the data as in section 1 with \(\alpha_t = 1\), so that \(x_t = x_0 + \sigma_t \epsilon\), and regress on the score of the perturbation kernel, which is known in closed form: \(\nabla_{x_t} \log p_t(x_t \mid x_0) = -(x_t - x_0)/\sigma_t^2 = -\epsilon/\sigma_t\). One network \(s_\theta(x_t, t)\), told the noise level, is trained on all levels at once:</p>
+$$\mathcal{L}(\theta) = \frac{1}{T} \sum_{t=1}^{T} \lambda(t)\; \frac{1}{2}\, \mathbb{E}_{x_0,\, \epsilon} \left\| s_\theta(x_t, t) + \frac{x_t - x_0}{\sigma_t^2} \right\|^2, \qquad \lambda(t) = \sigma_t^2 .$$
+<p>The network is asked to point from the noisy sample back toward the clean one it came from. The idea enters in one step: least-squares regression returns the average of its targets over everything that could have produced the same input, and the average of these conditional scores over all \(x_0\) that could have produced \(x_t\) is exactly \(\nabla_x \log p_t(x_t)\), the score of the noised distribution, which never appears in the loss. The target \(-\epsilon/\sigma_t\) is 2A's noise target rescaled; section 5 states this in general. <span class="source">(<a href="https://arxiv.org/abs/1907.05600">Song &amp; Ermon 2019</a>, Eqs. 5 and 6; the minimizer is Theorem 3.3.1 of <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, a result both sources attribute to Vincent 2011, which was not opened for these notes)</span></p>
+<p>One noise level is not enough. With little noise, \(p_t\) is close to the data, but the score is learned badly in the empty regions away from the data, and Langevin dynamics mixes slowly between separated clusters: inside a cluster that does not overlap the others, the score does not even depend on what share of the data the cluster holds. With much noise the score is accurate everywhere and the clusters merge, but the samples come from the blurred distribution. Song and Ermon therefore use a geometric ladder of ten levels (\(\sigma_t\) from 0.01 to 1 for images scaled to \([0, 1]\)) and sample by annealed Langevin dynamics: start from noise at \(t = T\), run a fixed number of Langevin updates with \(s_\theta(\cdot, t)\) in place of the score and step size \(\eta_t \propto \sigma_t^2\), pass the result to level \(t - 1\), and repeat down to \(t = 1\). Each level hands the next a starting point where its score is reliable. <span class="source">(<a href="https://arxiv.org/abs/1907.05600">Song &amp; Ermon 2019</a>, Sec. 3.2, Sec. 4, Algorithm 1 and Sec. 5; they index the levels the other way, \(\sigma_1 &gt; \dots &gt; \sigma_L\))</span></p>
+<p>The loss above is ten lines in the official implementation:</p>
+<pre><code>def anneal_dsm_score_estimation(scorenet, samples, labels, sigmas, anneal_power=2.):
+    used_sigmas = sigmas[labels].view(samples.shape[0], *([1] * len(samples.shape[1:])))
+    perturbed_samples = samples + torch.randn_like(samples) * used_sigmas
+    target = - 1 / (used_sigmas ** 2) * (perturbed_samples - samples)
+    scores = scorenet(perturbed_samples, labels)
+    target = target.view(target.shape[0], -1)
+    scores = scores.view(scores.shape[0], -1)
+    loss = 1 / 2. * ((scores - target) ** 2).sum(dim=-1) * used_sigmas.squeeze() ** anneal_power
+
+    return loss.mean(dim=0)</code></pre>
+<p class="source">Source: <a href="https://github.com/ermongroup/ncsn/blob/7f27f4a16471d20a0af3be8b8b4c2ec57c8a0bc1/losses/dsm.py#L29-L38">ermongroup/ncsn, losses/dsm.py, lines 29 to 38</a>, commit 7f27f4a16471d20a0af3be8b8b4c2ec57c8a0bc1 (official implementation, GPL-3.0 license).</p>
+<p>Here <code>samples</code> is \(x_0\), <code>sigmas</code> is the ladder, <code>labels</code> is the level index of each sample, <code>used_sigmas</code> is \(\sigma_t\), <code>perturbed_samples</code> is \(x_t\), <code>target</code> is the conditional score, <code>scorenet(perturbed_samples, labels)</code> is \(s_\theta(x_t, t)\), and <code>anneal_power=2.</code> is the weight \(\lambda(t) = \sigma_t^2\). The repository stores <code>sigmas</code> from largest to smallest, so <code>labels</code> counts down where \(t\) counts up. The training loop in <code>runners/anneal_runner.py</code> builds the ladder from the configuration and draws a random level for every image in the batch, which turns the sum over levels into a Monte Carlo estimate; the same file holds the annealed Langevin sampler.</p>
+<figure>
+  <img src="https://yang-song.net/assets/img/score/multi_scale.jpg" alt="Top row: samples of a two-cluster distribution perturbed by three increasing noise levels. Bottom row: the score vector field at each level.">
+  <figcaption>Top row: samples of a two-cluster distribution after Gaussian noise of three strengths. Bottom row: the score field estimated for each. Read from right to left, the order in which sampling proceeds: at the largest noise the clusters have merged into one broad cloud that covers the square, and at the smallest they are sharp, far apart and surrounded by empty space. The figure indexes the noise as \(\sigma_1 &lt; \sigma_2 &lt; \sigma_3\), the same direction as \(t\) in these notes and the opposite of the 2019 paper. <span class="source">(Song 2021, blog post "Generative Modeling by Estimating Gradients of the Data Distribution", figure in the section on multiple noise perturbations, <a href="https://yang-song.net/blog/2021/score/">source</a>, accessed 2026-12-23)</span></figcaption>
+</figure>
+<p>This route gives a generative model trained by plain regression, with no normalizing constant and no constraint on the network architecture. It costs slow sampling (ten levels times 100 Langevin updates, so 1000 network evaluations per sample in the paper), hand-chosen levels and step sizes, and it gives no likelihood value. Where the comparison with 2A applies, both train one network across noise levels on a target computed from the added noise, and both sample through a long sequence of noisy steps; they differ in the noising (2A shrinks the signal, here only the variance grows) and in the sampler (one learned step per level in 2A, several Langevin updates per level here). <span class="source">(<a href="https://arxiv.org/abs/1907.05600">Song &amp; Ermon 2019</a>, Sec. 4.2 and Sec. 5; <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Table 3.1 and Sec. 3.5)</span></p>
+<p class="next">Next is section 3, which generalizes both routes: with infinitely many noise levels, 2A's chain and this ladder become two cases of one stochastic differential equation.</p>
+</section>
+
+<section id="s3">
+<h2>3. Score SDE: continuous time</h2>
+<p class="where">This section generalizes 2A and 2B. Both used a finite set of noise levels, fixed before training. Letting the levels become continuous turns the noising into one differential equation with noise, of which 2A's chain and 2B's ladder are two discretizations, and that equation can be run backwards in two ways that need nothing but the score of 2B.</p>
+<p>A stochastic differential equation (SDE) is an ordinary differential equation with a random kick added at every instant; the Brownian dynamics of 2B is one, run in a fixed force field until equilibrium. Here the noising itself is read as such a dynamics, far from equilibrium: a cloud of particles starts at the data and spreads into a Gaussian, by free diffusion (2B) or by diffusion in a harmonic trap that pulls every particle toward the origin (2A). The density of the cloud at time \(t\) is \(p_t\).</p>
+<p>What makes this useful is that the spreading can be undone, in two ways. One is again a noisy dynamics, run from \(t = T\) down to \(0\), with an extra drift along the score of \(p_t\). The other has no noise at all. Fick's law gives the diffusive flux as \(-D \nabla p\), which equals \(p\) times the velocity \(-D \nabla \log p\), so a diffusing cloud has at all times the same density as a cloud whose particles are carried deterministically by that velocity field. Both ways contain one unknown, the score \(\nabla_x \log p_t(x)\) at every time, which 2B has shown how to learn. (The Fick's-law reading is an analogy made for these notes; the identity behind it appears in the Fokker–Planck equation below.)</p>
+<div class="definition">A <em>Wiener process</em> \(w_t\), or Brownian motion, is a random path whose increments over separate time intervals are independent and Gaussian: \(w_{t + \Delta t} - w_t \sim \mathcal{N}(0, \Delta t\, I)\).</div>
+<p>The noising equation of these notes,</p>
+$$\mathrm{d}x = f(t)\, x\, \mathrm{d}t + g(t)\, \mathrm{d}w_t ,$$
+<p>is shorthand for what happens in one small time step \(\Delta t\): \(x_{t + \Delta t} \approx x_t + f(t)\, x_t\, \Delta t + g(t) \sqrt{\Delta t}\; z\), with fresh noise \(z \sim \mathcal{N}(0, I)\). The drift term is a deterministic push that grows like \(\Delta t\); the diffusion term is a kick that grows like \(\sqrt{\Delta t}\), the scaling of a random walk whose mean square displacement is proportional to time. <span class="source">(<a href="https://arxiv.org/abs/2011.13456">Song et al. 2021</a>, Eq. 5, which allows a general drift \(f(x, t)\); the drift linear in \(x\) used here covers 2A and 2B and keeps \(p_t(x_t \mid x_0)\) Gaussian: <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Sec. 4.1.1 with Eq. 4.1.1, and Eq. 4.1.4)</span></p>
+<p>The two earlier routes are two choices of coefficients. 2B's ladder \(x_t = x_0 + \sigma_t \epsilon\) adds noise and nothing else. 2A's chain multiplies by \(\sqrt{1 - \beta_t}\) and adds noise of variance \(\beta_t\); writing \(\beta_t = \beta(t)\, \Delta t\), with \(\beta(t)\) the noise added per unit time, gives \(\sqrt{1 - \beta(t) \Delta t} \approx 1 - \tfrac12 \beta(t) \Delta t\). In the limit of infinitely many levels:</p>
+$$\text{2B, variance exploding:}\;\; f(t) = 0,\;\; g(t) = \sqrt{\frac{\mathrm{d}\sigma_t^2}{\mathrm{d}t}}\,; \qquad \text{2A, variance preserving:}\;\; f(t) = -\tfrac12 \beta(t),\;\; g(t) = \sqrt{\beta(t)} .$$
+<p>The first is free diffusion with a growing diffusivity, so the variance of the cloud keeps growing; the second adds a restoring force that keeps the variance bounded. In general \(f(t) = \mathrm{d} \log \alpha_t / \mathrm{d}t\) and \(g(t)^2 = \mathrm{d}\sigma_t^2/\mathrm{d}t - 2 f(t)\, \sigma_t^2\), so the shortcut \(x_t = \alpha_t x_0 + \sigma_t \epsilon\) of section 1 still gives a sample of \(x_t\) without simulating anything. <span class="source">(<a href="https://arxiv.org/abs/2011.13456">Song et al. 2021</a>, Eqs. 9 and 11, and App. B; <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Lemma 4.5.1)</span></p>
+<p>Generation runs the cloud backwards from \(t = T\) to \(t = 0\). The two ways are the reverse-time SDE and the probability flow ODE:</p>
+$$\mathrm{d}x = \big[ f(t)\, x - g(t)^2\, \nabla_x \log p_t(x) \big]\, \mathrm{d}t + g(t)\, \mathrm{d}\bar w_t , \qquad\quad \frac{\mathrm{d}x}{\mathrm{d}t} = f(t)\, x - \tfrac12\, g(t)^2\, \nabla_x \log p_t(x) .$$
+<p>Started from \(x_T \sim p_T\) and integrated down to \(t = 0\), both have the distribution \(p_t\) at every time, although their paths differ: the first gives a new random path on every run, the second a fixed curve for each starting point. <span class="source">(<a href="https://arxiv.org/abs/2011.13456">Song et al. 2021</a>, Eq. 6, a result they take from Anderson 1982, which was not opened for these notes, and Eq. 13)</span></p>
+<p>The reason they agree is the Fokker–Planck equation, which gives the evolution of the density under the noising equation:</p>
+$$\frac{\partial p_t}{\partial t} = -\nabla \cdot \big( f(t)\, x\; p_t \big) + \tfrac12\, g(t)^2\, \nabla^2 p_t = -\nabla \cdot \Big( \big[ f(t)\, x - \tfrac12\, g(t)^2\, \nabla_x \log p_t \big]\; p_t \Big) .$$
+<p>The first form is drift plus diffusion with diffusivity \(g^2/2\). The second uses \(\nabla p_t = p_t\, \nabla \log p_t\) and is a continuity equation: the density is carried by the velocity field in square brackets, which is the right-hand side of the probability flow ODE. <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Theorem 4.2.1 and Eq. 4.2.1; <a href="https://arxiv.org/abs/2011.13456">Song et al. 2021</a>, App. D.1, Eqs. 35 to 37)</span></p>
+<p>Training is 2B's loss with the sum over levels replaced by an average over continuous time, \(t\) drawn uniformly from \([0, T]\):</p>
+$$\mathcal{L}(\theta) = \mathbb{E}_t\, \lambda(t)\; \mathbb{E}_{x_0,\, \epsilon}\, \big\| s_\theta(x_t, t) - \nabla_{x_t} \log p_t(x_t \mid x_0) \big\|^2, \qquad \nabla_{x_t} \log p_t(x_t \mid x_0) = -\frac{\epsilon}{\sigma_t} .$$
+<p>The network learns the score at every time from pairs \((x_0, x_t)\) alone; no trajectory is simulated during training. To sample, put \(s_\theta\) in place of the score, draw \(x_T \sim p_{\text{prior}}\), and solve either equation numerically from \(T\) to \(0\) in \(N\) steps. The simplest scheme, Euler–Maruyama, applies the small-step formula above to the reverse-time SDE; 2A's ancestral sampling is one particular discretization of the reverse-time variance-preserving equation. <span class="source">(<a href="https://arxiv.org/abs/2011.13456">Song et al. 2021</a>, Eq. 7 and Sec. 4.1; <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Eqs. 4.3.4 and 4.3.6)</span></p>
+<p>In the official implementation the two backward equations are one function with a switch:</p>
+<pre><code>def sde(self, x, t):
+  """Create the drift and diffusion functions for the reverse SDE/ODE."""
+  drift, diffusion = sde_fn(x, t)
+  score = score_fn(x, t)
+  drift = drift - diffusion[:, None, None, None] ** 2 * score * (0.5 if self.probability_flow else 1.)
+  # Set the diffusion function to zero for ODEs.
+  diffusion = 0. if self.probability_flow else diffusion
+  return drift, diffusion</code></pre>
+<p class="source">Source: <a href="https://github.com/yang-song/score_sde_pytorch/blob/cb1f359f4aadf0ff9a5e122fe8fffc9451fd6e44/sde_lib.py#L93-L100">yang-song/score_sde_pytorch, sde_lib.py, lines 93 to 100</a>, commit cb1f359f4aadf0ff9a5e122fe8fffc9451fd6e44 (official implementation, Apache-2.0 license).</p>
+<p>Here <code>sde_fn(x, t)</code> returns the forward drift \(f(t)\,x\) and diffusion coefficient \(g(t)\), <code>score_fn(x, t)</code> is \(s_\theta(x, t)\), and <code>probability_flow</code> selects the ODE: the factor \(\tfrac12\) on the score term and no noise. These lines sit in a class built by the <code>reverse</code> method of the forward SDE. The forward classes in the same file (<code>VPSDE</code>, <code>VESDE</code>) supply the two coefficients and, in <code>marginal_prob</code>, the closed-form mean and standard deviation of \(x_t\) that the training loss uses; the Euler–Maruyama sampler in <code>sampling.py</code> calls this function at every step with a negative time step.</p>
+<figure>
+  <img src="https://arxiv.org/html/2011.13456v2/teaser.png" alt="A one-dimensional two-peaked data density evolving into a Gaussian under the forward SDE and back under the reverse SDE, with jagged SDE sample paths and smooth probability flow ODE curves drawn over the same density.">
+  <figcaption>A one-dimensional example. Left half: the forward SDE turns a two-peaked data density \(p_0\) into the Gaussian \(p_T\). Right half: the reverse-time SDE turns it back. The jagged coloured lines are sample paths of the SDEs and the smooth white lines are trajectories of the probability flow ODE; both are drawn over the same background density \(p_t(x)\), which is the point of the figure. The figure writes the drift as \(f(x, t)\) where these notes write \(f(t)\,x\). <span class="source">(Song et al. 2021, Fig. 2, <a href="https://arxiv.org/abs/2011.13456">source</a>, accessed 2026-12-23)</span></figcaption>
+</figure>
+<p>This step gives one framework in which DDPM and NCSN are two noise schedules, and it separates what both had fused: the network is trained once over continuous time, and the sampler, its number of steps and whether it is stochastic are chosen afterwards. The ODE also makes the model a deterministic, invertible map between noise and data, which allows exact likelihood computation. The cost of sampling is unchanged, 1000 network evaluations or more with the paper's samplers, and a sample is only as good as the learned score, the closeness of \(p_T\) to \(p_{\text{prior}}\) and the numerical solver. <span class="source">(<a href="https://arxiv.org/abs/2011.13456">Song et al. 2021</a>, Sec. 4.3 and Table 1; <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Sec. 4.3.2)</span></p>
+<p class="next">Next is section 4, flow matching, the third route from section 1. Instead of learning the score and deriving the velocity field of the probability flow ODE from it, it learns the velocity field of such an equation directly.</p>
+</section>
+
+<section id="s4">
+<h2>4. Flow matching</h2>
+<p class="where">This is the third route from section 1, an alternative to section 3 and not a fix of it. The shared goal is a trainable rule that carries samples of \(p_{\text{prior}}\) to samples of \(p_{\text{data}}\). Sections 2A to 3 fix a noising process and learn the score, from which a stochastic and a deterministic sampler follow. Flow matching learns the velocity field of a deterministic sampler directly, which removes the need for a Gaussian starting distribution, and it gives up the stochastic sampler. <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Ch. 5; <a href="https://arxiv.org/abs/2506.02070">Holderrieth &amp; Erives 2025</a>, App. E)</span></p>
+
+<p>Picture each sample as a tracer particle in a fluid: a velocity field tells every particle where to move next, and following it from \(t = T\) to \(t = 0\) carries a cloud of noise samples into a cloud of data samples. Prescribe what the cloud should look like at every time. The field that moves it that way depends on the whole data distribution, but for one data point joined to one noise sample the motion is a known curve with a known velocity. A network trained by squared error on these single-pair velocities outputs, at each position, their average over the pairs passing through, and that average is the field that moves the whole cloud.</p>
+
+<div class="definition">A <em>velocity field</em> \(v_t(x)\) defines the ordinary differential equation \(\mathrm{d}x/\mathrm{d}t = v_t(x)\); the map from starting points to later positions is its <em>flow</em>. A <em>probability path</em> is a family of distributions \(p_t\), one per time. A field <em>generates</em> a path if samples of the path at one time, carried along the field, follow \(p_t\) at every other time. <span class="source">(<a href="https://arxiv.org/abs/2210.02747">Lipman et al. 2023</a>, Sec. 2)</span></div>
+
+<p>A field generates a path exactly when the two satisfy the continuity equation.</p>
+$$ \frac{\partial p_t(x)}{\partial t} + \nabla \cdot \big( p_t(x)\, v_t(x) \big) = 0 $$
+<p>This is conservation of mass from fluid mechanics, with probability density in place of mass density. <span class="source">(Lai et al. 2025, Eq. 5.2.8 and Theorem 5.2.2; Lipman et al. 2023, Eq. 26)</span></p>
+
+<p>Take the path of section 1. For one pair \((x_0, \epsilon)\), the noised sample \(x_t = \alpha_t x_0 + \sigma_t \epsilon\) is a curve in time; a prime denotes a derivative with respect to \(t\).</p>
+$$ \frac{\mathrm{d}x_t}{\mathrm{d}t} = \alpha_t'\, x_0 + \sigma_t'\, \epsilon $$
+<p>This is the conditional velocity: how a sample moves when the pair it was built from is known. <span class="source">(Lai et al. 2025, Sec. 6.2.1; Lipman et al. 2023, Eq. 13 to 15)</span></p>
+$$ v_t(x) = \mathbb{E}\big[\, \alpha_t' x_0 + \sigma_t' \epsilon \;\big|\; x_t = x \,\big] $$
+<p>The velocity of the whole cloud at \(x\) averages the conditional velocities of all pairs that pass through \(x\) at time \(t\), and this averaged field generates \(p_t\). <span class="source">(Lipman et al. 2023, Eq. 8 and Theorem 1; Lai et al. 2025, Eq. 5.2.9 and Sec. 6.4.1)</span></p>
+$$ \mathcal{L}(\theta) = \mathbb{E}_{t,\, x_0,\, \epsilon}\, \big\| v_\theta(x_t, t) - (\alpha_t' x_0 + \sigma_t' \epsilon) \big\|^2 $$
+<p>The target is the conditional velocity of one pair, yet the loss differs from a regression on the unknown averaged field only by a constant, because a squared error is minimized by the conditional mean of its target; no differential equation is solved during training. <span class="source">(Lipman et al. 2023, Eq. 9, Eq. 14 and Theorem 2; Lai et al. 2025, Eq. 5.2.10 and Theorem 5.2.1)</span></p>
+
+<p>The simplest path has \(\alpha_t = 1 - t\) and \(\sigma_t = t\), with \(T = 1\).</p>
+$$ x_t = (1 - t)\, x_0 + t\, \epsilon, \qquad \frac{\mathrm{d}x_t}{\mathrm{d}t} = \epsilon - x_0 $$
+<p>Each pair is joined by a straight line travelled at constant velocity, so the target does not depend on time. Lipman et al. and Liu et al. put noise at time 0 and data at time 1: their \(t\) is \(1 - t\) here and their target is data minus noise. Lipman et al. also keep a small noise \(\sigma_{\min}\) at the data end, set to zero here as a simplification. <span class="source">(Lipman et al. 2023, Eq. 20 to 23; <a href="https://arxiv.org/abs/2209.03003">Liu et al. 2023</a>, Eq. 1; Lai et al. 2025, Sec. 4.5)</span></p>
+
+<p>A sample is drawn by taking \(x_T \sim p_{\text{prior}}\) and solving \(\mathrm{d}x/\mathrm{d}t = v_\theta(x, t)\) numerically from \(t = T\) down to \(t = 0\); with \(N\) Euler steps:</p>
+$$ x_{t - T/N} = x_t - \tfrac{T}{N}\, v_\theta(x_t, t) $$
+<p>The minus sign is there because generation runs backwards in the time of these notes. <span class="source">(Liu et al. 2023, Algorithm 1 and Fig. 1)</span></p>
+
+<p>On a Gaussian path the link to section 3 is exact. Writing the conditional velocity with \(x_0 = (x_t - \sigma_t \epsilon)/\alpha_t\) and the conditional score \(-\epsilon/\sigma_t\) of section 2B, then averaging as above, gives:</p>
+$$ v_t(x) = f(t)\, x - \tfrac{1}{2}\, g(t)^2\, \nabla_x \log p_t(x), \qquad f(t) = \frac{\alpha_t'}{\alpha_t}, \quad g(t)^2 = \frac{\mathrm{d}\sigma_t^2}{\mathrm{d}t} - 2 f(t)\, \sigma_t^2 $$
+<p>This is the right-hand side of the probability flow ODE of section 3: for the same Gaussian path, an ideal score model and an ideal flow matching model define the same deterministic equation and differ only in what the network outputs. <span class="source">(Lai et al. 2025, Eq. 5.2.2, Lemma 4.5.1 and Fig. 5.1; Lipman et al. 2023, Sec. 4.1)</span></p>
+
+<pre><code># Scale pixel values from [0, 1] to [-1, 1].
+x_1 = samples * 2.0 - 1.0
+x_0 = torch.randn_like(x_1)
+if skewed_timesteps:
+    t = skewed_timestep_sample(x_1.shape[0], device=device)
+else:
+    t = torch.rand(x_1.shape[0], device=device)
+path_sample = path.sample(t=t, x_0=x_0, x_1=x_1)
+
+with torch.amp.autocast(device_type=device.type, enabled=device.type == "cuda"):
+    pred = model(path_sample.x_t, t, extra=conditioning)
+    return torch.pow(pred - path_sample.dx_t, 2).mean()</code></pre>
+<p class="source">Source: <a href="https://github.com/facebookresearch/flow_matching/blob/216f9750b5e5cd1eefac19187f174b31f65390c1/examples/image/training/train_loop.py#L67-L78">facebookresearch/flow_matching, examples/image/training/train_loop.py, lines 67 to 78</a>, commit 216f9750b5e5cd1eefac19187f174b31f65390c1 (library by the authors of the method, released with <a href="https://arxiv.org/abs/2412.06264">Lipman et al. 2024</a>; CC BY-NC 4.0 license).</p>
+<p>The last three lines are the loss above. The code runs time the other way: its <code>x_0</code> is the noise \(\epsilon\), its <code>x_1</code> is the data \(x_0\), its <code>t</code> is \(1 - t\) of these notes, and <code>path</code> is the straight path, so <code>path_sample.dx_t</code> is data minus noise. Both path quantities are computed for any schedule in <code>flow_matching/path/affine.py</code>. Around the excerpt, <code>skewed_timesteps</code> draws the time non-uniformly, <code>conditioning</code> carries a class label that is dropped at random for the guidance of section 6, and the enclosing loop adds mixed precision, gradient accumulation and an averaged copy of the weights.</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2506.02070v3/figures/conditional_vs_marginal.png" alt="Two rows of five density plots over time: a Gaussian shrinking onto one point (top) and a Gaussian turning into a chessboard pattern (bottom)">
+  <figcaption>Top row: the conditional path for one data point (red star), a Gaussian that shrinks onto the point. Bottom row: the marginal path, the average of the top row over all data points, which turns a Gaussian into the data distribution, here a chessboard pattern. Flow matching learns the field that moves the bottom row using only velocities from the top row. Time runs opposite to these notes: their \(t = 0\) is noise and \(t = 1\) is data, their \(z\) is \(x_0\), and their path \(\alpha_t = t\), \(\beta_t = 1 - t\) is the straight path. <span class="source">(Holderrieth &amp; Erives 2025, Fig. 5, <a href="https://arxiv.org/html/2506.02070v3#S3.F5">source</a>, accessed 2026-12-23)</span></figcaption>
+</figure>
+
+<p>This route gives a plain regression as training objective, with no likelihood bound and no noising process, and a path that is a free design choice. The far end need not be Gaussian: any distribution that can be sampled can take the place of \(\epsilon\), which the routes of sections 2A to 3 do not allow (Holderrieth &amp; Erives 2025, App. E). The cost is a deterministic sampler, with all randomness in the initial draw; on a Gaussian path the score, and with it a stochastic sampler, can be recovered from the velocity (section 5). Sampling still takes many network evaluations: the straight lines of different pairs cross, trajectories of one differential equation cannot, so the averaged field bends them (Liu et al. 2023, Sec. 2.1). Liu et al. call the straight-path construction rectified flow; their reflow retrains on pairs produced by the first model to straighten the trajectories, and belongs with section 7B. The overviews place this route differently: Lai et al. as a third perspective that coincides with diffusion on Gaussian paths, Nakkiran et al. (2024, Sec. 4) as a generalization of diffusion, Holderrieth &amp; Erives as the starting point from which diffusion is built.</p>
+
+<p class="next">Next: section 5 combines 2A, 2B, 3 and 4. It shows that predicting noise, clean data, the score or the velocity are conversions of one another.</p>
+</section>
+
+<section id="s5">
+<h2>5. One framework: the equivalences</h2>
+<p class="where">This section combines sections 2A, 2B, 3 and 4. It adds no new method. It shows that the four routes train the same kind of network by the same kind of regression, and that what one of them predicts can be converted into what the others predict. <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Ch. 6; <a href="https://arxiv.org/abs/2208.11970">Luo 2022</a>, "Three Equivalent Interpretations")</span></p>
+
+<p>Every route met the same obstacle: what its sampler needs at a noisy point \(x_t\), whether the mean of a denoising step, the score or the velocity, depends on the whole data distribution. Every route got around it the same way. Given the clean sample that \(x_t\) was made from, the needed quantity is a formula, and a squared-error regression on that formula converges to its average over all clean samples that could have produced \(x_t\), which is what the sampler needs. Lai et al. call this the conditioning trick. And because \(x_t\) is a known mix of \(x_0\) and \(\epsilon\), the average clean sample fixes the average noise, and the two fix the score and the velocity: the four networks hold the same information.</p>
+
+<p>The table lists, for each kind of network, its regression target and what a network that minimizes the loss exactly would output; primes are time derivatives, as in section 4.</p>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Network</th><th>Target for one pair \((x_0, \epsilon)\)</th><th>Output of the ideal network</th></tr></thead>
+  <tbody>
+    <tr><td>\(\epsilon_\theta\) (2A)</td><td>\(\epsilon\)</td><td>\(\mathbb{E}[\epsilon \mid x_t]\), the average noise</td></tr>
+    <tr><td>\(x_\theta\)</td><td>\(x_0\)</td><td>\(\mathbb{E}[x_0 \mid x_t]\), the average clean sample</td></tr>
+    <tr><td>\(s_\theta\) (2B, 3)</td><td>\(\nabla_x \log p_t(x_t \mid x_0) = -\epsilon/\sigma_t\)</td><td>\(\nabla_x \log p_t(x_t)\), the score</td></tr>
+    <tr><td>\(v_\theta\) (4)</td><td>\(\alpha_t' x_0 + \sigma_t' \epsilon\)</td><td>\(v_t(x_t)\), the velocity</td></tr>
+  </tbody>
+</table>
+</div>
+<p>In every row the right-hand column is the average of the middle column over the clean samples compatible with \(x_t\). <span class="source">(Lai et al. 2025, Eq. 6.1.1, Eq. 6.2.1 to 6.2.4 and Table 6.1)</span></p>
+
+<p>The right-hand columns are tied together by three identities.</p>
+$$ \mathbb{E}[\epsilon \mid x_t] = -\sigma_t\, \nabla_x \log p_t(x_t), \qquad \mathbb{E}[x_0 \mid x_t] = \frac{x_t + \sigma_t^2\, \nabla_x \log p_t(x_t)}{\alpha_t} $$
+$$ v_t(x_t) = \alpha_t'\, \mathbb{E}[x_0 \mid x_t] + \sigma_t'\, \mathbb{E}[\epsilon \mid x_t] = f(t)\, x_t - \tfrac{1}{2}\, g(t)^2\, \nabla_x \log p_t(x_t) $$
+<p>Given \(x_t\) and the schedule, any one of the four ideal outputs determines the other three. <span class="source">(Lai et al. 2025, Prop. 6.3.1)</span> The second identity is Tweedie's formula: the best guess of the clean sample is the noisy sample moved along the score and rescaled. <span class="source">(Luo 2022, Eq. 133, written for the schedule of 2A)</span> Two steps give them. Averaging \(x_t = \alpha_t x_0 + \sigma_t \epsilon\) over the clean samples compatible with \(x_t\) gives \(x_t = \alpha_t\, \mathbb{E}[x_0 \mid x_t] + \sigma_t\, \mathbb{E}[\epsilon \mid x_t]\), and averaging the conditional score \(-\epsilon/\sigma_t\) gives the first identity; the velocity is linear in \(x_0\) and \(\epsilon\), so its average is the same combination of their averages. One trained network therefore serves every sampler: a noise prediction can be turned into a score for the stochastic sampler of section 3 or into a velocity for the deterministic one, and a velocity back into a score. <span class="source">(Lai et al. 2025, Sec. 6.3.1 and Eq. 6.4.3)</span></p>
+
+<p>The distributions obey one constraint as well. The path \(p_t\) evolves by the continuity equation of section 4 with the velocity above, which is the Fokker–Planck equation of section 3 with its noise term rewritten through the score. The chain of 2A in the limit of small steps, the stochastic equation of section 3 and the deterministic equation of sections 3 and 4 all produce this same sequence of distributions and differ only in the trajectories of individual samples. <span class="source">(Lai et al. 2025, Sec. 6.4 and Fig. 6.2)</span></p>
+
+<p>What does change with the target is the weight each time receives in the loss. With \(x_\theta\) obtained from \(\epsilon_\theta\) by the conversion above:</p>
+$$ \big\| \epsilon - \epsilon_\theta(x_t, t) \big\|^2 = \frac{\alpha_t^2}{\sigma_t^2}\, \big\| x_0 - x_\theta(x_t, t) \big\|^2 $$
+<p>A noise-prediction loss is a clean-data loss in which each time is weighted by its signal-to-noise ratio, so choosing the target is choosing \(\lambda(t)\), that is, which noise levels training attends to. <span class="source">(<a href="https://arxiv.org/abs/2202.00512">Salimans &amp; Ho 2022</a>, Eq. 9)</span></p>
+
+<pre><code>if self.config.prediction_type == "epsilon":
+    pred_original_sample = (sample - beta_prod_t ** (0.5) * model_output) / alpha_prod_t ** (0.5)
+    pred_epsilon = model_output
+elif self.config.prediction_type == "sample":
+    pred_original_sample = model_output
+    pred_epsilon = (sample - alpha_prod_t ** (0.5) * pred_original_sample) / beta_prod_t ** (0.5)
+elif self.config.prediction_type == "v_prediction":
+    pred_original_sample = (alpha_prod_t**0.5) * sample - (beta_prod_t**0.5) * model_output
+    pred_epsilon = (alpha_prod_t**0.5) * model_output + (beta_prod_t**0.5) * sample</code></pre>
+<p class="source">Source: <a href="https://github.com/huggingface/diffusers/blob/e4de37173a69081565cd9f93feb7861351122423/src/diffusers/schedulers/scheduling_ddim.py#L455-L463">huggingface/diffusers, src/diffusers/schedulers/scheduling_ddim.py, lines 455 to 463</a>, commit e4de37173a69081565cd9f93feb7861351122423 (widely used library, Apache-2.0 license).</p>
+<p>The first two branches apply \(x_t = \alpha_t x_\theta + \sigma_t \epsilon_\theta\) to obtain the pair \((x_\theta, \epsilon_\theta)\) from one of its members, and the third obtains it from a velocity. Here <code>sample</code> is \(x_t\), <code>model_output</code> is what the network returns, <code>alpha_prod_t</code> is \(\alpha_t^2\), <code>beta_prod_t</code> is \(\sigma_t^2\), <code>pred_original_sample</code> is \(x_\theta\) and <code>pred_epsilon</code> is \(\epsilon_\theta\); the option <code>"sample"</code> is a network that predicts clean data. The third branch uses the velocity of Salimans &amp; Ho (2022, Sec. 4 and Eq. 26), \(\alpha_t \epsilon - \sigma_t x_0\), the rate of change of \(x_t\) per unit of the angle \(\arctan(\sigma_t/\alpha_t)\) when \(\alpha_t^2 + \sigma_t^2 = 1\); by the chain rule it is the target of section 4 divided by the rate at which that angle changes with \(t\). These lines sit in the function that performs one sampling step and are followed by the update of section 7A, which is how one sampler serves networks trained with any of the three targets.</p>
+
+<p>See <a href="https://arxiv.org/abs/2510.21890">Fig. 6.1 of Lai et al. (2025)</a>: four boxes, score, noise, clean and velocity, with the identities above written on the arrows that join them. They write \(\epsilon^*, x^*, s^*, v^*\) for the ideal outputs.</p>
+
+<p>This step gives one way to read every model in the field: a schedule, a prediction target, a weighting of times, and a sampler. The schedule is as interchangeable as the target, since for the usual schedules any path \(x_t = \alpha_t x_0 + \sigma_t \epsilon\) is the straight path of section 4, rescaled and with time relabelled (Lai et al. 2025, Prop. 6.3.3). What it leaves open is everything that concerns a real network. The identities hold for ideal outputs; a network of finite size trained on a different target has to represent a different function under a different weighting, so models trained separately need not give the same predictions or the same trajectories (Lai et al. 2025, Sec. 6.3.1 and 6.5). The schedule, the target, the weight \(\lambda(t)\) and the distribution from which \(t\) is drawn therefore remain real design choices (Lai et al. 2025, Eq. 6.2.5), and which combination trains best is an empirical question. <a href="https://arxiv.org/abs/2206.00364">Karras et al. (2022)</a> is the paper that presents these choices, together with those of the sampler and of the scaling of the network's input and output, as a design space of separate parts.</p>
+
+<p class="next">Next: section 6, guidance, fixes the lack of control over what is generated by adding a steering term to the score or velocity that the sampler uses. Sections 7A and 7B then address the cost of sampling.</p>
+</section>
+
+<section id="s6">
+<h2>6. Guidance</h2>
+<p class="where">Sections 2A to 5 end with a network that turns noise into a sample of \(p_{\text{data}}\), with no say over which sample comes out. Guidance fixes this lack of control by adding a steering term to the score that the sampler uses, and because of the conversions in section 5 it applies to every formulation. Calling it a fix is a reading made for these notes; the overviews present it as steering the sampler <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Ch. 8)</span>. Of its two forms, classifier-free guidance is an alternative to classifier guidance that reaches the same term without a separate classifier; it does not correct an error in it.</p>
+<p>Suppose every training sample comes with a condition \(c\), such as a class label or a caption. Conditional training is the first step: the network receives \(c\) as an extra input, \(\epsilon_\theta(x_t, t, c)\), the loss stays the same, and sampling draws from the data that carry this condition <span class="source">(<a href="https://arxiv.org/abs/2207.12598">Ho &amp; Salimans 2022</a>, Sec. 2)</span>. Guidance goes further: at every sampling step it pushes the noisy sample in the direction that makes \(c\) more recognizable, and a strength \(\omega\) sets how hard. That direction is the gradient of "how probable is \(c\), given this noisy sample". It can come from a classifier trained on noisy samples, or from the network itself, because the difference between its predictions with and without \(c\) points exactly where \(c\) matters.</p>
+<p>The direction follows from Bayes' rule, \(p_t(x \mid c) = p_t(x)\,p_t(c \mid x)/p(c)\). Taking the logarithm and then the gradient in \(x\) removes \(p(c)\), which does not depend on \(x\):</p>
+$$ \nabla_x \log p_t(x \mid c) = \nabla_x \log p_t(x) + \nabla_x \log p_t(c \mid x) $$
+<p>The score of the conditional distribution is the unconditional score plus the gradient of the log-probability that a classifier of noisy samples assigns to \(c\). <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Eq. 8.2.1; <a href="https://arxiv.org/abs/2105.05233">Dhariwal &amp; Nichol 2021</a>, Eq. 12)</span></p>
+<div class="definition">Guidance with strength \(\omega\) replaces the score in the sampler by \(\nabla_x \log p_t(x \mid c) + \omega\,\nabla_x \log p_t(c \mid x)\). At \(\omega = 0\) this is the exact conditional score, the value that Bayes' rule gives; \(\omega &gt; 0\) weights the classifier direction more than Bayes' rule does.</div>
+<p>At a fixed time, the guided score is the score of \(p_t(x \mid c)\,p_t(c \mid x)^{\omega}\), the conditional distribution sharpened toward samples on which \(c\) is unmistakable <span class="source">(<a href="https://arxiv.org/abs/2207.12598">Ho &amp; Salimans 2022</a>, Sec. 3.1)</span>. Classifier guidance trains a separate classifier \(p_\phi(c \mid x_t, t)\), with its own parameters \(\phi\), on noised data and uses its gradient. In noise-prediction form, with the conversion \(\epsilon = -\sigma_t \times \text{score}\) of section 5:</p>
+$$ \tilde\epsilon = \epsilon_\theta(x_t, t, c) - \omega\,\sigma_t\,\nabla_{x_t} \log p_\phi(c \mid x_t, t) $$
+<p>The sampler runs as before, with \(\tilde\epsilon\) in place of the network's prediction. <span class="source">(<a href="https://arxiv.org/abs/2207.12598">Ho &amp; Salimans 2022</a>, Sec. 3.1, first equation, which adds the strength to <a href="https://arxiv.org/abs/2105.05233">Dhariwal &amp; Nichol 2021</a>, Eq. 14)</span></p>
+<p>Classifier-free guidance reads Bayes' rule the other way round, \(\nabla_x \log p_t(c \mid x) = \nabla_x \log p_t(x \mid c) - \nabla_x \log p_t(x)\) <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Eq. 8.3.1)</span>, so the classifier gradient becomes a difference of two scores, and one network can supply both:</p>
+$$ \tilde\epsilon = (1+\omega)\,\epsilon_\theta(x_t, t, c) - \omega\,\epsilon_\theta(x_t, t, \varnothing) $$
+<p>The guided prediction starts from the unconditional prediction, passes through the conditional one and continues beyond it by the factor \(\omega\). Here \(\varnothing\) is a placeholder that means "no condition": during training \(c\) is replaced by \(\varnothing\) with a fixed probability, so the same network learns both predictions <span class="source">(<a href="https://arxiv.org/abs/2207.12598">Ho &amp; Salimans 2022</a>, Eq. 6 and Algorithm 1)</span>. Conventions differ by one: Lai et al. write \(\omega\) for the \(1+\omega\) of these notes, and code usually exposes a guidance scale equal to \(1+\omega\), for example <code>cfg_scale</code> in <a href="https://github.com/facebookresearch/DiT/blob/ed81ce2229091fd4ecc9a223645f95cf379d582b/models.py#L264">line 264 of models.py</a> in the official code of DiT <span class="source">(<a href="https://arxiv.org/abs/2212.09748">Peebles &amp; Xie 2022</a>)</span>.</p>
+<pre><code>def cond_fn(x, t, y=None):
+    assert y is not None
+    with th.enable_grad():
+        x_in = x.detach().requires_grad_(True)
+        logits = classifier(x_in, t)
+        log_probs = F.log_softmax(logits, dim=-1)
+        selected = log_probs[range(len(logits)), y.view(-1)]
+        return th.autograd.grad(selected.sum(), x_in)[0] * args.classifier_scale</code></pre>
+<p class="source">Source: <a href="https://github.com/openai/guided-diffusion/blob/22e0df8183507e13a7813f8d38d51b072ca1e67c/scripts/classifier_sample.py#L54-L61">openai/guided-diffusion, scripts/classifier_sample.py, lines 54 to 61</a>, commit 22e0df8183507e13a7813f8d38d51b072ca1e67c (official implementation of Dhariwal &amp; Nichol 2021, MIT license).</p>
+<p>These lines compute the gradient term of the classifier-guidance equation. Here <code>x</code> is \(x_t\), <code>y</code> is \(c\) and <code>classifier</code> is \(p_\phi\); <code>selected</code> holds \(\log p_\phi(c \mid x_t, t)\) for each sample of the batch, and the function returns its gradient with respect to the input \(x_t\), not the weights, times <code>classifier_scale</code>. That scale equals \(\omega\) when the diffusion model is itself conditional and \(1+\omega\) when it is not <span class="source">(<a href="https://arxiv.org/abs/2207.12598">Ho &amp; Salimans 2022</a>, Sec. 3.1)</span>. The sampler in <code>guided_diffusion/gaussian_diffusion.py</code> calls this function at every step and either shifts the mean of the denoising step by its variance times the gradient (<code>condition_mean</code>) or subtracts \(\sigma_t\) times the gradient from the predicted noise, as in the equation above (<code>condition_score</code>). The classifier comes from a separate script, <code>scripts/classifier_train.py</code>, which noises every batch with the forward process before classifying it; that second training run is the price of classifier guidance.</p>
+<figure>
+  <img src="https://arxiv.org/html/2207.12598v1/images/guided_gaussian_mixture.png" alt="Four density plots of a mixture of three Gaussians; from left to right the three blobs move apart and shrink">
+  <figcaption>Each panel is the density of a two-dimensional mixture of three Gaussians, one per class; the leftmost has no guidance and the strength grows to the right. The components move apart and each contracts to a smaller, no longer round region: fewer kinds of sample, each more clearly of its class. The panels are the sharpened distributions computed numerically, not samples from a trained network, and the figure does not state the strengths used. <span class="source">(Ho &amp; Salimans 2022, Fig. 2, <a href="https://arxiv.org/abs/2207.12598">source</a>, accessed 2026-12-23)</span></figcaption>
+</figure>
+<p>Guidance gives control over the output and a dial that trades variety for adherence to the condition. On ImageNet 256×256 with a class-conditional model, Dhariwal &amp; Nichol report precision 0.69 and recall 0.63 without guidance, 0.82 and 0.52 at classifier scale 1, and 0.88 and 0.32 at scale 10, where precision is the fraction of generated samples that fall within the data and recall the fraction of the data that the samples cover <span class="source">(<a href="https://arxiv.org/abs/2105.05233">Dhariwal &amp; Nichol 2021</a>, Sec. 2.2 and Table 4)</span>; Ho &amp; Salimans report the same kind of trade-off for classifier-free guidance <span class="source">(Sec. 4.1)</span>. The two forms pay differently: classifier guidance needs the extra classifier, trained on noisy inputs, so a standard pre-trained one cannot be plugged in, while classifier-free guidance needs no extra model but two network evaluations per sampling step <span class="source">(<a href="https://arxiv.org/abs/2207.12598">Ho &amp; Salimans 2022</a>, Sec. 5)</span>. One point stays open: for \(\omega \neq 0\) the sharpened distribution describes each time separately, and the guided sampler is not guaranteed to produce samples from it <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Sec. 8.1)</span>.</p>
+<p class="next">Next is section 7A, which does not depend on guidance: it fixes the cost of sampling, where every step costs one network evaluation, or two with classifier-free guidance.</p>
+</section>
+
+<section id="s7A">
+<h2>7A. Better solvers</h2>
+<p class="where">Since section 3, drawing one sample means solving a differential equation from \(t = T\) down to \(t = 0\), and the samplers of sections 2A to 3 spend hundreds to thousands of network evaluations on it <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Sec. 3.5; <a href="https://arxiv.org/abs/2206.00927">Lu et al. 2022</a>, abstract)</span>. This section is one of two alternative routes to cutting that cost, the one that needs no retraining: the trained network stays as it is, and only the numerical method that uses it changes. The other route is section 7B. This section is independent of section 6, because a guided prediction can be handed to any of these solvers.</p>
+<p>The probability flow ODE of section 3 assigns a velocity to every point, and sampling follows it from noise to data. This is numerical integration, the same task as integrating the equations of motion in molecular dynamics: every time step costs one force evaluation, here one network evaluation, and a larger step saves evaluations at the price of a larger error. The cost of a sample is therefore \(N\), and the remedy is an integrator that stays accurate at a large step. The diffusion equation offers an opening for one, because part of it is known exactly: how \(\alpha_t\) and \(\sigma_t\) change in time is fixed by the schedule, and only the network's prediction is unknown between two times. DDIM, the first such step, uses the network once to split the current sample into an estimate of the clean data and an estimate of the noise, and recombines the two with the coefficients of the earlier time. If the predicted noise did not change along the way, this jump would be exact, however long.</p>
+<p>Written with the noise-prediction network, the probability flow ODE is</p>
+$$ \frac{\mathrm{d}x_t}{\mathrm{d}t} = f(t)\,x_t + \frac{g^2(t)}{2\sigma_t}\,\epsilon_\theta(x_t, t) $$
+<p>The first term is linear in \(x_t\) with a known coefficient, and the network enters only the second term. <span class="source">(<a href="https://arxiv.org/abs/2206.00927">Lu et al. 2022</a>, Eq. 2.7)</span></p>
+<p>One DDIM step from time \(t\) to an earlier time \(s &lt; t\) is</p>
+$$ x_\theta(x_t,t) = \frac{x_t - \sigma_t\,\epsilon_\theta(x_t,t)}{\alpha_t}, \qquad x_s = \alpha_s\,x_\theta(x_t,t) + \sigma_s\,\epsilon_\theta(x_t,t) $$
+<p>The sample at time \(s\) is built by the recipe \(x_s = \alpha_s x_0 + \sigma_s \epsilon\) of section 1, with the network's estimates in place of the true \(x_0\) and \(\epsilon\). <span class="source">(<a href="https://arxiv.org/abs/2010.02502">Song, Meng &amp; Ermon 2021</a>, Eq. 12 with their \(\sigma_t = 0\); they write \(\alpha_t\) for the \(\alpha_t^2\) of these notes)</span></p>
+<p>Why this step is better than a generic one shows in the exact solution of the ODE between the two times:</p>
+$$ \frac{x_s}{\alpha_s} = \frac{x_t}{\alpha_t} + \int_{t}^{s} \epsilon_\theta(x_\tau,\tau)\,\frac{\mathrm{d}}{\mathrm{d}\tau}\!\left(\frac{\sigma_\tau}{\alpha_\tau}\right)\mathrm{d}\tau $$
+<p>In the rescaled variable \(x/\alpha\), with the noise-to-signal ratio \(\sigma/\alpha\) as the clock, the linear term has disappeared, and all that is left to approximate is the network's output along the trajectory. <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Sec. 9.2.1: the exact flow stated before Prop. 9.2.1, with the two coefficient identities given there inserted and both sides divided by the signal scale at the target time. It is the same statement as <a href="https://arxiv.org/abs/2206.00927">Lu et al. 2022</a>, Eq. 3.4, who write it with \(\lambda_t = \log(\alpha_t/\sigma_t)\), which is not the weight \(\lambda(t)\) of these notes.)</span> Holding \(\epsilon_\theta\) at its value at the start of the step turns the integral into \((\sigma_s/\alpha_s - \sigma_t/\alpha_t)\,\epsilon_\theta(x_t,t)\), and that is exactly the DDIM step above <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Eq. 9.2.1; <a href="https://arxiv.org/abs/2206.00927">Lu et al. 2022</a>, Sec. 4.1)</span>. DDIM was first derived another way, from a family of noising processes that share the DDPM training loss <span class="source">(<a href="https://arxiv.org/abs/2010.02502">Song, Meng &amp; Ermon 2021</a>, Sec. 3; the integration reading is their Sec. 4.3)</span>.</p>
+<div class="definition">A solver has order \(k\) when the error made in one step of size \(h\) shrinks like \(h^{k+1}\). Euler's method and DDIM have order 1. <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Sec. 10.1)</span></div>
+<p>DDIM is therefore the first-order member of a family. DPM-Solver-2 and DPM-Solver-3 reach orders 2 and 3 by also estimating how \(\epsilon_\theta\) changes along the step, from extra network evaluations at intermediate times <span class="source">(<a href="https://arxiv.org/abs/2206.00927">Lu et al. 2022</a>, Sec. 3.2)</span>. Heun's method, used in EDM, is the general second-order counterpart: a second evaluation at the end of an Euler step corrects the slope and brings the step error from \(O(h^2)\) to \(O(h^3)\) <span class="source">(<a href="https://arxiv.org/abs/2206.00364">Karras et al. 2022</a>, Sec. 3)</span>. Since such steps use several evaluations each, solvers are compared by network evaluations, not by steps.</p>
+<pre><code>at = compute_alpha(b, t.long())
+at_next = compute_alpha(b, next_t.long())
+xt = xs[-1].to('cuda')
+et = model(xt, t)
+x0_t = (xt - et * (1 - at).sqrt()) / at.sqrt()
+x0_preds.append(x0_t.to('cpu'))
+c1 = (
+    kwargs.get("eta", 0) * ((1 - at / at_next) * (1 - at_next) / (1 - at)).sqrt()
+)
+c2 = ((1 - at_next) - c1 ** 2).sqrt()
+xt_next = at_next.sqrt() * x0_t + c1 * torch.randn_like(x) + c2 * et</code></pre>
+<p class="source">Source: <a href="https://github.com/ermongroup/ddim/blob/e8df66cf02e457719930748b5c26e37e3126dfdd/functions/denoising.py#L19-L29">ermongroup/ddim, functions/denoising.py, lines 19 to 29</a>, commit e8df66cf02e457719930748b5c26e37e3126dfdd (official implementation of Song, Meng &amp; Ermon 2021, MIT license).</p>
+<p>These lines are one DDIM step. The names <code>at</code> and <code>at_next</code> are the paper's \(\alpha\) at the current and the next time, \(\alpha_t^2\) and \(\alpha_s^2\) here, so <code>at.sqrt()</code> is \(\alpha_t\) and <code>(1 - at).sqrt()</code> is \(\sigma_t\); <code>et</code> is \(\epsilon_\theta(x_t,t)\) and <code>x0_t</code> is \(x_\theta(x_t,t)\). With the default <code>eta</code> of 0, the coefficient <code>c1</code> of fresh random noise vanishes and <code>c2</code> equals \(\sigma_s\); an <code>eta</code> of 1 gives the stochastic DDPM sampler. The loop around these lines visits only a subsequence of the time steps the network was trained on, which is how \(N\) becomes small.</p>
+<p>See <a href="https://arxiv.org/abs/2206.00927">Fig. 2 of Lu et al. (2022)</a>: six panels, one per benchmark, plot FID against the number of network evaluations (10 to 1000, logarithmic axes) for DPM-Solver and other samplers. FID is a distance between the distributions of generated and real images in the feature space of a pretrained classifier; lower is better <span class="source">(<a href="https://arxiv.org/abs/2105.05233">Dhariwal &amp; Nichol 2021</a>, Sec. 2.2)</span>. All curves fall as evaluations increase and come close together at the right; they separate at the left, at 10 to 20 evaluations, where the choice of solver matters.</p>
+<p>This step cuts the cost from about a thousand evaluations to a few tens, for a model that is already trained. On CIFAR-10 with one trained network, Song, Meng &amp; Ermon report an FID of 13.36, 6.84, 4.67 and 4.04 for DDIM at 10, 20, 50 and 1000 steps, against 41.07, 18.36, 8.01 and 4.73 for the stochastic DDPM sampler <span class="source">(<a href="https://arxiv.org/abs/2010.02502">Song, Meng &amp; Ermon 2021</a>, Table 1, rows \(\eta = 0\) and \(\eta = 1\))</span>. Lu et al. report 4.70 at 10 evaluations and 2.87 at 20 for DPM-Solver on CIFAR-10 <span class="source">(<a href="https://arxiv.org/abs/2206.00927">Lu et al. 2022</a>, Sec. 5.1)</span>, with a different trained network, so the two sets of numbers cannot be set against each other. What remains is an approximation at every step, and Song et al. state that ODE solvers still need more than 10 evaluations for competitive samples <span class="source">(<a href="https://arxiv.org/abs/2303.01469">Song et al. 2023</a>, Sec. 2)</span>. The gain also belongs to the deterministic equation, since the noise term of the stochastic one limits the step size <span class="source">(<a href="https://arxiv.org/abs/2206.00927">Lu et al. 2022</a>, Sec. 2.2)</span>.</p>
+<p class="next">Next is section 7B, an alternative route to the same goal: instead of a better integrator for the trained network, it trains a network that needs almost no integration.</p>
+</section>
+
+<section id="s7B">
+<h2>7B. Few-step generators</h2>
+<p class="where">Section 7A keeps the trained network and improves the integrator, which still leaves more than ten evaluations per sample <span class="source">(<a href="https://arxiv.org/abs/2303.01469">Song et al. 2023</a>, Sec. 2)</span>. This section is an alternative for the same cost problem, not a fix of 7A: it changes what a network is trained to output. Route 7A bets that no new training is needed; route 7B reaches one or a few evaluations and pays with a second training run on a trained model, or with a training from scratch whose one-step quality, in the paper introducing it, is below that of distillation.</p>
+<p>The probability flow ODE is deterministic: a starting noise \(x_T\) fixes the whole trajectory and its endpoint \(x_0\). A solver finds the endpoint in small steps, but "the point reached at time \(s\) from the point \(x_t\)" is itself just a function, the flow map \(\Psi_{t\to s}\), and a network can be trained to output it directly, so that one evaluation replaces a whole stretch of solver steps. The difficulty is the training target, because the flow map has no closed form. Distillation takes targets from an already trained diffusion model, the teacher: a student learns to cover in one step what the teacher's solver covers in two, and repeating this halves the number of steps each round. Consistency models use a property in place of a target: every point of one trajectory has the same endpoint, so the network's outputs at two neighbouring points must agree, and at the data end the output must be the input itself. Agreement between neighbours then carries the known answer from the data end to the noise end.</p>
+<p>Write \(\Psi^\theta_{t\to s}\) for a network trained to approximate the flow map. The exact flow map composes:</p>
+$$ \Psi_{u\to s}\big(\Psi_{t\to u}(x)\big) = \Psi_{t\to s}(x), \qquad \Psi_{t\to t}(x) = x $$
+<p>Going from \(t\) to \(s\) in one step or through an intermediate time \(u\) ends at the same point, because an ODE has exactly one solution through each point. <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Eq. 11.2.1)</span></p>
+<p>Progressive distillation applies this rule directly. The teacher takes two consecutive DDIM steps of section 7A, \(t \to u \to s\); the student is trained so that its single step \(t \to s\) lands where the teacher's two steps land; the student then becomes the teacher and the step count is halved again <span class="source">(<a href="https://arxiv.org/abs/2202.00512">Salimans &amp; Ho 2022</a>, Sec. 3 and Algorithm 2)</span>. Consistency models fix the destination at the data end, \(s = 0\), where the rule says that \(\Psi_{t\to 0}(x_t)\) is the same for all points \(x_t\) of one trajectory <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Eq. 11.2.2)</span>.</p>
+<div class="definition">A consistency model is a network \(\Psi^\theta_{t\to 0}(x_t)\), written \(f_\theta(x_t, t)\) by Song et al., trained to be self-consistent: it gives the same output for any two points on one trajectory of the probability flow ODE, and it is the identity at the smallest time, which the paper sets slightly above 0. <span class="source">(<a href="https://arxiv.org/abs/2303.01469">Song et al. 2023</a>, Sec. 2 and 3)</span></div>
+<p>Its training loss compares the network at two neighbouring times \(s &lt; t\) of a time grid:</p>
+$$ \mathcal{L}_{\text{CD}} = \mathbb{E}\Big[\lambda(s)\,\operatorname{dist}\big(\Psi^{\theta}_{t\to 0}(x_t),\; \Psi^{\theta^-}_{s\to 0}(\hat x_s)\big)\Big] $$
+<p>The output at the noisier point \(x_t\) is pulled toward the output at the less noisy point \(\hat x_s\) of the same trajectory. Here \(x_t\) is a noised data sample, \(\hat x_s\) comes from it by one solver step of a teacher's ODE, \(\theta^-\) is a running average of past values of \(\theta\) that receives no gradient, and \(\operatorname{dist}\) is a distance between two samples, written \(d\) in the paper <span class="source">(<a href="https://arxiv.org/abs/2303.01469">Song et al. 2023</a>, Eq. 7)</span>. This is consistency distillation. Consistency training needs no teacher: \(\hat x_s\) is replaced by the same data sample noised with the same \(\epsilon\) to the level of time \(s\), and the two losses agree as the grid is refined, assuming Euler steps and an exact teacher <span class="source">(<a href="https://arxiv.org/abs/2303.01469">Song et al. 2023</a>, Eq. 10 and Theorem 2)</span>. A sample is then \(x_0 \approx \Psi^\theta_{T\to 0}(x_T)\) with \(x_T \sim p_{\text{prior}}\), so \(N = 1\); more evaluations can be spent by noising the output again and mapping it back <span class="source">(<a href="https://arxiv.org/abs/2303.01469">Song et al. 2023</a>, Algorithm 1)</span>.</p>
+<pre><code>x_t = x_start + noise * append_dims(t, dims)
+
+dropout_state = th.get_rng_state()
+distiller = denoise_fn(x_t, t)
+
+if teacher_model is None:
+    x_t2 = euler_solver(x_t, t, t2, x_start).detach()
+else:
+    x_t2 = heun_solver(x_t, t, t2, x_start).detach()
+
+th.set_rng_state(dropout_state)
+distiller_target = target_denoise_fn(x_t2, t2)
+distiller_target = distiller_target.detach()</code></pre>
+<p class="source">Source: <a href="https://github.com/openai/consistency_models/blob/e32b69ee436d518377db86fb2127a3972d0d8716/cm/karras_diffusion.py#L188-L200">openai/consistency_models, cm/karras_diffusion.py, lines 188 to 200</a>, commit e32b69ee436d518377db86fb2127a3972d0d8716 (official implementation of Song et al. 2023, MIT license).</p>
+<p>These lines produce the two arguments of \(\operatorname{dist}\). Here <code>x_start</code> is \(x_0\), <code>noise</code> is \(\epsilon\), and <code>t</code> and <code>t2</code> are the \(t\) and \(s\) of the loss; this code measures time by the noise level itself (\(\alpha_t = 1\), \(\sigma_t = t\)), so the first line is \(x_t = x_0 + t\,\epsilon\). The function <code>denoise_fn</code> is \(\Psi^\theta_{t\to 0}\), <code>target_denoise_fn</code> is the same network with \(\theta^-\), and <code>x_t2</code> is \(\hat x_s\): with a teacher it comes from one Heun step of the teacher's ODE (consistency distillation); without one, <code>euler_solver</code> uses the true <code>x_start</code> in place of the teacher's estimate, which reduces to <code>x_start + noise * t2</code> (consistency training). Around these lines, the saved random-number state gives both calls the same dropout mask, and the identity at the smallest noise level is built into the scaling of the network output (<code>get_scalings_for_boundary_condition</code> in the same file).</p>
+<figure>
+  <img src="https://arxiv.org/html/2303.01469v2/figures/teaser.jpg" alt="Green trajectories run from the data distribution on the left to the noise distribution on the right; red arrows map three points of one trajectory back to its starting point">
+  <figcaption>The green curves are trajectories of the probability flow ODE between the data distribution (left, time 0) and the noise distribution (right, time \(T\)). The red arrows show the network sending three points of one trajectory, \((x_t, t)\), \((x_{t'}, t')\) and \((x_T, T)\), to the same origin \((x_0, 0)\): this is self-consistency. The figure's \(f_\theta(x_t, t)\) is the \(\Psi^\theta_{t\to 0}(x_t)\) of these notes. The green arrowheads point in the noising direction; generation runs from right to left. <span class="source">(Song et al. 2023, Fig. 2, <a href="https://arxiv.org/abs/2303.01469">source</a>, accessed 2026-12-23)</span></figcaption>
+</figure>
+<p>This step gives generation in one or a few evaluations. On CIFAR-10, Song et al. list an FID of 2.04 for EDM sampled with 35 evaluations, 8.34 and 5.58 for progressive distillation at one and two evaluations, 3.55 and 2.93 for consistency distillation, and 8.70 and 5.83 for consistency training <span class="source">(<a href="https://arxiv.org/abs/2303.01469">Song et al. 2023</a>, Table 1; both distillation methods start from the same EDM teacher, Sec. 6.2)</span>. The cost is the extra training: Salimans &amp; Ho put the whole of progressive distillation at no more than the training time of the original model <span class="source">(<a href="https://arxiv.org/abs/2202.00512">Salimans &amp; Ho 2022</a>, abstract)</span>, and a distilled student depends on the quality of its teacher <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Sec. 10.1)</span>. Rectified flow reaches few steps by a third means, reflow: the velocity network of section 4 is retrained on pairs of noise and sample produced by the previous flow's own ODE, which straightens the trajectories until a coarse Euler discretization, in the limit a single step, is accurate <span class="source">(<a href="https://arxiv.org/abs/2209.03003">Liu et al. 2023</a>, Sec. 2.1)</span>.</p>
+<p class="next">This is the last step of the map. The Summary sets the routes side by side and says what real systems add to them.</p>
+</section>
+
+<!-- ANCHOR: new sections go directly above this line -->
+
+<!-- ============ 4. SUMMARY (always last; the table exists from the first chunk) ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>What the network is trained to do</th><th>How a sample is drawn</th><th>Relation to the others</th></tr></thead>
+  <tbody>
+    <tr><td>DDPM (<a href="#s2A">2A</a>)</td><td>Predict the added noise by squared error, at a random step of a fixed chain; a reweighted bound on the likelihood <span class="source">(Ho et al. 2020, Eq. 14)</span></td><td>Ancestral sampling: \(T = 1000\) learned Gaussian steps from noise to data, with fresh noise at each <span class="source">(Ho et al. 2020, Algorithm 2)</span></td><td>A discretization of the variance-preserving equation of section 3; its noise target is the score target of 2B rescaled</td></tr>
+    <tr><td>NCSN (<a href="#s2B">2B</a>)</td><td>Predict the score at each of a ladder of noise levels, by regression on \(-\epsilon/\sigma_t\) <span class="source">(Song &amp; Ermon 2019, Eq. 5 and 6)</span></td><td>Annealed Langevin dynamics: several Langevin updates per level, from the largest noise down <span class="source">(Song &amp; Ermon 2019, Algorithm 1)</span></td><td>A discretization of the variance-exploding equation of section 3 <span class="source">(Song et al. 2021, Eq. 9)</span></td></tr>
+    <tr><td>Score SDE (<a href="#s3">3</a>)</td><td>Predict the score at every continuous time, by the same regression <span class="source">(Song et al. 2021, Eq. 7)</span></td><td>Solve the reverse-time SDE or the probability flow ODE numerically from \(T\) to \(0\) <span class="source">(Song et al. 2021, Eq. 6 and 13)</span></td><td>Contains DDPM and NCSN as two discretizations <span class="source">(Song et al. 2021, Sec. 3.4)</span></td></tr>
+    <tr><td>Flow matching (<a href="#s4">4</a>)</td><td>Regress \(v_\theta\) on the conditional velocity \(\alpha_t' x_0 + \sigma_t' \epsilon\), which is \(\epsilon - x_0\) on the straight path <span class="source">(Lipman et al. 2023, Eq. 9, 14 and 23)</span></td><td>Solve \(\mathrm{d}x/\mathrm{d}t = v_\theta\) from noise to data with an ODE solver; deterministic <span class="source">(Liu et al. 2023, Algorithm 1)</span></td><td>On a Gaussian path, the same deterministic equation as section 3's; it also allows a non-Gaussian starting distribution <span class="source">(Lai et al. 2025, Eq. 5.2.2 and Fig. 5.1)</span></td></tr>
+    <tr><td>Guidance (<a href="#s6">6</a>)</td><td>Classifier guidance: a separate classifier trained on noised data <span class="source">(Dhariwal &amp; Nichol 2021, Sec. 4)</span>. Classifier-free guidance: the same loss as before, with \(c\) dropped at random <span class="source">(Ho &amp; Salimans 2022, Algorithm 1)</span></td><td>Any sampler, with the network's prediction replaced by the guided one; classifier-free guidance costs two evaluations per step <span class="source">(Ho &amp; Salimans 2022, Eq. 6)</span></td><td>Not a route of its own: an addition to 2A, 2B, 3 and 4 through the conversions of section 5</td></tr>
+    <tr><td>Better solvers (<a href="#s7A">7A</a>)</td><td>Not comparable: nothing is trained</td><td>An ODE solver that takes tens of evaluations: the DDIM step <span class="source">(Song, Meng &amp; Ermon 2021, Eq. 12)</span> or a higher-order one <span class="source">(Lu et al. 2022, Sec. 3.2)</span></td><td>A numerical method for the deterministic equation of section 3; DDIM is the first-order DPM-Solver <span class="source">(Lu et al. 2022, Sec. 4.1)</span></td></tr>
+    <tr><td>Few-step generators (<a href="#s7B">7B</a>)</td><td>Output the flow map: one student step for two teacher steps <span class="source">(Salimans &amp; Ho 2022, Sec. 3)</span>, or the same output for all points of one trajectory <span class="source">(Song et al. 2023, Eq. 7 and 10)</span></td><td>\(x_0 \approx \Psi^\theta_{T \to 0}(x_T)\): one or a few evaluations <span class="source">(Song et al. 2023, Algorithm 1)</span></td><td>An alternative to 7A; it learns the solution map of the same deterministic equation</td></tr>
+  </tbody>
+</table>
+</div>
+<!-- ANCHOR: wrap-up goes below this line when the map is finished:
+     h3 Unified view, or what separates the routes / h3 From the basics to real systems (dl.systems) /
+     h3 Common confusions / h3 What to read next -->
+
+<h3>Unified view</h3>
+<p>The four routes (2A, 2B, 3, 4) do unify. Each regresses on a target that is known in closed form once the clean sample is given, and the ideal network outputs the average of that target over the clean samples compatible with \(x_t\). The four outputs (noise, clean data, score, velocity) convert into one another given \(x_t\) and the schedule, and all of them realize one sequence of distributions \(p_t\), governed by the continuity (Fokker–Planck) equation <span class="source">(<a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Eq. 6.1.1, Prop. 6.3.1 and Sec. 6.4)</span>. Trained networks still differ through the schedule, the prediction target and the weighting of the loss.</p>
+<p>The last three rows of the table are not further routes, and they are not comparable with the first four as generative models: guidance (6) and better solvers (7A) change how a trained model is sampled, and few-step generators (7B) train a second network for speed.</p>
+
+<h3>From the basics to real systems</h3>
+<p>Each entry lists what the system adds on top of the sections above, for the version in the cited paper. All sources were accessed 2026-12-23.</p>
+<dl class="systems">
+  <dt>Stable Diffusion, version 1</dt>
+  <dd>It runs the noise-prediction diffusion of <a href="#s2A">section 2A</a> on the compressed code that a separately trained autoencoder produces from an image, not on the pixels; the autoencoder's decoder turns the final code into an image. The network therefore works on a much smaller array, which is what makes training and sampling affordable. <span class="source">(<a href="https://arxiv.org/abs/2112.10752">Rombach et al. 2022</a>, Sec. 3.1 and 3.2, Eq. 2)</span></dd>
+  <dd>It conditions on text: a frozen CLIP text encoder turns the prompt into a sequence of vectors, and the network, a U-Net, reads them through cross-attention layers. This is the conditional training of <a href="#s6">section 6</a> with a text prompt as \(c\). <span class="source">(Rombach et al. 2022, Sec. 3.3, Eq. 3; <a href="https://github.com/CompVis/stable-diffusion">CompVis/stable-diffusion README</a>)</span></dd>
+  <dd>Its released checkpoints were trained with the text dropped 10% of the time, so that the classifier-free guidance of <a href="#s6">section 6</a> can be used. Its sampling script uses by default a guidance scale of 7.5 and a multistep solver (PLMS) of the kind discussed in <a href="#s7A">section 7A</a>, with DDIM as an option. <span class="source">(<a href="https://github.com/CompVis/stable-diffusion/blob/21f890f9da3cfbeaba8e2ac3c425ee9e998d5229/README.md">CompVis/stable-diffusion README</a>)</span></dd>
+  <dt>Stable Diffusion 3</dt>
+  <dd>It keeps the latent space and replaces the training objective with the straight-path flow matching of <a href="#s4">section 4</a>, with the network predicting the velocity. <span class="source">(<a href="https://arxiv.org/abs/2403.03206">Esser et al. 2024</a>, Sec. 3, Eq. 13, and Sec. 4)</span></dd>
+  <dd>It draws the training times from a logit-normal density, which puts more weight on intermediate noise levels; the paper shows this is the same as changing the weight \(\lambda(t)\) discussed in <a href="#s5">section 5</a>. <span class="source">(Esser et al. 2024, Sec. 3.1, Eq. 18 and 19)</span></dd>
+  <dd>It replaces the U-Net with a transformer that keeps separate weights for text tokens and image tokens and lets them attend to each other. Sampling uses Euler steps on the deterministic equation with classifier-free guidance. <span class="source">(Esser et al. 2024, Sec. 4 and App. B.3; <a href="https://arxiv.org/abs/2506.02070">Holderrieth &amp; Erives 2025</a>, Sec. 6.3.1)</span></dd>
+  <dt>DALL·E 2</dt>
+  <dd>It chains several diffusion models. A first one, the prior, generates a CLIP image embedding from the caption; it is trained to predict the clean embedding directly, the clean-data prediction of <a href="#s5">section 5</a>. A second one, the decoder, generates a 64×64 image conditioned on that embedding, and two more upsample it to 256×256 and then 1024×1024. <span class="source">(<a href="https://arxiv.org/abs/2204.06125">Ramesh et al. 2022</a>, Sec. 2.1 and 2.2)</span></dd>
+  <dd>The prior and the decoder are trained with their conditioning randomly dropped, so that the classifier-free guidance of <a href="#s6">section 6</a> can be used at sampling time. <span class="source">(Ramesh et al. 2022, Sec. 2.1 and 2.2)</span></dd>
+  <dt>AlphaFold 3</dt>
+  <dd>The diffusion model is one module of a larger network. It is trained to receive noised atom coordinates and predict the true ones, the clean-data prediction of <a href="#s5">section 5</a>, and it receives as conditioning the representations computed by the rest of the network, which the paper calls the trunk. At inference random noise is denoised repeatedly into a structure, so different noise draws give a distribution of structures. <span class="source">(<a href="https://www.nature.com/articles/s41586-024-07487-w">Abramson et al. 2024</a>, "Network architecture and training" and Fig. 2b, c)</span></dd>
+  <dd>It works on raw atom coordinates with no built-in invariance to rotations and translations, and it adds predictions of an earlier AlphaFold model to the training data to reduce invented structure in disordered regions. <span class="source">(Abramson et al. 2024, "Network architecture and training")</span></dd>
+  <dt>MatterGen</dt>
+  <dd>It replaces the single Gaussian noising rule of <a href="#s1">section 1</a> with one rule per part of a crystal's unit cell. Fractional coordinates are noised with a wrapped normal distribution that respects the periodic boundary and tends to a uniform distribution. The lattice is noised toward a cubic lattice with the average atomic density of the training data. Atom types are noised in categorical space toward a masked state, which is a discrete diffusion outside the scope of these notes. <span class="source">(<a href="https://www.nature.com/articles/s41586-025-08628-5">Zeni et al. 2025</a>, "Diffusion process for materials")</span></dd>
+  <dd>Its score network (<a href="#s2B">section 2B</a>) is built to output invariant scores for atom types and equivariant scores for coordinates and lattice, so the symmetries need not be learned from data. For steering toward target properties it fine-tunes added adapter modules on labelled data and samples with the classifier-free guidance of <a href="#s6">section 6</a>. <span class="source">(Zeni et al. 2025, same section)</span></dd>
+</dl>
+
+<h3>Common confusions</h3>
+<p>"Sampling rewinds the noising of a training image." It does not. Sampling starts from fresh noise that has no clean sample behind it, and the result is a new sample; the noising of training data is used only to make training pairs (<a href="#s1">section 1</a>).</p>
+<p>"DDPM, score-based models and flow matching are different models, each replacing the one before." They are alternative routes to the same construction. With Gaussian noise their ideal outputs convert into one another and describe the same distributions \(p_t\); what differs between trained models is the schedule, the prediction target and the loss weighting (<a href="#s5">section 5</a>).</p>
+<p>"DDIM is a different model from DDPM." It is a different sampler for the same trained network: a numerical step for the deterministic equation, where DDPM's ancestral sampling is a stochastic one (<a href="#s7A">section 7A</a>).</p>
+<p>"The network recovers the clean sample from a noisy one." At high noise many clean samples are compatible with one noisy sample, and the ideal network outputs their average, which is why a single prediction from pure noise is blurred and many small steps, or a network trained for the purpose, are needed (<a href="#s5">sections 5</a> and <a href="#s7B">7B</a>; <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a>, Sec. 10.1).</p>
+<p>"A guidance scale of 1 is weak guidance." In most code a scale of 1 is no guidance at all: the scale is \(1 + \omega\) in the notation of these notes, and \(\omega = 0\) gives the plain conditional model (<a href="#s6">section 6</a>).</p>
+
+<h3>What to read next</h3>
+<p>In reading order, with the section each paper belongs to. Ho, Jain &amp; Abbeel 2020, <a href="https://arxiv.org/abs/2006.11239">Denoising Diffusion Probabilistic Models</a> (2A). Song &amp; Ermon 2019, <a href="https://arxiv.org/abs/1907.05600">Generative Modeling by Estimating Gradients of the Data Distribution</a> (2B). Song et al. 2021, <a href="https://arxiv.org/abs/2011.13456">Score-Based Generative Modeling through Stochastic Differential Equations</a> (3). Lipman et al. 2023, <a href="https://arxiv.org/abs/2210.02747">Flow Matching for Generative Modeling</a>, and Liu et al. 2023, <a href="https://arxiv.org/abs/2209.03003">Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow</a> (4). Karras et al. 2022, <a href="https://arxiv.org/abs/2206.00364">Elucidating the Design Space of Diffusion-Based Generative Models</a> (5). Dhariwal &amp; Nichol 2021, <a href="https://arxiv.org/abs/2105.05233">Diffusion Models Beat GANs on Image Synthesis</a>, and Ho &amp; Salimans 2022, <a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance</a> (6). Song, Meng &amp; Ermon 2021, <a href="https://arxiv.org/abs/2010.02502">Denoising Diffusion Implicit Models</a>, and Lu et al. 2022, <a href="https://arxiv.org/abs/2206.00927">DPM-Solver: A Fast ODE Solver for Diffusion Probabilistic Model Sampling in Around 10 Steps</a> (7A). Song et al. 2023, <a href="https://arxiv.org/abs/2303.01469">Consistency Models</a> (7B). Rombach et al. 2022, <a href="https://arxiv.org/abs/2112.10752">High-Resolution Image Synthesis with Latent Diffusion Models</a> (real systems).</p>
+<p>For the mathematics behind any section, the matching chapter of <a href="https://arxiv.org/abs/2510.21890">Lai et al. 2025</a> is the next step: Ch. 2 for 2A, Ch. 3 for 2B, Ch. 4 for 3, Ch. 5 for 4, Ch. 6 for 5, Ch. 8 for 6, Ch. 9 for 7A, and Ch. 10 and 11 for 7B.</p>
+</section>
+
+<!-- Draws the roadmap map and builds the side contents list from the roadmap list. Keep it as it is. -->
+<script>
+/* Builds two things from what is already on the page, so the notes themselves need no extra markup:
+   1. the roadmap drawn as a map, from the nested list ol.roadmap;
+   2. a side table of contents that follows the reader. */
+(function () {
+  'use strict';
+  var zh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
+  var road = document.querySelector('ol.roadmap');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function child(parent, sel) {
+    for (var i = 0; i < parent.children.length; i++) if (parent.children[i].matches(sel)) return parent.children[i];
+    return null;
+  }
+  function info(li) {
+    var title = child(li, '.rm-title'), num = child(li, '.rm-num'), relBox = child(li, '.rm-rel');
+    var sentence = '';
+    if (relBox) {
+      var copy = relBox.cloneNode(true), tag = child(copy, '.rel');
+      if (tag) copy.removeChild(tag);
+      sentence = copy.textContent.replace(/\s+/g, ' ').trim();
+    }
+    return {
+      done: li.classList.contains('done'), href: title ? title.getAttribute('href') : null,
+      num: num ? num.textContent.trim() : '', titleHTML: title ? title.innerHTML : '',
+      rel: relBox ? child(relBox, '.rel') : null, sentence: sentence, sub: child(li, 'ol')
+    };
+  }
+
+  /* ---------- 1. the roadmap as a map ---------- */
+  function makeNode(it) {
+    var linked = it.done && it.href;
+    var n = el(linked ? 'a' : 'div', 'rmap-node ' + (it.done ? 'done' : 'todo'));
+    if (linked) n.setAttribute('href', it.href);
+    if (it.rel) n.appendChild(it.rel.cloneNode(true));
+    n.appendChild(el('span', 'rmap-num', it.num));
+    var t = el('span', 'rmap-title');
+    t.innerHTML = it.titleHTML;
+    n.appendChild(t);
+    n.appendChild(el('span', 'rmap-state', it.done ? '\u25CF' : '\u25CB'));
+    if (it.sentence) n.title = it.sentence;
+    return n;
+  }
+  function makeColumn(lis) { /* steps in order, top to bottom */
+    var col = { el: el('div', 'rmap-col'), blocks: [] };
+    lis.forEach(function (li) {
+      var it = info(li), n = makeNode(it);
+      col.el.appendChild(n);
+      col.blocks.push({ node: n });
+      if (it.sub) {
+        var f = makeFork(it.sub);
+        col.el.appendChild(f.el);
+        col.blocks.push(f);
+      }
+    });
+    return col;
+  }
+  function makeFork(ol) { /* an item tagged alt opens a new route; the items after it continue that route */
+    var routes = [], cur = null;
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var rel = info(li).rel;
+      if (!cur || (rel && rel.classList.contains('alt'))) { cur = []; routes.push(cur); }
+      cur.push(li);
+    });
+    var f = { el: el('div', 'rmap-fork'), cols: routes.map(makeColumn) };
+    f.cols.forEach(function (c) { f.el.appendChild(c.el); });
+    return f;
+  }
+  function tails(col) {
+    var last = col.blocks[col.blocks.length - 1];
+    if (last.node) return [last.node];
+    return last.cols.reduce(function (all, c) { return all.concat(tails(c)); }, []);
+  }
+  function edgesOf(col, out) {
+    col.blocks.forEach(function (b, i) {
+      var next = col.blocks[i + 1];
+      if (b.cols) b.cols.forEach(function (c) { edgesOf(c, out); });
+      if (!next) return;
+      if (b.node && next.node) out.push([b.node, next.node]);
+      else if (b.node) next.cols.forEach(function (c) { out.push([b.node, c.blocks[0].node]); });
+      else b.cols.forEach(function (c) { tails(c).forEach(function (t) { out.push([t, next.node, b.el]); }); });
+    });
+    return out;
+  }
+  function draw(map, svg, edges) {
+    var box = map.getBoundingClientRect();
+    svg.setAttribute('width', map.scrollWidth);
+    svg.setAttribute('height', map.scrollHeight);
+    var paths = edges.map(function (e) {
+      var a = e[0].getBoundingClientRect(), b = e[1].getBoundingClientRect();
+      var tag = child(e[1], '.rel'), top = tag ? Math.min(tag.getBoundingClientRect().top, b.top) : b.top;
+      var x1 = (a.left + a.width / 2 - box.left).toFixed(1), y1 = (a.bottom - box.top).toFixed(1);
+      var x2 = (b.left + b.width / 2 - box.left).toFixed(1), y2 = (top - box.top - 2).toFixed(1);
+      var yj = e[2] ? (e[2].getBoundingClientRect().bottom - box.top).toFixed(1) : y1; /* a branch drops to the fork's bottom first */
+      var ym = ((parseFloat(yj) + parseFloat(y2)) / 2).toFixed(1);
+      return '<path d="M' + x1 + ' ' + y1 + ' L' + x1 + ' ' + yj + ' C' + x1 + ' ' + ym + ' ' + x2 + ' ' + ym + ' ' + x2 + ' ' + y2 +
+        '" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#rmap-arrow)"/>';
+    });
+    svg.innerHTML = '<defs><marker id="rmap-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+      '<path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>' + paths.join('');
+  }
+  if (road && road.children.length) {
+    var trunk = makeColumn(Array.prototype.slice.call(road.children));
+    var fig = el('div', 'rmap-fig'), scroll = el('div', 'rmap-scroll'), map = el('div', 'rmap');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rmap-edges');
+    svg.setAttribute('aria-hidden', 'true');
+    map.setAttribute('role', 'group');
+    map.setAttribute('aria-label', zh ? '路线图' : 'Roadmap');
+    map.appendChild(svg);
+    map.appendChild(trunk.el);
+    scroll.appendChild(map);
+    fig.appendChild(scroll);
+    fig.appendChild(el('p', 'source rmap-legend', zh
+      ? '\u25CF 已写　\u25CB 未写　箭头末端的标签是这一步与上一步的关系，完整说明见下面的列表。'
+      : '\u25CF written  \u25CB upcoming. The tag at the end of each arrow is the relation to the step before; the list below has the full sentence.'));
+    road.parentNode.insertBefore(fig, road);
+    var edges = edgesOf(trunk, []);
+    var redraw = function () { draw(map, svg, edges); };
+    redraw();
+    if (window.ResizeObserver) { /* fonts and math change the box sizes after load */
+      var ro = new ResizeObserver(redraw);
+      ro.observe(map);
+      Array.prototype.forEach.call(map.querySelectorAll('.rmap-node'), function (n) { ro.observe(n); });
+    }
+    window.addEventListener('resize', redraw);
+    window.addEventListener('load', redraw);
+  }
+
+  /* ---------- 2. the side table of contents ---------- */
+  var nav = el('nav', 'toc'), top = el('ol'), targets = [];
+  nav.setAttribute('aria-label', zh ? '目录' : 'Contents');
+  nav.appendChild(el('p', 'toc-head', zh ? '目录' : 'Contents'));
+  nav.appendChild(top);
+  function entry(href, num, html, linked) {
+    var li = el('li'), a = el(linked ? 'a' : 'span', linked ? '' : 'todo');
+    if (linked) { a.setAttribute('href', href); targets.push(a); }
+    if (num) a.appendChild(el('span', 'toc-num', num));
+    var t = el('span');
+    t.innerHTML = html;
+    a.appendChild(t);
+    li.appendChild(a);
+    return li;
+  }
+  function heading(id) {
+    var h = document.querySelector('#' + id + ' > h2');
+    if (h) top.appendChild(entry('#' + id, '', h.innerHTML, true));
+  }
+  function steps(ol, into) {
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li), e = entry(it.href, it.num, it.titleHTML, it.done && !!it.href);
+      into.appendChild(e);
+      if (it.sub) { var sub = el('ol'); e.appendChild(sub); steps(it.sub, sub); }
+    });
+  }
+  heading('roadmap');
+  heading('notation');
+  if (road) steps(road, top);
+  heading('summary');
+  document.body.appendChild(nav);
+
+  var btn = el('button', 'toc-toggle', zh ? '目录' : 'Contents');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  function setOpen(open) {
+    document.body.classList.toggle('toc-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function () { setOpen(!document.body.classList.contains('toc-open')); });
+  var clicked = null; /* the entry just clicked: near the end of the page the scroll cannot bring its section to the top */
+  nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { clicked = a; setOpen(false); } });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { clicked = null; }, { passive: true }); });
+  document.body.appendChild(btn);
+
+  var waiting = false;
+  function spy() { /* mark the entry of the section being read */
+    waiting = false;
+    if (!targets.length) return;
+    var line = Math.min(160, window.innerHeight * 0.3), current = targets[0];
+    targets.forEach(function (a) {
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (t && t.getBoundingClientRect().top <= line) current = a;
+    });
+    if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) {
+      var t = clicked && document.getElementById(clicked.getAttribute('href').slice(1));
+      current = t && t.getBoundingClientRect().top < window.innerHeight ? clicked : targets[targets.length - 1];
+    }
+    targets.forEach(function (a) { a.classList.toggle('active', a === current); });
+    var r = current.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top) nav.scrollTop -= n.top - r.top + 16;
+    else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 16;
+  }
+  window.addEventListener('scroll', function () {
+    if (!waiting) { waiting = true; window.requestAnimationFrame(spy); }
+  }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>

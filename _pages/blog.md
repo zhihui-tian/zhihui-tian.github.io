@@ -8,9 +8,6 @@ author_profile: true
 
 Notes I write while learning a topic. Each post is a standalone page and opens in a new tab.
 
-## Diffusion models
-
-Learning notes in two parts, split by the question each one answers.
-
-- *2026.12*, [Part 1. Foundations](/blog/diffusion-course/part1-foundations/roadmap.html). How a diffusion model generates anything at all. Nine chapters on six interactive pages, plus a roadmap and a summary: score function, Langevin dynamics, noise perturbation, denoising score matching, NCSN, DDPM, score-based SDE, probability flow ODE and DDIM, and flow matching. The simulations run in the browser on a 1D example.
-- *2026.12*, [Part 2. From model to image generator](/blog/diffusion-course/part2-image-generator/image-generator.html). What must be added so that the model generates a chosen image at a usable cost: control, cost, network and speed. Conditional diffusion, classifier guidance and classifier-free guidance are written so far, with code and figures from models trained on MNIST. In progress.
+- *2026.12*, [Large language models](/blog/llm/notes/llm.html). From next-token prediction to reasoning models: tokens and embeddings, the Transformer block, GPT, BERT and T5, scaling laws, inference, prompting, instruction tuning, RLHF and DPO, reinforcement learning with verifiable rewards, and LoRA.
+- *2026.12*, [Generative models](/blog/generative-model/notes/generative-models.html). How to learn a distribution from samples: maximum likelihood, autoregressive models, normalizing flows, VAEs, energy-based models, GANs, diffusion models, two-stage models, and evaluation.
+- *2026.12*, [Diffusion models](/blog/generative-model/diffusion/notes/diffusion-models.html). Noise the data, then learn to undo it: DDPM, score-based models, the score SDE, flow matching, how these are equivalent, guidance, faster solvers, and few-step generators.

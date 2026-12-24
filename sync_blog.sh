@@ -1,22 +1,19 @@
 #!/bin/sh
-# Copies the published pages of the diffusion course into blog/diffusion-course/.
-# Every part*/ folder of the course is mirrored; only its HTML pages and stylesheets are
-# copied, so code, data and models stay out. A part that was renamed or removed in the
-# course is removed here too.
-# Usage: ./sync_blog.sh [path to the diffusion-course folder]
+# Copies the published notes from the learning resource folder into blog/.
+# To publish another note, add a copy line here and list it in _pages/blog.md.
+# generative-models.html links to ../diffusion/notes/diffusion-models.html, so
+# those two keep their relative positions.
+# Usage: ./sync_blog.sh [path to the learning resource folder]
 set -e
-SRC="${1:-$HOME/Documents/diffusion-course}"
-DEST="$(cd "$(dirname "$0")" && pwd)/blog/diffusion-course"
+SRC="${1:-$HOME/Desktop/learning resource}"
+DEST="$(cd "$(dirname "$0")" && pwd)/blog"
 
-ls -d "$SRC"/part*/ >/dev/null 2>&1 || { echo "No part*/ folders found in $SRC" >&2; exit 1; }
+copy() {
+  mkdir -p "$(dirname "$DEST/$2")"
+  cp "$SRC/$1" "$DEST/$2"
+  echo "$1 -> blog/$2"
+}
 
-mkdir -p "$DEST"
-for dir in "$SRC"/part*/; do
-  part="$(basename "$dir")"
-  mkdir -p "$DEST/$part"
-  rsync -a --delete --include='*.html' --include='*.css' --exclude='*' "$dir" "$DEST/$part/"
-done
-for dir in "$DEST"/*/; do
-  [ -d "$SRC/$(basename "$dir")" ] || { echo "Removing $(basename "$dir") (no longer in the course)"; rm -rf "$dir"; }
-done
-echo "Synced $SRC -> $DEST"
+copy "llm/notes/llm.html" "llm/notes/llm.html"
+copy "generative model/notes/generative-models.html" "generative-model/notes/generative-models.html"
+copy "generative model/diffusion/notes/diffusion-models.html" "generative-model/diffusion/notes/diffusion-models.html"
