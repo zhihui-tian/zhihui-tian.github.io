@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Large language models (LLMs)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+pre code { font-size: 88%; } /* quoted real code has long lines: about 95 characters fit */
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre { break-inside: avoid; } }
+:root { color-scheme: light; }
+
+/* ---- side table of contents (built by the script at the end of the page) ---- */
+nav.toc {
+  position: fixed; top: 2rem; left: max(1rem, calc(50% - 23rem - 15rem));
+  width: 12.5rem; max-height: calc(100vh - 4rem); overflow-y: auto;
+  font-size: 0.85rem; line-height: 1.45; color: #555;
+}
+nav.toc .toc-head { margin: 0 0 0.5em 0.6rem; font-weight: bold; color: #222; letter-spacing: 0.06em; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc ol ol { margin-left: 1.1rem; border-left: 1px solid #d0d0d0; }
+nav.toc li { margin: 0; }
+nav.toc li::before { content: none; }
+nav.toc a, nav.toc span.todo {
+  display: block; padding: 0.24em 0.3em 0.24em 0.6rem; border-left: 2px solid transparent;
+  color: inherit; text-decoration: none;
+}
+nav.toc a:hover { color: #000; text-decoration: underline; }
+nav.toc a.active { color: #000; font-weight: bold; border-left-color: #333; }
+nav.toc span.todo { color: #aaa; }
+nav.toc .toc-num { display: inline-block; min-width: 1.9em; }
+.toc-toggle { display: none; }
+/* the list stays on the left at every width; only its size changes */
+@media (max-width: 78rem) { /* no room in the margin: the text moves right to make space */
+  body { margin-left: 14.5rem; margin-right: 1rem; }
+  nav.toc { left: 1rem; }
+}
+@media (max-width: 50rem) { /* a narrow window, such as half a screen: a slimmer list */
+  body { margin-left: 10.6rem; margin-right: 0.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+  nav.toc { left: 0.5rem; width: 9.8rem; font-size: 0.8rem; }
+  nav.toc ol ol { margin-left: 0.8rem; }
+}
+@media (max-width: 40rem) { /* too narrow for both: the list opens from a button, still on the left */
+  body { margin-left: auto; margin-right: auto; }
+  nav.toc {
+    display: none; left: 0.8rem; top: 3.2rem; width: min(18rem, 80vw); padding: 0.8rem 0.6rem; font-size: 0.85rem;
+    background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); z-index: 20;
+  }
+  body.toc-open nav.toc { display: block; }
+  .toc-toggle {
+    display: block; position: fixed; top: 0.7rem; left: 0.8rem; z-index: 21; font: inherit; font-size: 0.85rem;
+    padding: 0.25em 0.8em; color: #222; background: #fff; border: 1px solid #999; border-radius: 3px; cursor: pointer;
+  }
+}
+
+/* ---- roadmap drawn as a map (built by the script from ol.roadmap) ---- */
+.rmap-fig { margin: 1.6em 0 1.4em; }
+.rmap-scroll { overflow-x: auto; padding: 1rem 0 0.5rem; }
+.rmap { position: relative; display: flex; justify-content: center; min-width: min-content; padding: 0 1.6rem; }
+.rmap svg.rmap-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: #777; }
+.rmap-col { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+.rmap-fork { display: flex; align-items: flex-start; justify-content: center; gap: 1.5rem; }
+.rmap-node {
+  position: relative; z-index: 1; display: block; box-sizing: border-box; width: 12.5rem;
+  padding: 0.8em 0.7em 0.6em; text-align: center; font-size: 0.95rem; line-height: 1.4;
+  color: #111; background: #fff; border: 1.5px solid #333; border-radius: 4px; text-decoration: none;
+}
+a.rmap-node:hover { background: #f1f1ec; }
+.rmap-node.todo { color: #999; background: #fcfcfb; border: 1.5px dashed #aaa; }
+.rmap-node .rmap-num { font-weight: bold; margin-right: 0.45em; }
+.rmap-node .rmap-state { margin-left: 0.35em; }
+.rmap-node.done .rmap-state { color: #2a6f4e; }
+.rmap-node .rel { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); margin: 0; background: #fff; }
+p.rmap-legend { margin: 0.2em 0 0; text-align: center; }
+@media (max-width: 50rem) { .rmap-node { width: 10.4rem; font-size: 0.9rem; } .rmap-fork { gap: 1rem; } }
+
+@media print {
+  nav.toc, .toc-toggle { display: none !important; }
+  body { margin-left: auto; margin-right: auto; }
+  .rmap-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<h1>Large language models (LLMs)</h1>
+<p class="author">2026-12-24</p>
+
+<!-- ============ 1. ROADMAP (always first; update with every chunk) ============ -->
+<section id="roadmap">
+<h2>Roadmap</h2>
+<p>The field is after one general-purpose model: any task that can be phrased as text in, text out, handled by the same network. The route it took is to learn the probability of the next token from very large text corpora, and then to shape the behaviour of the resulting model.</p>
+
+<ol class="roadmap">
+  <li class="done"><span class="rm-num">1</span><a class="rm-title" href="#s1">Language modeling: predict the next token</a>
+    <span class="rm-rel"><span class="rel">prereq</span>The starting point: it defines the object every later step builds, trains or runs, the distribution \(p_\theta(x_t \mid x_{&lt;t})\), and how text is generated from it. <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.1–1.2; Xiao &amp; Zhu 2025, Sec. 2.1)</span></span></li>
+  <li class="done"><span class="rm-num">2</span><a class="rm-title" href="#s2">Tokens and embeddings</a>
+    <span class="rm-rel"><span class="rel">prereq</span>Says what a token in step 1 is, and how it becomes a vector that a network can process. <span class="source">(Jurafsky &amp; Martin 2026, Sec. 2.4 and 7.4; CS336 2026, lecture 1)</span></span></li>
+  <li class="done"><span class="rm-num">3</span><a class="rm-title" href="#s3">The Transformer block</a>
+    <span class="rm-rel"><span class="rel">prereq</span>The network that computes step 1's distribution: attention moves information between positions and an MLP processes each position. The routes split after it: the same block is pretrained in three ways, which differ in what each position may see and in what is predicted. <span class="source">(Jurafsky &amp; Martin 2026, Sec. 7.1–7.5 and 9.1; Zhao et al. 2023, Sec. IV-B1; Xiao &amp; Zhu 2025, Sec. 1.2)</span></span>
+    <ol>
+      <li class="done"><span class="rm-num">4A</span><a class="rm-title" href="#s4A">Decoder-only: causal language modeling (GPT)</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Shared goal: a general-purpose pretrained model from unlabeled text. This route bets that next-token prediction alone is enough, and it yields a generator directly. The later steps, 5 to 12, go on from this route. It is read first because it uses the objective of step 1 unchanged. <span class="source">(Xiao &amp; Zhu 2025, Sec. 1.2.1; Zhao et al. 2023, Sec. IV-B1)</span></span></li>
+      <li class="done side"><span class="rm-num">4B</span><a class="rm-title" href="#s4B">Encoder-only: masked language modeling (BERT)</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Same goal. Each position sees the context on both sides and hidden tokens are filled in; it yields representations of text and gives up generation. A side route here: no later step of this map builds on it. <span class="source">(Xiao &amp; Zhu 2025, Sec. 1.2.2; Jurafsky &amp; Martin 2026, ch. 9)</span></span></li>
+      <li class="done side"><span class="rm-num">4C</span><a class="rm-title" href="#s4C">Encoder–decoder: text-to-text (original Transformer, T5)</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Same goal. One stack reads the input in both directions and a second stack writes the output left to right; it pays with two stacks and the link between them. A side route here: no later step of this map builds on it. <span class="source">(Xiao &amp; Zhu 2025, Sec. 1.2.3; Zhao et al. 2023, Sec. IV-B1)</span></span></li>
+    </ol>
+  </li>
+  <li class="done"><span class="rm-num">5</span><a class="rm-title" href="#s5">Scale: scaling laws and what appears at scale</a>
+    <span class="rm-rel"><span class="rel">prereq</span>The model and objective of 4A, made much larger; the later steps all start from the large base model this produces. <span class="source">(Zhao et al. 2023, Sec. II-A; CS336 2026, lectures 9 and 11; Xiao &amp; Zhu 2025, Sec. 2.2.4)</span></span></li>
+  <li class="done"><span class="rm-num">6</span><a class="rm-title" href="#s6">The modern block: what changed since 2017</a>
+    <span class="rm-rel"><span class="rel fix">fix</span>Each change removes one limitation of step 3's block: unstable training of deep stacks (pre-norm, RMSNorm), position information that is tied to absolute index (rotary positions), and compute that grows with every added parameter (mixture of experts). Grouping them into one step is a reading made for these notes. <span class="source">(Zhao et al. 2023, Sec. IV-B1–B2; CS336 2026, lectures 3–4; Xiao &amp; Zhu 2025, Sec. 2.2.2 and 2.3.5)</span></span></li>
+  <li class="done"><span class="rm-num">7</span><a class="rm-title" href="#s7">Inference: decoding and the KV cache</a>
+    <span class="rm-rel"><span class="rel">prereq</span>Runs step 1's generation loop on the trained model: the rule that picks a token from the distribution, and the cache that avoids recomputing earlier positions. Steps 8, 10A and 11 need generation. After it the ways to make the model do a particular task split in two: step 8 changes the input, steps 9 and 10 change the weights. <span class="source">(Jurafsky &amp; Martin 2026, Sec. 7.6; Xiao &amp; Zhu 2025, Sec. 5.1 and 2.3.3–2.3.4; CS336 2026, lecture 10)</span></span>
+    <ol>
+      <li class="done"><span class="rm-num">8</span><a class="rm-title" href="#s8">Prompting and in-context learning</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Shared goal: make a pretrained model do a particular task. This route changes the input and leaves the weights frozen; the other route, steps 9 and 10, changes the weights. Real systems use both, and step 11 goes on from both. It is read first because it needs no training. <span class="source">(Xiao &amp; Zhu 2025, ch. 1 introduction and ch. 3; Zhao et al. 2023, Sec. VI; Jurafsky &amp; Martin 2026, Sec. 1.7)</span></span></li>
+      <li class="done"><span class="rm-num">9</span><a class="rm-title" href="#s9">Instruction tuning (SFT)</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>The other route from the same split: change the weights instead of the input. Its first stage fixes a failure of the pretrained model, which continues a text instead of following the instruction in it, by training it further, with the same loss, on instructions paired with responses. <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.6.2 and 8.1; Zhao et al. 2023, Sec. V-A; Xiao &amp; Zhu 2025, Sec. 4.1 and 4.2)</span></span></li>
+      <li class="done"><span class="rm-num">10</span><a class="rm-title" href="#s10">Preference alignment: learning from comparisons</a>
+        <span class="rm-rel"><span class="rel fix">fix</span>Step 9 can only imitate the answers it is given; it has no signal for which of two responses is better, or for what not to say. Comparisons supply that signal, and the routes split on how to use them. <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.6.3 and 8.3; Zhao et al. 2023, Sec. V-B)</span></span>
+        <ol>
+          <li class="done"><span class="rm-num">10A</span><a class="rm-title" href="#s10A">RLHF: reward model and PPO</a>
+            <span class="rm-rel"><span class="rel alt">alt</span>Fit a reward model to the comparisons, then improve the language model by reinforcement learning against it. Step 11 goes on from this route. It is read first because it came first and 10B is derived from its objective. <span class="source">(Zhao et al. 2023, Sec. V-B3; Xiao &amp; Zhu 2025, Sec. 4.3)</span></span></li>
+          <li class="done side"><span class="rm-num">10B</span><a class="rm-title" href="#s10B">DPO: direct preference optimization</a>
+            <span class="rm-rel"><span class="rel alt">alt</span>Rewrite the same objective so that the language model is trained on the comparison pairs directly, with no reward model and no sampling. A side route here: no later step of this map builds on it, though step 12 applies to it too. <span class="source">(Xiao &amp; Zhu 2025, Sec. 4.4.2; Zhao et al. 2023, Sec. V-B4; Jurafsky &amp; Martin 2026, Sec. 8.4.2)</span></span></li>
+        </ol>
+      </li>
+    </ol>
+  </li>
+  <li class="done"><span class="rm-num">11</span><a class="rm-title" href="#s11">RL with verifiable rewards: reasoning models</a>
+    <span class="rm-rel"><span class="rel">combine</span>Combines the two routes that split after step 7: the step-by-step reasoning that step 8 could only prompt for is trained with the reinforcement learning of 10A, with the learned reward replaced by an automatic check of the answer. Calling it a combination is a reading made for these notes. <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.6.4; CS336 2026, lecture 16; Xiao &amp; Zhu 2025, Sec. 6.1.3 and 6.4)</span></span></li>
+  <li class="done"><span class="rm-num">12</span><a class="rm-title" href="#s12">Parameter-efficient fine-tuning: LoRA</a>
+    <span class="rm-rel"><span class="rel fix">fix</span>Updating every weight in steps 9 to 11 is costly in compute and memory; this freezes the base model and trains a small low-rank update. It applies to any of those steps. <span class="source">(Jurafsky &amp; Martin 2026, Sec. 8.2; Zhao et al. 2023, Sec. V-C)</span></span></li>
+</ol>
+<p class="source">The map was built from four overviews, all accessed 2026-12-24: Zhao et al., <a href="https://arxiv.org/abs/2303.18223">A Survey of Large Language Models</a> (arXiv 2023, v19 of March 2026); Xiao &amp; Zhu, <a href="https://arxiv.org/abs/2501.09223">Foundations of Large Language Models</a> (arXiv 2025, v4 of October 2026); Jurafsky &amp; Martin, <a href="https://web.stanford.edu/~jurafsky/slp3/">Speech and Language Processing</a>, 3rd edition draft of 19 August 2026, chapters 1, 2, 7, 8 and 9; and the schedule of Stanford <a href="https://cs336.stanford.edu/">CS336, Language Modeling from Scratch</a>, Spring 2026. They divide the field differently in four places. Xiao &amp; Zhu put supervised fine-tuning, RLHF and prompting under one chapter called alignment, Zhao et al. separate instruction tuning from alignment tuning, and Jurafsky &amp; Martin and CS336 treat them as successive stages of post-training, which is the division followed here. Reasoning is a fourth training stage for Jurafsky &amp; Martin and CS336, a chapter of its own for Xiao &amp; Zhu, and an advanced topic for Zhao et al. CS336 gives about a third of its lectures to GPUs, kernels, parallelism and data, which the two surveys leave to side sections. Prompting is a major part of both surveys and absent from CS336. Left out of this map: evaluation, data pipelines, distributed training, the cost of attention (sparse attention, FlashAttention), retrieval and agents, multimodality, interpretability and safety.</p>
+
+<h3>Where this is used</h3>
+<dl class="systems">
+  <dt>ChatGPT</dt>
+  <dd>OpenAI's conversational assistant: it answers a typed request with generated text, using the company's GPT series of models, which are replaced several times a year. It descends from the decoder-only route (4A); the architecture of the current models is not published. <span class="source">(<a href="https://help.openai.com/en/articles/9624314-model-release-notes">OpenAI Help Center, Model Release Notes</a>, read 2026-12-24)</span></dd>
+  <dt>Llama</dt>
+  <dd>Meta's family of language models whose weights can be downloaded and run on one's own hardware, from Llama 2 (July 2023) to Llama 4 (April 2025). Route 4A. <span class="source">(<a href="https://github.com/meta-llama/llama-models/blob/0e0b8c519242d5833d8c11bffc1232b77ad7f301/README.md">meta-llama/llama-models, README</a>, read 2026-12-24; a later release may exist that this table does not list)</span></dd>
+  <dt>DeepSeek-R1</dt>
+  <dd>A model that writes out a chain of reasoning before giving its answer, released with its weights in January 2025. Route 4A, with the training of step 11. <span class="source">(<a href="https://arxiv.org/abs/2501.12948">Guo et al. 2025</a>, abstract and Sec. 1, version of January 2026)</span></dd>
+  <dt>BERT in Google Search</dt>
+  <dd>Since October 2019 Google has applied BERT models to the ranking of results and to featured snippets, to read each word of a query in the light of the words around it. Route 4B. <span class="source">(<a href="https://blog.google/products-and-platforms/products/search/search-language-understanding-bert/">Nayak 2019, Google blog</a>, read 2026-12-24; the information is from 2019 and its present use was not checked)</span></dd>
+</dl>
+</section>
+
+<!-- ============ 2. NOTATION ============ -->
+<section id="notation">
+<h2>Notation</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>\(V\), \(|V|\)</td><td>the vocabulary (the set of tokens) and its size</td></tr>
+    <tr><td>\(x_t\)</td><td>the token at position \(t\), an integer index into \(V\)</td></tr>
+    <tr><td>\(x_{&lt;t}\), \(x_{1:T}\)</td><td>the tokens before position \(t\); a sequence of \(T\) tokens</td></tr>
+    <tr><td>\(T\)</td><td>sequence length, the number of tokens in the context</td></tr>
+    <tr><td>\(\theta\)</td><td>all trainable parameters of the model</td></tr>
+    <tr><td>\(p_\theta(x_t \mid x_{&lt;t})\)</td><td>the model's probability for the next token given the context</td></tr>
+    <tr><td>\(\mathcal{L}\)</td><td>a training loss; for language modeling, cross-entropy in nats per token</td></tr>
+    <tr><td>\(d\)</td><td>width of the model: the dimension of every residual-stream vector</td></tr>
+    <tr><td>\(L\)</td><td>number of Transformer blocks (layers)</td></tr>
+    <tr><td>\(H\), \(d_h\)</td><td>number of attention heads; dimension of one head, \(d_h = d/H\)</td></tr>
+    <tr><td>\(W_E\), \(W_U\)</td><td>embedding matrix, \(|V| \times d\); unembedding matrix, which maps a \(d\)-vector to \(|V|\) logits</td></tr>
+    <tr><td>\(h_t^{(\ell)}\)</td><td>residual-stream vector at position \(t\) after block \(\ell\); \(h_t^{(0)}\) is the input embedding</td></tr>
+    <tr><td>\(q_t\), \(k_t\), \(v_t\)</td><td>query, key and value vectors at position \(t\), within one head</td></tr>
+    <tr><td>\(W_Q\), \(W_K\), \(W_V\), \(W_O\)</td><td>the projection matrices of attention: to queries, keys, values, and back to width \(d\)</td></tr>
+    <tr><td>\(a_{ts}\)</td><td>attention weight: how much position \(t\) reads from position \(s\)</td></tr>
+    <tr><td>\(z_t\)</td><td>logits at position \(t\), a vector in \(\mathbb{R}^{|V|}\)</td></tr>
+    <tr><td>\(\tau\)</td><td>sampling temperature</td></tr>
+    <tr><td>\(\tilde{x}\), \(\mathcal{M}\)</td><td>a corrupted copy of a sequence; the set of positions that were masked (4B, 4C)</td></tr>
+    <tr><td>\(N\), \(D\), \(C\)</td><td>number of parameters; number of training tokens; training compute in floating-point operations</td></tr>
+    <tr><td>\(\mathcal{L}_\infty\), \(c_N\), \(c_D\), \(\eta_N\), \(\eta_D\)</td><td>constants of the fitted scaling law in section 5 (Hoffmann et al. write \(E\), \(A\), \(B\), \(\alpha\), \(\beta\))</td></tr>
+    <tr><td>\(\omega_i\)</td><td>rotation frequency of the \(i\)-th coordinate pair in rotary position embedding (Su et al. write \(\theta_i\))</td></tr>
+    <tr><td>\(H_{kv}\)</td><td>number of key/value heads in grouped-query attention</td></tr>
+    <tr><td>\(x\), \(y\)</td><td>without a subscript: a prompt and a response, each a sequence of tokens</td></tr>
+    <tr><td>\(\pi_\theta(y \mid x)\)</td><td>the model seen as a policy: \(\prod_t p_\theta(y_t \mid x, y_{&lt;t})\)</td></tr>
+    <tr><td>\(\pi_{\mathrm{ref}}\)</td><td>a frozen reference model that the trained model is kept close to</td></tr>
+    <tr><td>\(y^{+}\), \(y^{-}\)</td><td>the preferred and the rejected response in one comparison (Rafailov et al. write \(y_w\), \(y_l\))</td></tr>
+    <tr><td>\(r(x, y)\), \(r_\phi\)</td><td>the reward of a response; a learned reward model with parameters \(\phi\)</td></tr>
+    <tr><td>\(\beta\)</td><td>strength of the penalty for moving away from \(\pi_{\mathrm{ref}}\)</td></tr>
+    <tr><td>\(\sigma(\cdot)\)</td><td>the logistic sigmoid, \(\sigma(u) = 1/(1+e^{-u})\)</td></tr>
+    <tr><td>\(\hat{A}\)</td><td>advantage estimate: how much better an outcome was than expected</td></tr>
+    <tr><td>\(G\)</td><td>number of responses sampled per prompt in GRPO</td></tr>
+    <tr><td>\(W_0\), \(B\), \(A\), \(\rho\), \(\alpha\)</td><td>LoRA: a frozen weight matrix, the two trained factors, their rank (Hu et al. write \(r\)), and the scale</td></tr>
+    <tr><td>\(\mathcal{S}_t\)</td><td>the attention mask: the set of positions that position \(t\) may read</td></tr>
+    <tr><td>\(\mathrm{PE}_t\)</td><td>the position vector added to the embedding at position \(t\) in section 3 (Vaswani et al. write \(PE_{pos}\))</td></tr>
+    <tr><td>\(W_1\), \(b_1\), \(W_2\), \(b_2\), \(d_{\mathrm{ff}}\)</td><td>weights and biases of the block's MLP; its inner width</td></tr>
+    <tr><td>\(\tilde{h}_t\), \(h\)</td><td>the stream at position \(t\) between the two sub-layers of a block; with no indices, the residual-stream vector at one position when layer and position do not matter</td></tr>
+    <tr><td>\(h^{\mathrm{enc}}_s\)</td><td>final vector of the input (encoder) stack at input position \(s\) (4C)</td></tr>
+    <tr><td>\(|y|\)</td><td>number of tokens in the sequence \(y\)</td></tr>
+    <tr><td>\(F\), \(\mathrm{Norm}\), \(\gamma\)</td><td>a sub-layer of the block (attention or MLP); the normalizing function; the learned gain vector of RMSNorm (Zhang &amp; Sennrich write \(g\))</td></tr>
+    <tr><td>\(R_t\), \(R(\varphi)\)</td><td>the rotation that rotary position embedding applies at position \(t\); the 2-by-2 rotation by angle \(\varphi\)</td></tr>
+    <tr><td>\(n_{\exp}\), \(n_{\mathrm{act}}\), \(g_{i,t}\), \(\mathrm{MLP}_i\)</td><td>mixture of experts: number of experts; number evaluated per token; gate of expert \(i\) at position \(t\); the \(i\)-th expert (Dai et al. write \(N\), \(K\), \(g_{i,t}\), \(\mathrm{FFN}_i\))</td></tr>
+    <tr><td>\(p_{\mathrm{top}}\), \(V_{\mathrm{top}}\)</td><td>the threshold of top-p sampling; the set of tokens it keeps (Holtzman et al. write \(p\), \(V^{(p)}\))</td></tr>
+    <tr><td>\(I\), \(J\), \(x^{(j)}\), \(y^{(j)}\)</td><td>in section 8: an instruction; the number of demonstrations; the \(j\)-th demonstration pair (Zhao et al. write \(k\) for the number)</td></tr>
+    <tr><td>\(\mathcal{D}\)</td><td>a set of training examples: pairs in section 9, comparisons in 10 to 10B. Distinct from \(D\), the number of training tokens</td></tr>
+    <tr><td>\(y^{+} \succ y^{-}\)</td><td>"\(y^{+}\) is preferred to \(y^{-}\)"</td></tr>
+    <tr><td>\(D_{\mathrm{KL}}(\cdot\,\Vert\,\cdot)\)</td><td>Kullback–Leibler divergence between two distributions over responses</td></tr>
+    <tr><td>\(\pi^{*}\), \(Z(x)\)</td><td>the policy that maximizes the objective of section 10; its normalizer, a sum over all responses (10B)</td></tr>
+    <tr><td>\(\theta_{\mathrm{old}}\)</td><td>the parameters at the time the responses were sampled (10A, 11)</td></tr>
+    <tr><td>\(\lambda_t(\theta)\), \(\lambda^{(i)}\)</td><td>ratio of the probability of a sampled token, or of response \(i\), under the current parameters to that under \(\theta_{\mathrm{old}}\) (Schulman et al. write \(r_t(\theta)\))</td></tr>
+    <tr><td>\(\varepsilon\)</td><td>the clip range of PPO and GRPO</td></tr>
+    <tr><td>\(\hat{g}\), \(\hat{\mathbb{E}}_t\)</td><td>the policy-gradient estimate; an average over the sampled tokens of a batch</td></tr>
+    <tr><td>\(\mathcal{J}_{\mathrm{PPO}}\), \(\mathcal{J}_{\mathrm{GRPO}}\)</td><td>the objectives that PPO and GRPO maximize (Schulman et al. write \(L^{CLIP}\); renamed because \(L\) is the number of blocks)</td></tr>
+    <tr><td>\(y^{(i)}\), \(r^{(i)}\), \(\hat{A}^{(i)}\), \(\hat{A}_t\)</td><td>the \(i\)-th response of a group, its reward and its advantage (DeepSeek-AI write \(o_i\), \(r_i\), \(A_i\)); the advantage of token \(t\)</td></tr>
+    <tr><td>\(\Delta W\), \(m\), \(n\), \(\xi\)</td><td>in section 12: the change that fine-tuning makes to a weight matrix; its numbers of rows and columns; the input vector of a layer (Hu et al. write \(d\), \(k\), \(x\))</td></tr>
+    <tr><td>rows and columns</td><td>sections 3, 4A, 4B and 4C write a vector as a row, with matrices acting from the right, as Vaswani et al. do; sections 6 and 12 follow their sources and put the matrix to the left of a column vector. Dot products are the same either way</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ============ 3. SECTIONS (one per map step, in map order) ============ -->
+<section id="s1">
+<h2>1. Language modeling: predict the next token</h2>
+<p class="where">This is the starting point of the map. It defines the one object that every later step builds, trains or runs: a probability distribution over the next token, given the tokens before it. Section 2 says what a token is, section 3 gives the network that computes the distribution, and sections 4A to 12 are ways of training and using it.</p>
+<div class="definition">A <em>language model</em> is a system that takes the beginning of a text, the <em>context</em>, and returns a probability for every possible next token <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/1.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 1.1)</span>. A model that produces a text one token at a time, each token conditioned on all the earlier ones, is called <em>autoregressive</em>.</div>
+<p>Two abilities follow from this single one. The model can score any text, because a text is its first token, then its second token given the first, and so on. And it can write: draw a token from the distribution, append it to the context, and ask again.</p>
+<p>This is how one objective can serve every task. A task stated in text is a context, and its solution is a probable continuation: after &ldquo;Q: Who wrote The Origin of Species? A:&rdquo; a model trained on enough text gives high probability to &ldquo;Charles&rdquo; and then to &ldquo;Darwin&rdquo; <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.2.1)</span>. Predicting well also forces the model to absorb what the text is about, since continuing &ldquo;The square root of 4 is&rdquo; takes arithmetic and continuing &ldquo;The author of A Room of One&rsquo;s Own is&rdquo; takes a fact <span class="source">(Sec. 1.2)</span>. And the training signal costs nothing: every position of every text carries its own label, the token that actually came next, so no annotation is needed. This is what <em>self-supervised</em> means <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/7.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 7.7)</span>.</p>
+<p>Formally, the model assigns to a sequence the product of its next-token probabilities:</p>
+$$ p_\theta(x_{1:T}) = \prod_{t=1}^{T} p_\theta(x_t \mid x_{&lt;t}) $$
+<p>This is the chain rule of probability: it is exact and assumes nothing about language; all the modeling is in how each factor is computed <span class="source">(Jurafsky &amp; Martin 2026, Eq. 7.56; <a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Eq. 2.1, who index from a start symbol \(x_0\))</span>.</p>
+<p>How good a model is on a given text is measured by the average negative log-probability it gave to the tokens that actually occurred:</p>
+$$ \mathcal{L}(\theta) = -\frac{1}{T} \sum_{t=1}^{T} \log p_\theta(x_t \mid x_{&lt;t}) $$
+<p>This is the model's average surprise per token, in nats because the logarithm is natural; it is the cross-entropy loss with the true next token as a one-hot target, and minimizing it over a corpus is maximum-likelihood estimation <span class="source">(Jurafsky &amp; Martin 2026, Eq. 7.58; Xiao &amp; Zhu 2025, Eq. 1.5 to 1.7)</span>. Its exponential \(\exp(\mathcal{L})\) is called <em>perplexity</em> <span class="source">(Jurafsky &amp; Martin 2026, Eq. 7.57)</span>; by the formula, a model that spread its probability evenly over \(k\) tokens at every step would have perplexity \(k\).</p>
+<p>Generation runs the factorization forward: starting from a given context, draw \(x_t\) from \(p_\theta(\cdot \mid x_{&lt;t})\), append it, and repeat, so that the model conditions both on the given context and on its own earlier output <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.1; Xiao &amp; Zhu 2025, Sec. 2.1)</span>. The rule for picking the token from the distribution is the subject of <a href="#s7">section 7</a>.</p>
+<p>See <a href="https://web.stanford.edu/~jurafsky/slp3/1.pdf">Fig. 1.3 of Jurafsky &amp; Martin (2026, ch. 1)</a>: the same model is drawn twice. In the first pass the context &ldquo;So long and thanks for&rdquo; yields a column of probabilities, from which &ldquo;all&rdquo; is taken; in the second pass &ldquo;all&rdquo; has joined the context and the next token is drawn from a new column. It shows that generating is predicting, repeated. The figure writes \(p(w \mid \text{context})\) for \(p_\theta(x_t \mid x_{&lt;t})\).</p>
+<p>This step gives a training objective that needs no labels and one interface, text in and text out, for every task. It leaves three things open: what the units \(x_t\) are (<a href="#s2">section 2</a>), what function computes \(p_\theta\) (<a href="#s3">section 3</a>), and whether a model trained only to continue text will do what a user asks instead of merely continuing the request, which is the limitation taken up in <a href="#s9">section 9</a> <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.6.2)</span>. The left-to-right order of the factorization is itself a choice; <a href="#s4B">section 4B</a> drops it.</p>
+<p class="next">Next is step 2, tokens and embeddings. It is a prerequisite: it defines the units \(x_t\) and turns each one into a vector.</p>
+</section>
+
+<section id="s2">
+<h2>2. Tokens and embeddings</h2>
+<p class="where">Section 1 spoke of tokens \(x_t\) without saying what they are. This section is the prerequisite that fixes them: how raw text becomes a sequence of integers from a fixed vocabulary \(V\), and how each integer becomes the vector that the network of section 3 processes.</p>
+<p>The units must come from a finite set, because the model outputs one probability per unit. Words do not form such a set: any new name, compound or typo falls outside it, and a model can do nothing with a unit it has no entry for. Characters do, but they make sequences long and carry little meaning each. The practical answer is to learn units of intermediate size from data, called subwords: frequent strings become single units, rare words are split into several pieces, and in the worst case a word is spelled out character by character, so nothing is ever outside the vocabulary <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/2.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 2.4; <a href="https://arxiv.org/abs/1508.07909">Sennrich et al. 2016</a>, Sec. 1)</span>.</p>
+<div class="definition">A <em>token</em> is one of these units, and the <em>vocabulary</em> \(V\) is the fixed list of all of them. After tokenization a text is a sequence of integers \(x_1, \dots, x_T\), each the index of a token in \(V\).</div>
+<p>The standard way to build \(V\) is byte-pair encoding (BPE). Start with the single characters as the vocabulary. Count every pair of adjacent symbols in a training corpus, merge the most frequent pair into one new symbol, add it to the vocabulary, and repeat. Each merge adds exactly one entry, so the number of merges is the only hyperparameter and sets \(|V|\) <span class="source">(Sennrich et al. 2016, Sec. 3.2)</span>. A new text is tokenized by replaying the learned merges on it in the order in which they were learned <span class="source">(Jurafsky &amp; Martin 2026, Sec. 2.4.2)</span>. Current models run BPE on the bytes of UTF-8 text, so the 256 byte values are the starting symbols and any string in any script can be encoded; vocabularies have about 50,000 to 200,000 tokens <span class="source">(Sec. 2.4.2 and 2.4.3)</span>.</p>
+<p>The network needs vectors, not integers. Each token index selects one row of a learned matrix:</p>
+$$ h_t^{(0)} = W_E[x_t] $$
+<p>Row \(x_t\) of the embedding matrix \(W_E\) is the starting vector of position \(t\): a table lookup, with one learned \(d\)-dimensional vector per entry of the vocabulary <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/7.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 7.4)</span>. The table is trained by gradient descent together with all other weights <span class="source">(Sec. 7.7)</span>.</p>
+<pre><code>for i in tqdm(range(num_symbols)):
+    if stats:
+        most_frequent = max(stats, key=lambda x: (stats[x], x))
+    # ...
+    if is_bytes:
+        outfile.write(most_frequent[0] + b' ' + most_frequent[1] + b'\n')
+    else:
+        outfile.write('{0} {1}\n'.format(*most_frequent))
+    changes = replace_pair(most_frequent, sorted_vocab, indices, is_bytes)
+    update_pair_statistics(most_frequent, changes, stats, indices)
+    stats[most_frequent] = 0</code></pre>
+<p class="source">Source: <a href="https://github.com/rsennrich/subword-nmt/blob/92d6139d07d30e12735a0af9e7f7f925ebe62c54/subword_nmt/learn_bpe.py#L333-L358">rsennrich/subword-nmt, subword_nmt/learn_bpe.py, lines 333 to 358</a>, commit 92d6139d07d30e12735a0af9e7f7f925ebe62c54 (official implementation of Sennrich et al. 2016, MIT license).</p>
+<p>This loop is the BPE procedure described above. <code>stats</code> maps each pair of adjacent symbols to its count in the corpus, <code>most_frequent</code> is the pair that gets merged, and <code>num_symbols</code> is the number of merges. The line written to <code>outfile</code> is one merge rule, so the output file is the ordered list of merges that defines \(V\) and is replayed to tokenize new text. <code>replace_pair</code> rewrites the corpus with the merged symbol, and <code>update_pair_statistics</code> corrects only the counts that the merge changed instead of recounting everything. The skipped lines prune rare pairs from <code>stats</code> to make the search for the maximum faster, and stop early when no pair is frequent enough. Before the loop the corpus is reduced to a table of distinct words with their counts, each split into characters with an end-of-word mark on the last, so merges never cross a word boundary.</p>
+<p>This step gives a finite vocabulary with no unknown words, in which common words cost one token and rare ones several. It has two consequences worth keeping in mind. A token is not a word: Jurafsky &amp; Martin show a German sentence of 12 words that becomes 27 tokens <span class="source">(Sec. 1.1)</span>. And every per-token quantity, such as the loss of section 1, depends on the tokenizer, so perplexities are comparable only between models that share one <span class="source">(Sec. 7.7.1)</span>. What it leaves open: \(h_t^{(0)}\) is the same vector wherever the token stands and whatever surrounds it.</p>
+<p class="next">Next is step 3, the Transformer block. It is a prerequisite: it turns these context-free vectors into vectors that depend on the whole context, and those into the distribution of section 1.</p>
+</section>
+
+<section id="s3">
+<h2>3. The Transformer block</h2>
+<p class="where">Section 2 ended with one vector per token, the same wherever the token stands. This section is the prerequisite that turns those vectors into the distribution of section 1: a stack of identical blocks in which every position gathers information from other positions and then processes it. It follows the original design <span class="source">(<a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017</a>)</span>; <a href="#s6">section 6</a> lists what later models changed.</p>
+<p>Each position keeps a running vector of width \(d\), called the <em>residual stream</em> <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/7.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 7.2)</span>. A block does two things to it, and each adds its result to the stream instead of replacing it. Attention is the only place where positions exchange information: each position issues a query, every position offers a key and a value, and the position reads a weighted average of the values, weighted by how well its query matches each key. The MLP then transforms each position's vector on its own, with the same weights at every position. A stack of \(L\) blocks therefore alternates between gathering from elsewhere and processing locally. In the terms of graph networks, attention is one round of message passing on the complete graph over positions, with edge weights computed from the two endpoint vectors <span class="source">(<a href="https://arxiv.org/abs/2506.22084">Joshi 2025</a>, abstract)</span>.</p>
+<div class="definition">Which positions \(s\) a position \(t\) may read is a design choice: a set \(\mathcal{S}_t\), called the <em>attention mask</em>. This section leaves it open.</div>
+<p>Within one head, let \(h_t\) be the stream entering the block, and \(q_t = h_t W_Q\), \(k_s = h_s W_K\), \(v_s = h_s W_V\). The head computes</p>
+$$ a_{ts} = \frac{\exp\!\big(q_t \cdot k_s / \sqrt{d_h}\big)}{\sum_{s' \in \mathcal{S}_t} \exp\!\big(q_t \cdot k_{s'} / \sqrt{d_h}\big)} \quad \text{for } s \in \mathcal{S}_t, \qquad \mathrm{head}_t = \sum_{s \in \mathcal{S}_t} a_{ts}\, v_s $$
+<p>Position \(t\) reads a weighted average of the values it is allowed to see; the weights are a softmax over query–key dot products, and positions outside \(\mathcal{S}_t\) get weight zero. This is Eq. 1 of Vaswani et al. written for a single position, with the masking of their Sec. 3.2.3. The division by \(\sqrt{d_h}\) is there because the spread of the dot products grows with the dimension, which, the authors suspect, would otherwise push the softmax into a region of very small gradients <span class="source">(Sec. 3.2.1)</span>. The block runs \(H\) such heads in parallel, each with its own projections into a subspace of dimension \(d_h = d/H\), concatenates their outputs and maps the result back to width \(d\) with \(W_O\); several heads can follow several kinds of relation at once, at about the cost of one head of full width <span class="source">(Sec. 3.2.2)</span>.</p>
+<p>The whole block, with \(\mathrm{Attn}\) for the multi-head attention just described and \(\mathrm{LN}\) for layer normalization, is</p>
+$$ \tilde{h}_t = \mathrm{LN}\big(h_t^{(\ell-1)} + \mathrm{Attn}(h^{(\ell-1)})_t\big), \qquad h_t^{(\ell)} = \mathrm{LN}\big(\tilde{h}_t + \mathrm{MLP}(\tilde{h}_t)\big), \qquad \mathrm{MLP}(u) = \max(0,\, u W_1 + b_1)\, W_2 + b_2 $$
+<p>Each sub-layer's output is added to its input, and the sum is then normalized <span class="source">(Vaswani et al. 2017, Sec. 3.1 and Eq. 2)</span>. Layer normalization subtracts from a vector the mean of its \(d\) components and divides by their standard deviation, followed by a learned gain and bias <span class="source">(<a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Sec. 2.2.2)</span>. Placing it after the addition is called <em>post-norm</em>; section 6 moves it. The MLP is two linear maps with a ReLU between them, with inner width \(d_{\mathrm{ff}} = 4d\) in the paper.</p>
+<p>With every position allowed to read every other, nothing in these formulas depends on the order of the positions: permuting the inputs only permutes the outputs. Order has to be injected, and the original design does it once, at the input, by adding to each embedding a vector that depends only on the index \(t\):</p>
+$$ h_t^{(0)} = W_E[x_t] + \mathrm{PE}_t, \qquad \mathrm{PE}_{t,2i} = \sin\!\big(t / 10000^{2i/d}\big), \quad \mathrm{PE}_{t,2i+1} = \cos\!\big(t / 10000^{2i/d}\big) $$
+<p>Each pair of coordinates of \(\mathrm{PE}_t\) is a sinusoid in \(t\) with its own wavelength, so every index gets a distinct pattern; a learned table of position vectors gave nearly identical results <span class="source">(Vaswani et al. 2017, Sec. 3.5; Xiao &amp; Zhu 2025, Sec. 2.3.5, on order invariance)</span>. This completes the input of section 2; Vaswani et al. also multiply the embedding by \(\sqrt{d}\) <span class="source">(Sec. 3.4)</span>.</p>
+<p>After the last block, one linear map and a softmax turn each position's vector into a distribution over the vocabulary:</p>
+$$ z_t = h_t^{(L)} W_U, \qquad \mathrm{softmax}(z_t)_w = \frac{\exp(z_{t,w})}{\sum_{w' \in V} \exp(z_{t,w'})} $$
+<p>The logits \(z_t\) give one score per token and the softmax makes them probabilities; \(W_U\) is commonly set to the transpose of \(W_E\), so that the same table maps tokens to vectors and vectors back to tokens <span class="source">(Vaswani et al. 2017, Sec. 3.4; Jurafsky &amp; Martin 2026, Eq. 7.47 and 7.48)</span>. Which token this distribution is a prediction of depends on the mask and the training objective, that is, on the route taken below.</p>
+<pre><code>logits = tf.matmul(q, k, transpose_b=True)  # [..., length_q, length_kv]
+if bias is not None:
+  bias = common_layers.cast_like(bias, logits)
+  logits += bias
+# If logits are fp16, upcast before softmax
+logits = maybe_upcast(logits, activation_dtype, weight_dtype)
+weights = tf.nn.softmax(logits, name="attention_weights")
+# ...
+return tf.matmul(weights, v)</code></pre>
+<p class="source">Source: <a href="https://github.com/tensorflow/tensor2tensor/blob/bafdc1b67730430d38d6ab802cbd51f9d053ba2e/tensor2tensor/layers/common_attention.py#L1648-L1667">tensorflow/tensor2tensor, tensor2tensor/layers/common_attention.py, lines 1648 to 1667</a>, commit bafdc1b67730430d38d6ab802cbd51f9d053ba2e (official implementation of Vaswani et al. 2017, Apache-2.0 license).</p>
+<p>These lines are the attention equation. <code>q</code>, <code>k</code> and <code>v</code> hold the vectors \(q_t\), \(k_s\), \(v_s\) of all positions and all heads; <code>logits</code> holds the dot products \(q_t \cdot k_s\) (not the \(z_t\) of the output head), <code>weights</code> holds \(a_{ts}\), and the returned product is \(\sum_s a_{ts} v_s\). <code>bias</code> is the mask \(\mathcal{S}_t\) in additive form: 0 where reading is allowed and \(-10^9\) where it is not, which the softmax turns into a weight of zero. The factor \(1/\sqrt{d_h}\) is not in these lines because the caller, <code>multihead_attention</code>, has already multiplied <code>q</code> by it. That caller also computes <code>q</code>, <code>k</code>, <code>v</code> by linear layers, splits them into heads, and afterwards joins the heads and applies \(W_O\). The skipped lines apply dropout to the weights and handle options such as storing the weights for inspection.</p>
+<figure class="narrow">
+  <img src="https://arxiv.org/html/1706.03762v7/Figures/ModalNet-21.png" alt="The Transformer architecture: an encoder stack on the left and a decoder stack on the right">
+  <figcaption>Look at the left grey box first. It is one block as described here: an attention sub-layer and a feed-forward (MLP) sub-layer, each followed by &ldquo;Add &amp; Norm&rdquo;, the residual addition and layer normalization. The positional encoding is added to the embedding below the stack. The right column is a second stack with one more attention sub-layer, which reads the output of the left stack, and with the linear map and softmax on top; that two-stack arrangement is the subject of section 4C. The figure's \(N\times\) is \(L\) in the notation here. <span class="source">(Vaswani et al. 2017, Fig. 1, <a href="https://arxiv.org/html/1706.03762v7">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The block gives every position access to every allowed position in a single step, and computes all positions at once instead of one after another as a recurrent network does; that parallelism is what made it possible to scale language models up <span class="source">(Vaswani et al. 2017, Sec. 4 and Table 1; <a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Sec. IV-B1)</span>. The cost is that attention compares all pairs of positions, \(O(T^2 d)\) operations per layer <span class="source">(Vaswani et al. 2017, Table 1)</span>.</p>
+<p>What has been left open is the mask \(\mathcal{S}_t\), and with it the question of what the distribution at position \(t\) predicts. The routes split here: the mask is a major distinguishing factor between the architectures built from this block <span class="source">(<a href="https://arxiv.org/abs/1910.10683">Raffel et al. 2020</a>, Sec. 3.2.1)</span>.</p>
+<p class="next">Next are steps 4A, 4B and 4C, three alternative ways to pretrain this block on unlabeled text. They are taken in this order because 4A uses the objective of section 1 unchanged and the rest of the map continues from it; 4B and 4C follow as contrasts.</p>
+</section>
+
+<section id="s4A">
+<h2>4A. Decoder-only: causal language modeling (GPT)</h2>
+<p class="where">This is the first of three alternative routes that split after <a href="#s3">section 3</a>. They share a goal, a general-purpose model pretrained on unlabeled text, and differ in the mask \(\mathcal{S}_t\) and in what is predicted. This route bets that next-token prediction alone is enough. It yields a generator directly, and sections 5 to 12 continue from it.</p>
+<p>Choose the mask so that a position reads only itself and earlier positions. The output at position \(t\) then depends on the tokens up to \(t\) and on nothing later, so it can be asked to predict token \(t+1\) without having seen it. This holds at every position at once: a single forward pass over a text of \(T\) tokens produces a prediction at each position, and each is scored against the token that actually follows. The model is always fed the true earlier tokens, not its own guesses, which is called teacher forcing <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/7.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 7.7)</span>. The network is the stack of section 3 and nothing else. It is called decoder-only because it is the right-hand stack of the original two-stack design with the attention to the other stack removed <span class="source">(<a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Sec. 1.2.1)</span>.</p>
+<div class="definition">The <em>causal mask</em> is \(\mathcal{S}_t = \{ s : s \le t \}\). A model pretrained this way, before any further training, is called a <em>base model</em> <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/8.pdf">Jurafsky &amp; Martin 2026</a>, ch. 8, introduction)</span>.</div>
+<p>With that mask, the loss and the place where each of its terms is computed are</p>
+$$ \mathcal{L}(\theta) = -\frac{1}{T} \sum_{t=1}^{T} \log p_\theta(x_t \mid x_{&lt;t}), \qquad p_\theta(\cdot \mid x_{&lt;t}) = \mathrm{softmax}(z_{t-1}) $$
+<p>The loss is that of section 1, unchanged; the mask is what lets one pass compute all of its terms, because the term for \(x_t\) is read off the output at position \(t-1\), which has seen exactly \(x_{&lt;t}\) <span class="source">(<a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">Radford et al. 2018</a>, Eq. 1 and 2, where the objective is written as a log-likelihood to maximize over a context window of \(k\) tokens)</span>. A start symbol is placed in front of the text so that the first token also has a predecessor <span class="source">(Xiao &amp; Zhu 2025, Sec. 2.1)</span>. One pass therefore yields as many training examples as there are positions <span class="source">(Jurafsky &amp; Martin 2026, Sec. 7.7)</span>.</p>
+<pre><code>h = embed(X, we)
+for layer in range(n_layer):
+    h = block(h, 'h%d'%layer, train=train, scale=True)
+
+lm_h = tf.reshape(h[:, :-1], [-1, n_embd])
+lm_logits = tf.matmul(lm_h, we, transpose_b=True)
+lm_losses = tf.nn.sparse_softmax_cross_entropy_with_logits(logits=lm_logits, labels=tf.reshape(X[:, 1:, 0], [-1]))
+lm_losses = tf.reshape(lm_losses, [shape_list(X)[0], shape_list(X)[1]-1])
+lm_losses = tf.reduce_sum(lm_losses*M[:, 1:], 1)/tf.reduce_sum(M[:, 1:], 1)</code></pre>
+<p class="source">Source: <a href="https://github.com/openai/finetune-transformer-lm/blob/a69b5c43b0452462890bca8ff92fb75dee9290cf/train.py#L170-L178">openai/finetune-transformer-lm, train.py, lines 170 to 178</a>, commit a69b5c43b0452462890bca8ff92fb75dee9290cf (official implementation of Radford et al. 2018, MIT license).</p>
+<p>The shift by one is visible in the indices: the stream vectors <code>h[:, :-1]</code>, positions 1 to \(T-1\), are scored against the labels <code>X[:, 1:, 0]</code>, tokens 2 to \(T\). <code>X[:, :, 0]</code> holds the token indices \(x_{1:T}\); <code>we</code> is \(W_E\) and is used again, transposed, as \(W_U\); <code>n_layer</code> is \(L\) and <code>lm_logits</code> are the \(z_t\). <code>M</code> is 1 on real tokens and 0 on padding, so the last line is the average over real positions, the \(\frac{1}{T}\sum\) of the loss. The causal mask sits inside <code>block</code>: its attention sets every entry above the diagonal to \(-10^9\) before the softmax (<code>mask_attn_weights</code>, lines 64 to 69 of the same file). The second channel of <code>X</code> holds position indices, which <code>embed</code> looks up in the same table and adds, since GPT learns its position vectors instead of using sinusoids. The repository contains the fine-tuning stage only: this language-modeling loss is added there, with a weight, to a classification loss (line 205; Eq. 5 of the paper). Pretraining minimizes the same loss alone.</p>
+<figure>
+  <img src="https://arxiv.org/html/1910.10683v4/attention_masks.svg" alt="Three attention mask patterns drawn as grids: fully visible, causal, and causal with prefix">
+  <figcaption>Compare the middle grid with the left one. A dark cell means that the output position of that row may read the input position of that column. In the middle (causal) each row is dark only up to its own column: this is \(\mathcal{S}_t = \{s \le t\}\). On the left (fully visible) every cell is dark: this is the mask of section 4B and of the encoder in 4C. The right grid is a variant not covered in these notes. The figure's \(x_j\) and \(y_i\) are the input and output of one attention layer, with row \(i\) the \(t\) and column \(j\) the \(s\) of the notation here, and rows are drawn from bottom to top. <span class="source">(Raffel et al. 2020, Fig. 3, <a href="https://arxiv.org/html/1910.10683v4">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The first model of this kind, GPT, had 12 blocks of width 768, was pretrained on a corpus of books, and was then fine-tuned, that is trained further on labelled examples, separately for each task <span class="source">(Radford et al. 2018, Sec. 3.2 and 4.1)</span>; GPT-3 is the same kind of model with 175 billion parameters <span class="source">(<a href="https://arxiv.org/abs/2005.14165">Brown et al. 2020</a>, abstract)</span>. The route gives a model whose training objective is also its mode of use: every token of the corpus is a training example, and any task that can be written as a context needs no extra output layer. It gives up the right-hand context: the vector at a position never reflects the tokens after it, which is a real limitation for tasks such as labelling each word of a sentence <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/9.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 9.2)</span>. Most large language models today are built this way, and Zhao et al. note that a theoretical account of its advantage over the alternatives is still lacking <span class="source">(<a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Sec. IV-B5)</span>.</p>
+<p class="next">Next is 4B, an alternative route from the same split: it removes the mask, and has to change what is predicted.</p>
+</section>
+
+<section id="s4B">
+<h2>4B. Encoder-only: masked language modeling (BERT)</h2>
+<p class="where">This is the second alternative route from the split after <a href="#s3">section 3</a>, with the same goal as 4A. It parts from 4A at the mask: every position reads the whole sequence. That gives each token's vector both sides of its context, and it gives up generation.</p>
+<p>Without a mask the objective of 4A collapses: if position \(t\) can read position \(t+1\), predicting the next token is copying it <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/9.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 9.3)</span>. So the task becomes fill-in-the-blank: hide some tokens of the input and ask for them back, using everything else on both sides. What this trains is not a next-token distribution. It is a network that returns one context-aware vector per token, hence the name encoder. It is used by adding a small output layer for a task (classify the sequence, label each token, mark an answer span) and training all weights further on labelled examples, one fine-tuned copy per task <span class="source">(<a href="https://arxiv.org/abs/1810.04805">Devlin et al. 2019</a>, Sec. 3)</span>.</p>
+<p>With no restriction on what a position may read, the loss is</p>
+$$ \mathcal{S}_t = \{1, \dots, T\}, \qquad \mathcal{L}(\theta) = -\frac{1}{|\mathcal{M}|} \sum_{t \in \mathcal{M}} \log p_\theta(x_t \mid \tilde{x}) $$
+<p>\(\mathcal{M}\) is a random 15% of the positions and \(\tilde{x}\) is the input after those positions have been corrupted; the model reads all of \(\tilde{x}\) and is scored only at the positions in \(\mathcal{M}\), on the original tokens <span class="source">(Devlin et al. 2019, Sec. 3.1; Jurafsky &amp; Martin 2026, Sec. 9.3.1, unnumbered equation for \(L_{MLM}\))</span>. The probability is the softmax of section 3 applied at position \(t\). A chosen position is replaced by a special [MASK] token 80% of the time, by a random token 10% of the time, and left unchanged 10% of the time. The reason for the mixture is that [MASK] never occurs when the model is later used, so the model must not learn to produce a useful vector only where it sees one <span class="source">(Devlin et al. 2019, Sec. 3.1 and Appendix A.1; Jurafsky &amp; Martin 2026, Sec. 9.3.1)</span>.</p>
+<pre><code>masked_token = None
+# 80% of the time, replace with [MASK]
+if rng.random() &lt; 0.8:
+  masked_token = "[MASK]"
+else:
+  # 10% of the time, keep original
+  if rng.random() &lt; 0.5:
+    masked_token = tokens[index]
+  # 10% of the time, replace with random word
+  else:
+    masked_token = vocab_words[rng.randint(0, len(vocab_words) - 1)]
+
+output_tokens[index] = masked_token
+
+masked_lms.append(MaskedLmInstance(index=index, label=tokens[index]))</code></pre>
+<p class="source">Source: <a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py#L391-L405">google-research/bert, create_pretraining_data.py, lines 391 to 405</a>, commit eedf5716ce1268e56f0a50264a88cafad334ac61 (official implementation of Devlin et al. 2019, Apache-2.0 license).</p>
+<p>These lines are the 80/10/10 rule for one chosen position. <code>tokens</code> is \(x\), <code>output_tokens</code> is \(\tilde{x}\), <code>index</code> is one position in \(\mathcal{M}\), and <code>masked_lms</code> collects the pairs of position and original token that the loss will be computed on. Around them, a loop over the shuffled positions stops once 15% of the sequence has been chosen (<code>masked_lm_prob</code>, default 0.15; at most 20 positions per sequence by default), and the special tokens [CLS] and [SEP] are never chosen. The corruption is done once, when the training files are written, with each text duplicated under several different random masks, and not inside the training loop. The same file also builds the sentence pairs for BERT's second pretraining task, next sentence prediction, which is not covered here.</p>
+<figure>
+  <img src="https://arxiv.org/html/1810.04805v2/BERT_Overall.svg" alt="BERT pre-training on the left and fine-tuning on several tasks on the right, with the same network in both">
+  <figcaption>Left panel, pre-training: the input is masked text, and the arrows labelled &ldquo;Mask LM&rdquo; leave only some of the output vectors, those at the positions in \(\mathcal{M}\). Right panel, fine-tuning: the same network, started from the pretrained weights (dotted arrows), with a different output layer for each task. The figure's \(E_i\) are the input vectors \(h_i^{(0)}\) and its \(T_i\) the final vectors \(h_i^{(L)}\); its \(N\) and \(M\) are the lengths of two input sentences, not the symbols of the notation table. \(C\) and &ldquo;NSP&rdquo; belong to next sentence prediction. <span class="source">(Devlin et al. 2019, Fig. 1, <a href="https://arxiv.org/html/1810.04805v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The route gives vectors that are conditioned on both sides of the context in every layer <span class="source">(Devlin et al. 2019, Fig. 3)</span>, a strong starting point for classification and labelling. It costs three things. Only the 15% of positions in \(\mathcal{M}\) produce a training signal in each pass, against every position in 4A <span class="source">(Devlin et al. 2019, Appendix A.1)</span>. The model is not a generator <span class="source">(Jurafsky &amp; Martin 2026, Sec. 9.1)</span>, so 4A and 4B are not comparable as text generators: they produce different kinds of output. And each task needs its own fine-tuned copy, which is further from the goal of one model for every task. BERT's two sizes had 110 and 340 million parameters <span class="source">(Devlin et al. 2019, Sec. 3)</span>, and masked language models have generally stayed much smaller than causal ones <span class="source">(Jurafsky &amp; Martin 2026, Sec. 9.2.1)</span>.</p>
+<p class="next">Next is 4C, the third route from the same split: it keeps a both-sides reader for the input and adds a left-to-right writer for the output.</p>
+</section>
+
+<section id="s4C">
+<h2>4C. Encoder–decoder: text-to-text (original Transformer, T5)</h2>
+<p class="where">This is the third alternative route from the split after <a href="#s3">section 3</a>, with the same goal. It uses two stacks, one with the mask of 4B to read an input and one with the mask of 4A to write an output, and it pays with the second stack and the link between them. It is also the original form: the block of section 3 was introduced inside this arrangement, for translation.</p>
+<p>Many tasks have a given input and a wanted output that are different texts: a sentence and its translation, a document and its summary. The encoder–decoder treats the two differently. The input \(x\) is known in full, so a stack without a mask reads it and returns one vector per input token. The output \(y\) is produced left to right, so a second stack with the causal mask writes it. Each block of the second stack has one more attention sub-layer, <em>cross-attention</em>, in which the queries come from the output position being computed and the keys and values come from the first stack's vectors, so that every output position can consult the whole input <span class="source">(<a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017</a>, Sec. 3.1 and 3.2.3)</span>. The right column of the figure in section 3 shows this.</p>
+<p>The original model was trained on translation pairs, about 4.5 million English–German sentence pairs <span class="source">(Sec. 5.1)</span>: supervised training, not pretraining. T5 made the architecture a pretraining route with two moves. It writes every task as text in, text out, marked by a short prefix such as &ldquo;translate English to German:&rdquo;, so that one model and one loss serve all tasks. And it manufactures input–output pairs from unlabeled text by corrupting it <span class="source">(<a href="https://arxiv.org/abs/1910.10683">Raffel et al. 2020</a>, Sec. 2.4 and 3.1.4)</span>.</p>
+<p>In cross-attention, with \(h_t\) the stream of the output stack and \(h^{\mathrm{enc}}_s\) the final vector of the input stack at input position \(s\):</p>
+$$ q_t = h_t W_Q, \qquad k_s = h^{\mathrm{enc}}_s W_K, \qquad v_s = h^{\mathrm{enc}}_s W_V, \qquad \mathcal{S}_t = \{\text{all input positions}\} $$
+<p>It is the attention of section 3; only the source of the keys and values has changed <span class="source">(Vaswani et al. 2017, Sec. 3.2.3)</span>. The training loss is</p>
+$$ \mathcal{L}(\theta) = -\frac{1}{|y|} \sum_{t=1}^{|y|} \log p_\theta\big(y_t \mid y_{&lt;t},\, x\big) $$
+<p>This is next-token prediction on the output only, conditioned on the whole input, with \(|y|\) the number of output tokens; T5 uses this one maximum-likelihood loss, with teacher forcing, for pretraining and for every task <span class="source">(Raffel et al. 2020, Sec. 2.4)</span>. In pretraining, \(x\) is a corrupted text \(\tilde{x}\) and \(y\) lists what was removed from it: 15% of the tokens are dropped, each run of consecutive dropped tokens is replaced in the input by one sentinel token, and the target is the dropped runs, each introduced by its sentinel <span class="source">(Sec. 3.1.4)</span>.</p>
+<pre><code>with tf.variable_scope("encdec_attention"):
+  for enc_output in encoder_output:
+    y = common_attention.multihead_attention(
+        common_layers.layer_preprocess(
+            x, hparams, layer_collection=layer_collection),
+        enc_output,
+        encoder_decoder_attention_bias,
+    # ...
+    x = common_layers.layer_postprocess(x, y, hparams)</code></pre>
+<p class="source">Source: <a href="https://github.com/tensorflow/tensor2tensor/blob/bafdc1b67730430d38d6ab802cbd51f9d053ba2e/tensor2tensor/models/transformer.py#L1539-L1574">tensorflow/tensor2tensor, tensor2tensor/models/transformer.py, lines 1539 to 1574</a>, commit bafdc1b67730430d38d6ab802cbd51f9d053ba2e (official implementation of Vaswani et al. 2017, Apache-2.0 license).</p>
+<p>The first three arguments of <code>multihead_attention</code> carry the idea. The first says where the queries come from: <code>x</code>, which in this code is the stream \(h_t\) of the output stack and not the input sequence of the notation here. The second says where the keys and values come from: <code>enc_output</code>, the vectors \(h^{\mathrm{enc}}\). The third is the mask in additive form, which here hides only the padding of the input. A few lines earlier the same function makes the self-attention call with <code>None</code> in the second place, meaning that keys and values come from <code>x</code> itself, and with the causal mask in the third. The skipped lines pass sizes and options. <code>layer_preprocess</code> and <code>layer_postprocess</code> wrap the call with normalization, dropout and the residual addition, in an order set by a hyperparameter; the library's default order, dropout then add then normalize, is the post-norm of section 3.</p>
+<figure>
+  <img src="https://arxiv.org/html/1910.10683v4/objective.svg" alt="T5 span corruption: an original sentence, the corrupted input with sentinel tokens, and the target listing the removed spans">
+  <figcaption>Read the three rows from top to bottom. In the original text, the crossed-out words are the dropped tokens. In the input row each run of dropped tokens has become one sentinel, &lt;X&gt; or &lt;Y&gt;. The target row lists the dropped runs, each introduced by its sentinel and closed by &lt;Z&gt;. It shows how an input and an output are made from one unlabeled sentence. In the notation here the input row is \(\tilde{x}\) and the target row is \(y\). <span class="source">(Raffel et al. 2020, Fig. 2, <a href="https://arxiv.org/html/1910.10683v4">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The route gives both things at once: an input read with both sides of the context, and a generator. Its cost is structural. An encoder–decoder with \(L\) blocks in each stack has about as many parameters as a decoder-only model with \(2L\) blocks, at about the compute of one with \(L\) <span class="source">(Raffel et al. 2020, Sec. 3.2.2)</span>, and it treats input and output as two different things, where in 4A the input is simply the beginning of the sequence being continued. On which route works better the sources report two facts and no settled answer. In T5's controlled comparison at the size of BERT's smaller model, the encoder–decoder with the corruption objective scored best on every task they tested, with twice the parameters of the decoder-only models it was compared with and the same compute <span class="source">(Sec. 3.2.4, Table 2)</span>. Yet only a few large language models have been built this way, most use the causal decoder of 4A, and Zhao et al. point out that encoder–decoder models have not been studied at comparable scale <span class="source">(<a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Sec. IV-B1 and IV-B5)</span>.</p>
+<p class="next">This closes the three routes. Next is step 5, scale, which continues from 4A: the same model and objective, made much larger.</p>
+</section>
+
+<section id="s5">
+<h2>5. Scale: scaling laws and what appears at scale</h2>
+<p class="where">Where this sits: a prerequisite for everything after it. It takes the model and the loss of <a href="#s4A">section 4A</a> unchanged and asks what happens when parameters, text and compute grow by orders of magnitude. Sections 8 to 12 all start from the large base model that this produces.</p>
+
+<p>The loss of a language model falls along a smooth power law in three quantities: the number of parameters \(N\), the number of training tokens \(D\), and the training compute \(C\). A power law is a straight line on log–log axes, like the law that relates mean grain size to annealing time, and it is used the same way: fit it on cheap runs, extrapolate to the expensive one. That matters because a large model is trained once, so its size has to be chosen before the run. Compute is fixed in advance and is spent as parameters times tokens, so a larger model can only be bought with fewer training tokens, and somewhere there is a best split.</p>
+
+<p><a href="https://arxiv.org/abs/2001.08361">Kaplan et al. (2020)</a> fitted the first such laws: \(\mathcal{L} \propto N^{-0.076}\) when data is not the limit and \(\mathcal{L} \propto D^{-0.095}\) when model size is not, the former over six orders of magnitude in \(N\) <span class="source">(Kaplan et al. 2020, Eq. 1.1 and 1.2)</span>. Training costs about \(2N\) floating-point operations per token for the forward pass and twice that for the backward pass, so \(C \approx 6ND\) <span class="source">(Kaplan et al. 2020, Sec. 2.1; <a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. 2022</a>, Sec. 3.3)</span>.</p>
+
+<p><a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. (2022)</a> trained over 400 models, from 70 million to over 16 billion parameters, on 5 to 500 billion tokens, and fitted the final loss in both quantities at once:</p>
+$$ \mathcal{L}(N, D) \;=\; \mathcal{L}_\infty + \frac{c_N}{N^{\eta_N}} + \frac{c_D}{D^{\eta_D}} $$
+<p>The first term is the loss of an ideal predictor, the entropy of natural text; the second is what a model with only \(N\) parameters loses even if trained perfectly; the third is what is lost because training makes a finite number of steps on a finite sample. The paper writes \(E\), \(A\), \(B\), \(\alpha\), \(\beta\) for the five constants and finds \(\mathcal{L}_\infty = 1.69\), \(\eta_N = 0.34\), \(\eta_D = 0.28\) <span class="source">(Hoffmann et al. 2022, Eq. 2, and Eq. 10 in Appendix D.2)</span>.</p>
+
+<p>The budget enters as a constraint. With \(C \approx 6ND\) fixed, \(D = C/(6N)\), so the loss depends on \(N\) alone: a larger \(N\) shrinks the second term and, because it leaves fewer tokens, grows the third. Setting the derivative to zero gives</p>
+$$ N_{\mathrm{opt}} \propto C^{\,\eta_D/(\eta_N + \eta_D)}, \qquad D_{\mathrm{opt}} \propto C^{\,\eta_N/(\eta_N + \eta_D)} $$
+<p>The best split balances the two reducible terms, and because the fitted exponents are close, both powers of \(C\) are close to one half: parameters and tokens should grow in about equal proportion <span class="source">(Hoffmann et al. 2022, Eq. 4)</span>. Three separate estimates give 0.50 and 0.50, 0.49 and 0.51, 0.46 and 0.54, against 0.73 and 0.27 from Kaplan et al., who used one learning-rate schedule for all run lengths and mostly much smaller models <span class="source">(Hoffmann et al. 2022, Table 2 and Sec. 2)</span>. The prediction was tested. Gopher had 280 billion parameters and 300 billion training tokens; for the same compute the fit asks for a model four times smaller trained on four times more text. That model, Chinchilla (70 billion parameters, 1.4 trillion tokens), outperforms Gopher <span class="source">(Hoffmann et al. 2022, Sec. 1 and 4.2)</span>. The paper's table of compute-optimal sizes works out to about 20 training tokens per parameter, a ratio computed for these notes from two of its columns <span class="source">(Hoffmann et al. 2022, Table 3)</span>.</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2203.15556v1/combined_predictions_v9.svg" alt="Log-log plot of model size against training compute with three predicted optimal lines, the steeper projection of Kaplan et al., and four existing models marked as stars">
+  <figcaption>Both axes are logarithmic: training compute in floating-point operations (\(C\) here) across, number of parameters (\(N\) here) up. The three solid lines are the compute-optimal model size from the paper's three estimates; the dashed line is the steeper projection of Kaplan et al. GPT-3, Gopher and Megatron-Turing NLG sit above the solid lines, that is, they are larger than optimal for the compute they used; Chinchilla sits on the lines of the first two estimates. <span class="source">(Hoffmann et al. 2022, Fig. 1, <a href="https://arxiv.org/html/2203.15556">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>These laws describe the loss. What made scale matter for the rest of this map is an ability. <a href="https://arxiv.org/abs/2005.14165">Brown et al. (2020)</a> trained eight sizes of essentially the GPT-2 architecture, from 125 million to 175 billion parameters. The largest, GPT-3, could do a new task from a few examples placed in its context, with no gradient step, and this in-context learning strengthens with size <span class="source">(Brown et al. 2020, Sec. 2.1 and Fig. 1.3)</span>. <a href="#s8">Section 8</a> explains it.</p>
+<div class="definition">An <em>emergent ability</em> is one of "the abilities that are not present in small models but arise in large models". <a href="https://arxiv.org/abs/2303.18223">Zhao et al. (2023)</a> count such abilities among the features that most distinguish a large language model from earlier pretrained models, and name three: in-context learning, instruction following, and step-by-step reasoning <span class="source">(Zhao et al. 2023, Sec. II-A)</span>.</div>
+<p>The survey adds a caveat. Scaling laws are measured on the loss and are smooth; emergent abilities are measured on task scores and can jump, and part of the jump may come from all-or-nothing metrics. A lower loss does not always mean a better task score <span class="source">(Zhao et al. 2023, Sec. II-A)</span>.</p>
+
+<p>This step gives a planning rule and the reason to train one very large model. It is an empirical fit: the paper warns of "significant uncertainty" in extrapolating over many orders of magnitude <span class="source">(Hoffmann et al. 2022, Sec. 3.4)</span>, the constants depend on the data and the tokenization <span class="source">(Kaplan et al. 2020, Sec. 1.2)</span>, the two studies disagree on the split, and the optimum counts training cost only. Both studies take the composition of the data and the optimizer settings as given, and these notes leave them out.</p>
+
+<p class="next">Next, section 6 (a fix): training at this scale exposed weaknesses in components of the 2017 block, and section 6 covers their replacements.</p>
+</section>
+
+<section id="s6">
+<h2>6. The modern block: what changed since 2017</h2>
+<p class="where">Where this sits: a set of fixes to the block of <a href="#s3">section 3</a>. The skeleton is unchanged; a few components are replaced, and each replacement removes one limitation that showed when the model of <a href="#s4A">section 4A</a> was scaled as in <a href="#s5">section 5</a>: unstable training of deep stacks, position information tied to the absolute index of a token, and compute that grows with every added parameter. Treating them as one step is a reading made for these notes; the overviews list them as separate choices <span class="source">(<a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Sec. IV-B1 and IV-B2; <a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Sec. 2.2.2)</span>.</p>
+
+<p>LLaMA is the concrete instance. Its paper lists three differences from the original architecture: normalize the input of each sub-layer instead of its output, with RMSNorm; replace the ReLU of the MLP by SwiGLU; drop the absolute position vectors and apply rotary position embeddings at every layer <span class="source">(<a href="https://arxiv.org/abs/2302.13971">Touvron et al. 2023a</a>, Sec. 2.2)</span>. Llama 2 keeps all three <span class="source">(<a href="https://arxiv.org/abs/2307.09288">Touvron et al. 2023b</a>, Sec. 2.2)</span>. Other model families also replace the single MLP by a mixture of experts.</p>
+
+<p>Normalization first. With \(h\) the residual-stream vector at one position and \(F\) a sub-layer, attention or MLP:</p>
+$$ \text{post-norm (2017):}\quad h \leftarrow \mathrm{Norm}\big(h + F(h)\big), \qquad\quad \text{pre-norm:}\quad h \leftarrow h + F\big(\mathrm{Norm}(h)\big) $$
+<p>In pre-norm the stream itself is never normalized: each sub-layer reads a normalized copy and adds its output to the untouched stream <span class="source">(<a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017</a>, Sec. 3.1, for post-norm; Zhao et al. 2023, Table VII)</span>. Post-norm training tends to be unstable, increasingly so as models grow, so most large models use pre-norm, although it is reported to perform worse where both can be trained <span class="source">(Zhao et al. 2023, Sec. IV-B2; Xiao &amp; Zhu 2025, Sec. 2.2.2)</span>. The normalizing function is simplified too:</p>
+$$ \mathrm{RMSNorm}(h)_i \;=\; \gamma_i \, \frac{h_i}{\sqrt{\tfrac{1}{d}\sum_{j=1}^{d} h_j^{2}}} $$
+<p>The vector is rescaled to unit root-mean-square and multiplied by a learned gain \(\gamma\); unlike layer normalization, the mean is not subtracted, which is cheaper <span class="source">(<a href="https://arxiv.org/abs/1910.07467">Zhang &amp; Sennrich 2019</a>, Eq. 4; they write \(g\) for the gain)</span>. SwiGLU replaces the first linear map and the ReLU of the MLP by the elementwise product of two linear maps, one of them passed through the smooth Swish function <span class="source">(<a href="https://arxiv.org/abs/2002.05202">Shazeer 2020</a>, Eq. 5 and 6)</span>.</p>
+
+<p>Now position. In the 2017 block, a vector that depends on the index \(t\) is added to the token embedding once, at the bottom of the stack <span class="source">(Vaswani et al. 2017, Sec. 3.5)</span>. The attention score between two tokens then depends on both absolute indices, although what usually matters in language is how far apart they are; and a learned table of position vectors has no row beyond its maximum length <span class="source">(<a href="https://arxiv.org/abs/2104.09864">Su et al. 2021</a>, Sec. 2.2)</span>. Rotary position embedding (RoPE) adds nothing to the embedding. Just before the dot product, it rotates the query at position \(t\) by an angle proportional to \(t\) and the key at position \(s\) by an angle proportional to \(s\). The dot product of two rotated vectors depends only on the difference of the two angles, hence on \(s - t\), which is the property Su et al. set out to obtain <span class="source">(Su et al. 2021, Eq. 11 and 12)</span>. A phase factor in physics behaves the same way: the product of a plane wave \(e^{i\omega t}\) with the complex conjugate \(e^{-i\omega s}\) of another depends only on \(t - s\).</p>
+
+<p>The \(d_h\) coordinates of a query or key are grouped into \(d_h/2\) pairs, and pair \(i\) is rotated by the angle \(t\,\omega_i\):</p>
+$$ R_t = \begin{pmatrix} R(t\omega_1) &amp; &amp; \\ &amp; \ddots &amp; \\ &amp; &amp; R(t\omega_{d_h/2}) \end{pmatrix}, \qquad R(\varphi) = \begin{pmatrix} \cos\varphi &amp; -\sin\varphi \\ \sin\varphi &amp; \cos\varphi \end{pmatrix}, \qquad \omega_i = 10000^{-2(i-1)/d_h} $$
+<p>\(R_t\) is a block-diagonal rotation in which each pair of coordinates turns at its own fixed frequency; nothing in it is learned, and the frequencies are the geometric ladder of the 2017 sinusoidal encoding <span class="source">(Su et al. 2021, Eq. 15 and Sec. 3.3; they write \(m\) for the position, \(\theta_i\) for the frequency and \(d\) for the dimension of the query)</span>. The score between a query at \(t\) and a key at \(s\) becomes</p>
+$$ (R_t\, q_t)^{\top} (R_s\, k_s) \;=\; q_t^{\top} R_t^{\top} R_s\, k_s \;=\; q_t^{\top} R_{s-t}\, k_s $$
+<p>Rotations compose by adding their angles, so the two absolute positions cancel and only the offset \(s - t\) is left: shifting both tokens by the same amount changes no score. A rotation also keeps the length of a vector, so the content carried by \(q_t\) and \(k_s\) is not distorted <span class="source">(Su et al. 2021, Eq. 16)</span>. In code, a pair \((a, b)\) is treated as the complex number \(a + ib\), and rotating it by \(\varphi\) is multiplication by \(e^{i\varphi}\).</p>
+
+<pre><code>freqs = 1.0 / (theta ** (torch.arange(0, dim, 2)[: (dim // 2)].float() / dim))
+t = torch.arange(end, device=freqs.device)  # type: ignore
+freqs = torch.outer(t, freqs).float()  # type: ignore
+freqs_cis = torch.polar(torch.ones_like(freqs), freqs)  # complex64
+# ...
+xq_ = torch.view_as_complex(xq.float().reshape(*xq.shape[:-1], -1, 2))
+xk_ = torch.view_as_complex(xk.float().reshape(*xk.shape[:-1], -1, 2))
+freqs_cis = reshape_for_broadcast(freqs_cis, xq_)
+xq_out = torch.view_as_real(xq_ * freqs_cis).flatten(3)
+xk_out = torch.view_as_real(xk_ * freqs_cis).flatten(3)
+return xq_out.type_as(xq), xk_out.type_as(xk)</code></pre>
+<p class="source">Source: <a href="https://github.com/meta-llama/llama/blob/689c7f261b9c5514636ecc3c5fefefcbb3e6eed7/llama/model.py#L100-L161">meta-llama/llama, llama/model.py, lines 100 to 161</a> (the first four lines are from <code>precompute_freqs_cis</code>, the rest from <code>apply_rotary_emb</code>), commit 689c7f261b9c5514636ecc3c5fefefcbb3e6eed7 (official implementation of Llama 2, Llama 2 Community License).</p>
+<p>Here <code>dim</code> is \(d_h\) and <code>theta</code> is the base 10000, not the paper's \(\theta_i\). The first <code>freqs</code> holds the \(\omega_i\), the second the angles \(t\,\omega_i\) for every position, and <code>freqs_cis</code> holds \(e^{i t \omega_i}\). The last six lines view each coordinate pair of the queries <code>xq</code> and keys <code>xk</code> as a complex number and multiply it by that phase, which is \(R_t q_t\) and \(R_s k_s\). In the full file this is called in every block, on queries and keys but not on values, and lines 406 to 409 are the pre-norm update of the first equation, with RMSNorm.</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2104.09864v5/roformer_RoPE_v2.svg" alt="Diagram of rotary position embedding: a pair of coordinates of a query or key is rotated by an angle proportional to the position, and this is done for every pair of every token">
+  <figcaption>Top: one pair of coordinates \((x_1, x_2)\) of a query or key at position \(m\) is turned by the angle \(m\theta_1\). Bottom: the same is done to every pair of every token, each pair with its own constant and each token with its own position, giving the position-encoded queries and keys on the right. The figure writes \(m\) for the position (\(t\) here), \(\theta_i\) for the frequency (\(\omega_i\) here) and \(d\) for the dimension of the query (\(d_h\) here). <span class="source">(Su et al. 2021, Fig. 1, <a href="https://arxiv.org/html/2104.09864v5">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>The last change concerns cost. In a dense block every parameter is used for every token, so compute per token grows in step with the parameter count. A mixture of experts (MoE) replaces the one MLP of a block by \(n_{\exp}\) MLPs of the same form, the experts, and a small router that sends each token to only \(n_{\mathrm{act}}\) of them. With \(h_t\) the stream at position \(t\) where the MLP would act:</p>
+$$ h_t \;\leftarrow\; h_t + \sum_{i=1}^{n_{\exp}} g_{i,t}\, \mathrm{MLP}_i(h_t) $$
+<p>The gate \(g_{i,t}\) is the router's score for expert \(i\), a softmax over the inner products of \(h_t\) with one learned vector per expert; it is kept if it is among the \(n_{\mathrm{act}}\) largest at position \(t\) and set to zero otherwise, so only \(n_{\mathrm{act}}\) experts are evaluated for that token <span class="source">(<a href="https://arxiv.org/abs/2401.06066">Dai et al. 2024</a>, Eq. 3 to 5; they write \(N\), \(K\) and \(\mathrm{FFN}_i\))</span>. The layer holds the parameters of all experts and spends the compute of a few. Mixtral 8x7B has 8 experts per layer and uses 2 per token, so a token has access to 47 billion parameters and uses 13 billion <span class="source">(<a href="https://arxiv.org/abs/2401.04088">Jiang et al. 2024</a>, abstract)</span>; DeepSeek-V2 has 236 billion parameters, of which 21 billion are active per token <span class="source">(<a href="https://arxiv.org/abs/2405.04434">DeepSeek-AI 2024</a>, abstract)</span>. Attention is left dense.</p>
+
+<p>Together these changes give deep stacks that train stably, attention scores that see relative position, and parameter counts that grow faster than the compute per token. Each has a price: pre-norm is chosen for stability, not for final quality; RoPE has to be applied in every block; a learned router can collapse onto a few experts and leave the rest undertrained, which is countered with an extra balance loss <span class="source">(Dai et al. 2024, Sec. 3.3)</span>, and its saving is in compute only, since every expert still has to be stored. None of the changes alters what the model computes: it is still \(p_\theta(x_t \mid x_{&lt;t})\).</p>
+
+<p class="next">Next, section 7 (a prerequisite): how the trained model is run to produce text, and what that costs in memory.</p>
+</section>
+
+<section id="s7">
+<h2>7. Inference: decoding and the KV cache</h2>
+<p class="where">Where this sits: a prerequisite for sections 8, 10A and 11, which all need the trained model to produce text. It runs the generation loop of <a href="#s1">section 1</a> (sample, append, repeat) on the model of sections 3 to 6, and adds the two things a real loop needs: the rule that picks one token from the distribution, and the cache that keeps each step cheap.</p>
+
+<p>Each step of generation is one forward computation, which gives the logits for the next token, followed by one choice. The choice is called decoding. Always taking the most probable token is repetitive, and drawing from the full distribution lets through the many individually unlikely tokens in its tail, so practical rules sit between the two <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/">Jurafsky &amp; Martin 2026</a>, Sec. 7.6.2 and 7.6.3)</span>. The forward computation hides a waste: run naively, the whole Transformer is applied again to the whole context for every new token. But under the causal mask of <a href="#s4A">section 4A</a>, nothing computed at an earlier position depends on later tokens, so it stays valid when a token is appended. The keys and values of every earlier position, in every layer, are therefore stored, and only the new token is processed. This store is the KV cache. It buys time with memory, and the memory grows with the context.</p>
+
+<p>The decoding rules, in order. Greedy decoding takes \(x_t = \arg\max_{w \in V} p_\theta(w \mid x_{&lt;t})\) <span class="source">(Jurafsky &amp; Martin 2026, Eq. 7.49)</span>. Temperature sampling divides the logits at the last position of the context by \(\tau\) before the softmax:</p>
+$$ x_t \sim \mathrm{softmax}\big(z_{t-1} / \tau\big) $$
+<p>With \(\tau = 1\) this is the model's own distribution; \(\tau \lt 1\) sharpens it, \(\tau \to 0\) recovers greedy decoding, and \(\tau \gt 1\) flattens it <span class="source">(Jurafsky &amp; Martin 2026, Eq. 7.51)</span>. It is the Boltzmann distribution \(p_i \propto e^{-E_i / k_B T}\) with the negative logit as the energy and \(\tau\) as \(k_B T\): a cold system sits in its lowest-energy states, a hot one explores. Top-k sampling keeps a fixed number of the most probable tokens, renormalizes and samples <span class="source">(Jurafsky &amp; Martin 2026, Sec. 7.6.4)</span>. Top-p, or nucleus, sampling keeps the smallest set \(V_{\mathrm{top}} \subset V\) of most probable tokens with</p>
+$$ \sum_{w \in V_{\mathrm{top}}} p_\theta(w \mid x_{&lt;t}) \;\ge\; p_{\mathrm{top}} $$
+<p>and then renormalizes and samples. The number of candidates now follows the shape of the distribution, few when the model is confident and many when it is not <span class="source">(<a href="https://arxiv.org/abs/1904.09751">Holtzman et al. 2020</a>, Eq. 2 and 3; they write \(p\) for the threshold and \(V^{(p)}\) for the set)</span>.</p>
+
+<p>The cache. In one head the attention output at position \(t\) is \(\sum_{s \le t} a_{ts}\, v_s\), with the weights \(a_{ts}\) computed from \(q_t^{\top} k_s\) (<a href="#s3">section 3</a>). When token \(T+1\) is appended, the new output needs \(q_{T+1}\), which is new, and \(k_s\), \(v_s\) for all \(s \le T+1\), of which all but the last were computed in earlier steps <span class="source">(Jurafsky &amp; Martin 2026, Sec. 7.8; <a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Sec. 5.1.2)</span>. Storing them for a context of \(T\) tokens takes</p>
+$$ 2\, L\, H\, d_h\, T \;=\; 2\, L\, d\, T \quad \text{numbers} $$
+<p>that is, a key and a value of dimension \(d_h\) for every head of every layer at every position <span class="source">(<a href="https://arxiv.org/abs/2405.04434">DeepSeek-AI 2024</a>, Sec. 2.1.1; Xiao &amp; Zhu 2025, Sec. 2.3.4)</span>. Grouped-query attention reduces it: the \(H\) query heads are divided into groups, each group shares one key head and one value head, and with \(H_{kv} \lt H\) such heads the cache shrinks to \(2\, L\, H_{kv}\, d_h\, T\) <span class="source">(<a href="https://arxiv.org/abs/2305.13245">Ainslie et al. 2023</a>, Sec. 2.2, who write \(G\) for the number of groups; DeepSeek-AI 2024, Table 1)</span>. \(H_{kv} = H\) is ordinary multi-head attention and \(H_{kv} = 1\) is the earlier multi-query attention of <a href="https://arxiv.org/abs/1911.02150">Shazeer (2019)</a>; the two largest Llama 2 models use grouped-query attention <span class="source">(<a href="https://arxiv.org/abs/2307.09288">Touvron et al. 2023b</a>, Table 1)</span>. Multi-head latent attention (MLA) in DeepSeek-V2 goes further: it caches one low-dimensional vector per token and layer, from which the keys and values of all heads are obtained by a linear map, plus one small shared key that carries the rotary position of <a href="#s6">section 6</a>. Its cache is the size of grouped-query attention with 2.25 groups <span class="source">(DeepSeek-AI 2024, Sec. 2.1.2 to 2.1.4)</span>.</p>
+
+<pre><code>for cur_pos in range(min_prompt_len, total_len):
+    logits = self.model.forward(tokens[:, prev_pos:cur_pos], prev_pos)
+    if temperature &gt; 0:
+        probs = torch.softmax(logits[:, -1] / temperature, dim=-1)
+        next_token = sample_top_p(probs, top_p)
+    else:
+        next_token = torch.argmax(logits[:, -1], dim=-1)
+# ...
+    tokens[:, cur_pos] = next_token
+# ...
+    prev_pos = cur_pos</code></pre>
+<p class="source">Source: <a href="https://github.com/meta-llama/llama/blob/689c7f261b9c5514636ecc3c5fefefcbb3e6eed7/llama/generation.py#L186-L210">meta-llama/llama, llama/generation.py, lines 186 to 210</a>, commit 689c7f261b9c5514636ecc3c5fefefcbb3e6eed7 (official implementation of Llama 2, Llama 2 Community License).</p>
+<p><code>tokens[:, prev_pos:cur_pos]</code> holds only the tokens the model has not yet processed: the whole prompt in the first pass and a single token in every later one. <code>logits[:, -1]</code> is \(z_{t-1}\), <code>temperature</code> is \(\tau\), <code>top_p</code> is \(p_{\mathrm{top}}\) (defaults 0.6 and 0.9), and the <code>argmax</code> branch is greedy decoding. The cache is inside <code>forward</code>: <a href="https://github.com/meta-llama/llama/blob/689c7f261b9c5514636ecc3c5fefefcbb3e6eed7/llama/model.py#L285-L293">lines 285 to 293 of llama/model.py</a> write the new keys and values into <code>cache_k</code> and <code>cache_v</code>, read back all positions so far, and copy each of the \(H_{kv}\) stored heads to the query heads that share it. The lines left out handle a batch of prompts of different lengths, stop at the end-of-sequence token, and optionally record log-probabilities.</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2405.04434v5/dsattn.png" alt="Four panels comparing which vectors are cached during inference in multi-head, grouped-query, multi-query and multi-head latent attention">
+  <figcaption>Each bar is one head's vector at one position, and the hatched bars are what the cache stores. In multi-head attention every query head has its own stored key and value. In grouped-query attention two query heads share one stored pair. In multi-query attention one stored pair serves all query heads. In multi-head latent attention only one compressed vector is stored, and keys and values are projected from it. <span class="source">(DeepSeek-AI 2024, Fig. 3, <a href="https://arxiv.org/html/2405.04434v5">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>This step gives generation whose work per step is one token's pass through the network plus attention over stored vectors, and two knobs between deterministic and varied output. Three things remain. Generation is sequential, one forward step per token, where training handled all positions in one pass. The cache limits how long a context and how large a batch fit in memory <span class="source">(DeepSeek-AI 2024, Sec. 2.1.1)</span>, and sharing heads to shrink it gives up some capacity: multi-query attention can degrade quality, while grouped-query attention is reported close to multi-head quality at close to multi-query speed <span class="source">(Ainslie et al. 2023, Sec. 1)</span>. And no decoding setting suits every use: those that make text more accurate also make it more repetitive <span class="source">(Jurafsky &amp; Martin 2026, Sec. 7.6.3)</span>.</p>
+
+<p class="next">Next, section 8 (an alternative route, set against sections 9 to 11): with generation in hand, the first way to make the base model do a particular task is to write that task into the context.</p>
+</section>
+
+<section id="s8">
+<h2>8. Prompting and in-context learning</h2>
+<p class="where">Where this sits: an alternative route. The shared goal is to make a pretrained model do one particular task. The routes split after pretraining (sections <a href="#s4A">4A</a> and <a href="#s5">5</a>): this one changes only the input and leaves \(\theta\) frozen, betting on an ability that pretraining at scale already produced; sections 9 to 11 change \(\theta\). Real systems use both, one after the other <span class="source">(<a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, ch. 1 introduction and Sec. 4.1)</span>.</p>
+
+<p>The model continues text. So the way to get a task done without training is to write a text whose most likely continuation is the answer. There are three levels of this. A zero-shot prompt states the task as an instruction. A few-shot prompt adds a handful of worked examples, input then output, before the new input. A chain-of-thought prompt makes those examples show their intermediate reasoning, so that the model writes out its own reasoning before its answer. Nowhere is a gradient step taken: whatever is learned from the examples is learned inside one forward computation, by attention reading them from the context.</p>
+
+<div class="definition"><em>In-context learning</em> is the setting in which "the model is given a few demonstrations of the task at inference time as conditioning, but no weight updates are allowed" <span class="source">(<a href="https://arxiv.org/abs/2005.14165">Brown et al. 2020</a>, Sec. 2)</span>.</div>
+
+<p>Write \(I\) for the instruction and \((x^{(1)}, y^{(1)}), \dots, (x^{(J)}, y^{(J)})\) for \(J\) demonstrations, all of them token sequences. The response to a new input \(x\) is generated as in <a href="#s7">section 7</a> from</p>
+$$ y \sim \pi_\theta\big(\,\cdot \mid I,\; x^{(1)}, y^{(1)},\; \dots,\; x^{(J)}, y^{(J)},\; x \,\big), \qquad \theta \text{ fixed} $$
+<p>The model is the same function for every task and only the text it is conditioned on differs: an adapted model is the base model plus a prefix <span class="source">(<a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Eq. 11; they write \(k\) for the number of demonstrations)</span>. \(J = 0\) is zero-shot and \(J = 1\) one-shot; GPT-3 was typically given 10 to 100 demonstrations, as many as fit in its context of 2,048 tokens <span class="source">(Brown et al. 2020, Sec. 2)</span>. Nothing new is computed: this is generation with a longer context.</p>
+
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2005.14165/assets/figures/eval_strategies.png" alt="Zero-shot, one-shot and few-shot prompts for translating English to French, next to fine-tuning with gradient updates">
+  <figcaption>Left: the three in-context settings on one task. The prompt holds a task description ("Translate English to French:"), then no, one or several example pairs, then the new input "cheese =&gt;" for the model to continue; no gradient update is performed. Right: fine-tuning, in which every example causes a gradient update before the prompt is given. <span class="source">(Brown et al. 2020, Fig. 2.1, <a href="https://ar5iv.labs.arxiv.org/html/2005.14165">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>Brown et al. describe why this can work as meta-learning: a single text sometimes contains the same sub-task several times over, so a model trained to predict the next token develops the ability to recognize a task from the context and carry it on <span class="source">(Brown et al. 2020, Fig. 1.1)</span>. The ability grows with scale (<a href="#s5">section 5</a>). How the examples are used inside the model is not settled, and the survey reports two readings. In task recognition, the demonstrations only tell the model which already-known task to perform, which fits the observation that random labels in them hurt little. In task learning, the forward computation carries out something like a learning algorithm on them <span class="source">(Zhao et al. 2023, Sec. VI-B3)</span>.</p>
+
+<p>Chain-of-thought prompting applies the same mechanism to reasoning. <a href="https://arxiv.org/abs/2201.11903">Wei et al. (2022)</a> give demonstrations as triples of input, chain of thought and output, where a chain of thought is "a series of intermediate natural language reasoning steps that lead to the final output" <span class="source">(Wei et al. 2022, Sec. 1)</span>. See <a href="https://arxiv.org/abs/2201.11903">Fig. 1 of Wei et al. (2022)</a>: both panels ask the same question about apples after one demonstration about tennis balls. On the left the demonstration ends in a bare answer and the model answers 27, which is wrong. On the right the demonstration spells out its arithmetic, the model does the same ("23 - 20 = 3 ... 3 + 6 = 9"), and its answer is right. The authors' explanation is that written steps let "additional computation ... be allocated to problems that require more reasoning steps" <span class="source">(Wei et al. 2022, Sec. 2)</span>; in the terms of section 7, every written step is further forward computation that later steps can read. On the GSM8K math word problems, PaLM 540B rises from 17.9% to 56.9% accuracy, and the gain appears only in models of about 100 billion parameters; smaller ones produce "fluent but illogical" chains <span class="source">(Wei et al. 2022, Sec. 3.2 and Appendix B, Table 2)</span>.</p>
+
+<p>Prompting gives one frozen model that serves many tasks with no training data and no training compute; changing the task means changing a text. It costs context: the demonstrations take up tokens and are processed again on every call. Results depend on which demonstrations are chosen, how they are formatted and in what order <span class="source">(Zhao et al. 2023, Sec. VI-B1)</span>, and Brown et al. name as the main disadvantage that few-shot results had so far been much worse than those of fine-tuned models <span class="source">(Brown et al. 2020, Sec. 2)</span>. Two things are left open. A base model may not follow an instruction at all and simply continue it: asked to explain the moon landing to a six-year-old, an early GPT model replied with another request of the same kind <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/">Jurafsky &amp; Martin 2026</a>, Sec. 1.6.2)</span>. And the reasoning is only elicited by the prompt, not trained into the model <span class="source">(Xiao &amp; Zhu 2025, Sec. 6.1.3)</span>.</p>
+
+<p class="next">Next, section 9 (a fix): the first of the weight-changing steps trains the base model on instructions paired with responses, so that it answers an instruction instead of continuing it. The second open point is taken up in section 11.</p>
+</section>
+
+<section id="s9">
+<h2>9. Instruction tuning (SFT)</h2>
+<p class="where">The other route from the split after <a href="#s7">section 7</a>, with the same goal as <a href="#s8">section 8</a>: make the pretrained model do a particular task. Where section 8 changed the input and left the weights alone, this route changes the weights. Its first stage, post-training's first as well, fixes a limitation of the base model of <a href="#s4A">section 4A</a>: it continues a text, and an instruction is, to it, one more text to continue. The model this step produces is the starting point of sections 10 and 11. <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/8.pdf">Jurafsky &amp; Martin 2026</a>, ch. 8 introduction and Sec. 8.1)</span></p>
+<div class="definition"><em>Post-training</em> is any training applied to a base model after pretraining. <em>Fine-tuning</em> is training that starts from the pretrained parameters and continues on new data; it may update all of the weights or only some of them. <span class="source">(Jurafsky &amp; Martin 2026, ch. 8 introduction and Sec. 8.1)</span></div>
+<p>Jurafsky &amp; Martin quote two outputs of an early GPT model. Asked to "Explain the moon landing to a six year old in a few sentences", it wrote "Explain the theory of gravity to a 6 year old." Asked to "Translate to French: The small dog", it wrote "The small dog crossed the road." <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/1.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 1.6.2)</span> Both outputs are text that is predictable from the prompt, which is what pretraining rewarded; predicting the next token of a web page is a different objective from following the user's instruction <span class="source">(<a href="https://arxiv.org/abs/2203.02155">Ouyang et al. 2022</a>, Sec. 1)</span>.</p>
+<p>Instruction tuning closes the gap with the smallest possible change to training. Collect prompts, each paired with a good response, and keep training with the loss of section 4A. The one difference is where the loss is counted. The prompt is given at inference, so nothing is gained by training the model to produce it; only the tokens of the response are scored. Because every example now carries a correct answer, the stage is also called supervised fine-tuning, SFT.</p>
+<p>For a set \(\mathcal{D}\) of (prompt, response) pairs, with \(|y|\) the number of tokens in a response and \(\theta\) starting at its pretrained value, the loss is</p>
+$$ \mathcal{L}_{\mathrm{SFT}}(\theta) \;=\; -\sum_{(x,y)\in\mathcal{D}} \log \pi_\theta(y\mid x) \;=\; -\sum_{(x,y)\in\mathcal{D}}\ \sum_{t=1}^{|y|} \log p_\theta(y_t \mid x,\, y_{&lt;t}) $$
+<p>This is the cross-entropy of <a href="#s1">section 1</a> summed over the response tokens only: the model is trained on the probability of the response given the prompt, and not on the probability of the prompt. <span class="source">(<a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Eq. 4.1 and 4.2, written here as a loss to minimize)</span></p>
+$$ \log p_\theta(x, y) \;=\; \log p_\theta(x) \;+\; \log \pi_\theta(y \mid x) $$
+<p>The log-probability of the prompt and response joined into one sequence, which is what the loss of section 4A would score, splits into a term for the prompt and a term for the response; SFT keeps the second and sets the first to zero <span class="source">(Xiao &amp; Zhu 2025, Eq. 4.3)</span>. The forward pass is unchanged: the whole sequence goes through the causal Transformer once, and the positions of the prompt are left out of the loss.</p>
+<pre><code>examples = [s + t for s, t in zip(sources, targets)]
+examples_tokenized, sources_tokenized = [_tokenize_fn(strings, tokenizer) for strings in (examples, sources)]
+input_ids = examples_tokenized["input_ids"]
+labels = copy.deepcopy(input_ids)
+for label, source_len in zip(labels, sources_tokenized["input_ids_lens"]):
+    label[:source_len] = IGNORE_INDEX
+return dict(input_ids=input_ids, labels=labels)</code></pre>
+<p class="source">Source: <a href="https://github.com/tatsu-lab/stanford_alpaca/blob/761dc5bfbdeeffa89b8bff5d038781a4055f796a/train.py#L118-L124">tatsu-lab/stanford_alpaca, train.py, lines 118 to 124</a>, commit 761dc5bfbdeeffa89b8bff5d038781a4055f796a (the fine-tuning code released by the Stanford Alpaca project, an instruction-following LLaMA model: a well-known reference script, not the code of a paper cited here; Apache-2.0 license).</p>
+<p><code>sources</code> are the prompts \(x\), already wrapped in a fixed text template, and <code>targets</code> the responses \(y\) with an end-of-sequence token appended. <code>labels</code> starts as a copy of the token ids, and its first <code>source_len</code> entries, those of the prompt, are overwritten with <code>IGNORE_INDEX</code>, set to −100 on line 26, the target value that PyTorch's cross-entropy skips by default <span class="source">(<a href="https://docs.pytorch.org/docs/2.16/generated/torch.nn.CrossEntropyLoss.html">PyTorch documentation</a>, torch.nn.CrossEntropyLoss, accessed 2026-12-24)</span>. That overwrite is the inner sum of the loss above starting at the first response token. Nothing else in the script is specific to instructions: lines 31 to 42 hold the template ("Below is an instruction that describes a task. … ### Instruction: … ### Response:"), and line 215 passes the data to the general-purpose Hugging Face <code>Trainer</code>.</p>
+<p>See <a href="https://web.stanford.edu/~jurafsky/slp3/8.pdf">Fig. 8.1 of Jurafsky &amp; Martin (2026)</a>: the instruction enters below the model as input context, and the arrows marked "training signal" stand only above the tokens of the response.</p>
+<p>Chat models extend the template: each turn of a conversation is wrapped in control tokens that mark who is speaking, the model is fine-tuned on text in that format, and the same format has to be used at inference, since with the wrong control tokens such a model performs drastically worse <span class="source">(<a href="https://huggingface.co/docs/transformers/chat_templating">Hugging Face Transformers documentation</a>, Chat templates, accessed 2026-12-24)</span>. The data is small by the standards of pretraining. The first step of InstructGPT is this stage, run on about 13,000 prompts with responses written by hired labelers <span class="source">(Ouyang et al. 2022, Sec. 3.1 and 3.2)</span>; larger sets are made by converting existing NLP datasets through templates or by having a language model write the pairs, and they reach at most millions of examples <span class="source">(Jurafsky &amp; Martin 2026, Sec. 8.1 and 8.1.1)</span>.</p>
+<p>What this gives is a model that answers, at a small fraction of the cost of pretraining, and that follows instructions for tasks absent from its tuning data: the tuned model gets better at following instructions in general, which is measured on task types held out from tuning <span class="source">(Jurafsky &amp; Martin 2026, Sec. 8.1 and 8.1.2)</span>. What it leaves open follows from the loss. It can only imitate. Every training signal says that one given response is good; none says that one response is better than another, or that something should not be said, and each response has to be written by someone able to do the task <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.6.3 and 8.3)</span>.</p>
+<p class="next">Next, section 10 fixes that limitation with a different kind of data, comparisons between two responses, and sets up the objective that its two routes, 10A and 10B, both optimize.</p>
+</section>
+
+<section id="s10">
+<h2>10. Preference alignment: learning from comparisons</h2>
+<p class="where">Fixes the limitation that <a href="#s9">section 9</a> ended on: supervised fine-tuning can only imitate the responses it is given. This section holds what the two routes below it share, namely the data, a model of that data, and an objective. <a href="#s10A">10A</a> and <a href="#s10B">10B</a> differ only in how they optimize that objective. <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/1.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 1.6.3, and <a href="https://web.stanford.edu/~jurafsky/slp3/8.pdf">Sec. 8.3 and 8.4</a>; <a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Sec. V-B)</span></p>
+<p>Judging is easier than writing. A person who could not write a good answer to a question can still say which of two answers is better, and a comparison carries information that a demonstration cannot: it marks one response as the one not to give <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.6.3 and 8.3)</span>. The data of this stage is therefore a set of comparisons \((x, y^{+}, y^{-})\): a prompt and two responses sampled from the model, of which a judge preferred \(y^{+}\). InstructGPT had labelers rank between four and nine sampled responses per prompt, which gives every pairwise comparison among them at once <span class="source">(<a href="https://arxiv.org/abs/2203.02155">Ouyang et al. 2022</a>, Sec. 3.5)</span>; later datasets take the comparisons from votes on public sites or from a language model acting as judge <span class="source">(Jurafsky &amp; Martin 2026, Sec. 8.3.1)</span>.</p>
+<p>Two assumptions turn comparisons into something to train on. The first is that behind each judgment there is a number, a score that every response has on its own, and that the response with the higher score tends to win. The second is that the goal of training is a model whose own responses score high. The second assumption changes the kind of learning problem. In every step so far, the data contained the right output and the loss compared the model's prediction with it. Now there is no right output: the model produces a response and only afterwards finds out how good it was. This setting is reinforcement learning, and it brings three terms.</p>
+<div class="definition">In reinforcement learning as it is used here, the <em>policy</em> is the model seen as a distribution over whole responses, \(\pi_\theta(y\mid x)\); the network is the same, only the name is new. The <em>reward</em> \(r(x,y)\) is one number given to a finished response. The aim is to maximize the <em>expected reward</em>: the average of \(r(x,y)\) over prompts and over the responses that the policy itself samples for them. <span class="source">(<a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Eq. 4.14 and 4.18; Jurafsky &amp; Martin 2026, Sec. 8.4 and Eq. 8.5)</span></div>
+<p>The first assumption is made precise by the Bradley–Terry model:</p>
+$$ P(y^{+} \succ y^{-} \mid x) \;=\; \sigma\big(r(x, y^{+}) - r(x, y^{-})\big) $$
+<p>The probability that \(y^{+}\) is preferred depends only on the difference of the two rewards: equal rewards give one half, and a large difference gives near certainty. It is the construction of logistic regression, with the reward difference as the log-odds <span class="source">(Jurafsky &amp; Martin 2026, Sec. 8.3.2 and Eq. 8.2; <a href="https://arxiv.org/abs/2305.18290">Rafailov et al. 2023</a>, Eq. 1, in an equivalent form)</span>. Adding to \(r\) any quantity that depends on the prompt alone changes no probability; section 10B turns on this.</p>
+<p>Maximizing the expected reward and nothing else would be a mistake, for a reason particular to this setting. The reward is not a fact about the world. It is inferred from a limited number of comparisons between responses of one particular model, and it is reliable only near such responses. A model pushed far from them finds outputs whose inferred reward is high and wrong, forgets what pretraining and instruction tuning gave it, or collapses onto a single high-reward answer <span class="source">(Ouyang et al. 2022, Sec. 3.5; Rafailov et al. 2023, Sec. 3; Jurafsky &amp; Martin 2026, Sec. 8.4)</span>. So the objective charges for distance from a frozen reference model \(\pi_{\mathrm{ref}}\), in practice the model of section 9:</p>
+$$ \max_{\theta}\ \ \mathbb{E}_{x\sim\mathcal{D},\ y\sim\pi_\theta(\cdot\mid x)}\big[\,r(x,y)\,\big] \;-\; \beta\, D_{\mathrm{KL}}\big(\pi_\theta(\cdot\mid x)\,\big\|\,\pi_{\mathrm{ref}}(\cdot\mid x)\big) $$
+<p>Raise the average reward of the model's own responses to the training prompts \(\mathcal{D}\), minus \(\beta\) times how far the model has moved from the reference. <span class="source">(Rafailov et al. 2023, Eq. 3; Jurafsky &amp; Martin 2026, Eq. 8.6)</span></p>
+$$ D_{\mathrm{KL}}\big(\pi_\theta \,\big\|\, \pi_{\mathrm{ref}}\big) \;=\; \mathbb{E}_{y\sim\pi_\theta(\cdot\mid x)}\left[\log\frac{\pi_\theta(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)}\right] $$
+<p>The Kullback–Leibler divergence is the average, over the model's own responses, of the log of how much more probable the model makes a response than the reference does; it is zero when the two distributions are identical and positive otherwise <span class="source">(Jurafsky &amp; Martin 2026, Eq. 8.7; Rafailov et al. 2023, Appendix A.1)</span>. A large \(\beta\) holds the model near the reference whatever the reward says, and a small one lets the reward dominate; values between 0.01 and 0.1 are typical <span class="source">(Jurafsky &amp; Martin 2026, Sec. 8.4.2)</span>.</p>
+<p>This gives the stage a precise target, and it shows why the stage is harder than section 9. Two things stand between the objective and gradient descent. The reward \(r\) is not known; only comparisons are. And the expectation runs over responses sampled from the model, one discrete token after another, so the reward of a sample cannot be differentiated with respect to \(\theta\) by backpropagation <span class="source">(Rafailov et al. 2023, Sec. 3)</span>.</p>
+<p class="next">Next come the two routes, which meet these two difficulties in different ways. 10A is taken first because it came first and because 10B is derived from its objective: 10A fits a reward model and then applies a reinforcement learning algorithm, and 10B removes both by algebra.</p>
+</section>
+
+<section id="s10A">
+<h2>10A. RLHF: reward model and PPO</h2>
+<p class="where">The first of two routes to the objective of <a href="#s10">section 10</a>; the shared goal is a model whose responses win comparisons without drifting from the reference. This route fits an explicit reward model to the comparisons, then improves the language model against it by reinforcement learning. It bets on general reinforcement learning machinery and pays with extra networks and with sampling inside the training loop. <span class="source">(<a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Sec. V-B3; <a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Sec. 4.3)</span></p>
+<p>InstructGPT, the usual example of this route, has three steps <span class="source">(<a href="https://arxiv.org/abs/2203.02155">Ouyang et al. 2022</a>, Sec. 3.1)</span>. Step 1 is section 9. Step 2 trains a second network, the reward model, to give the preferred response of each comparison the higher score. Step 3 is a loop: draw prompts, let the language model write responses, score them with the reward model, and change the language model so that responses that scored better than expected become more probable. The loop needs no labeler, and that is the purpose of step 2: the rankings that labelers gave for some 33,000 prompts become a judge that can be queried as often as training requires <span class="source">(Ouyang et al. 2022, Sec. 3.2)</span>. The whole procedure is called reinforcement learning from human feedback, RLHF.</p>
+<p>The reward model \(r_\phi\) is fitted to the comparisons by the loss</p>
+$$ \mathcal{L}_{R}(\phi) \;=\; -\,\mathbb{E}_{(x,\,y^{+},\,y^{-})\sim\mathcal{D}}\Big[\log\sigma\big(r_\phi(x,y^{+}) - r_\phi(x,y^{-})\big)\Big] $$
+<p>This is the negative log-likelihood of the observed comparisons under the Bradley–Terry model of section 10; minimizing it pushes the score of each preferred response above that of the rejected one <span class="source">(Ouyang et al. 2022, Eq. 1, which has an extra constant for the number of comparisons per prompt; <a href="https://arxiv.org/abs/2305.18290">Rafailov et al. 2023</a>, Eq. 2)</span>. The network is itself a Transformer language model whose unembedding is replaced by a projection to one number <span class="source">(Ouyang et al. 2022, Appendix C)</span>.</p>
+<p>That settles the unknown reward. The other difficulty was the gradient of an average over sampled responses, and one identity, which follows from \(\nabla_\theta \pi_\theta = \pi_\theta \nabla_\theta \log \pi_\theta\), removes it:</p>
+$$ \nabla_\theta\, \mathbb{E}_{y\sim\pi_\theta(\cdot\mid x)}\big[r(x,y)\big] \;=\; \mathbb{E}_{y\sim\pi_\theta(\cdot\mid x)}\big[\,r(x,y)\,\nabla_\theta \log \pi_\theta(y\mid x)\,\big] $$
+<p>The right-hand side can be estimated from samples: generate responses, and for each take the gradient of its log-probability, the gradient that section 9 computes for a demonstration, weighted by its reward. The reward is never differentiated, so it may be any function. This is the policy gradient. <span class="source">(Xiao &amp; Zhu 2025, Eq. 4.20 and 4.21, here for a reward given once, to the finished response)</span></p>
+<p>Weighting by the raw reward gives a noisy estimate. If all rewards are positive, every sampled response is pushed up, and learning comes only from small differences between large numbers. Subtracting from each reward the reward that was to be expected reduces the noise <span class="source">(Xiao &amp; Zhu 2025, Eq. 4.25 to 4.28)</span>. The difference is the advantage \(\hat{A}\): positive for an outcome better than expected, negative for a worse one. In reinforcement learning terms each token \(y_t\) is an action taken in the state \((x, y_{&lt;t})\), and the estimate, written per token, is</p>
+$$ \hat{g} \;=\; \hat{\mathbb{E}}_t\Big[\nabla_\theta \log p_\theta(y_t\mid x,\, y_{&lt;t})\ \hat{A}_t\Big] $$
+<p>The average \(\hat{\mathbb{E}}_t\) runs over the sampled tokens of a batch. The estimate raises the log-probability of tokens that led to better-than-expected outcomes and lowers that of the others <span class="source">(<a href="https://arxiv.org/abs/1707.06347">Schulman et al. 2017</a>, Eq. 1, where the action is \(a_t\) and the state \(s_t\))</span>. The expected outcome is supplied by one more network, the value function, trained alongside to predict from a partial response the reward that will follow; InstructGPT initializes it from the reward model <span class="source">(Xiao &amp; Zhu 2025, Eq. 4.27; Schulman et al. 2017, Eq. 10 to 12; Ouyang et al. 2022, Sec. 3.5)</span>.</p>
+<p>Sampling is the expensive part, since every sample is a full run of the generation loop of <a href="#s7">section 7</a>, so one wants several gradient steps from each batch of samples. Taking them with \(\hat{g}\) is not well justified, and in practice it often leads to destructively large updates <span class="source">(Schulman et al. 2017, Sec. 2.1)</span>. Proximal policy optimization (PPO) corrects for the change of the model with the probability ratio \(\lambda_t(\theta) = p_\theta(y_t\mid x, y_{&lt;t}) \,/\, p_{\theta_{\mathrm{old}}}(y_t\mid x, y_{&lt;t})\) between the current parameters and those that produced the samples, and limits how far the ratio can be exploited:</p>
+$$ \mathcal{J}_{\mathrm{PPO}}(\theta) \;=\; \hat{\mathbb{E}}_t\Big[\min\Big(\lambda_t(\theta)\,\hat{A}_t,\ \ \mathrm{clip}\big(\lambda_t(\theta),\,1-\varepsilon,\,1+\varepsilon\big)\,\hat{A}_t\Big)\Big] $$
+<p>This objective is maximized, and \(\mathrm{clip}\) confines the ratio to the interval from \(1-\varepsilon\) to \(1+\varepsilon\). At \(\theta = \theta_{\mathrm{old}}\) the ratio is 1 and the gradient of the objective is \(\hat{g}\). Once the probability of a token has moved by more than a fraction \(\varepsilon\) in the direction that its advantage favours, the clipped term takes over and the incentive to move further is gone, while a move in the wrong direction is still penalized in full <span class="source">(Schulman et al. 2017, Eq. 6 and 7, where the ratio is written \(r_t(\theta)\) and the objective \(L^{CLIP}\); \(\varepsilon = 0.2\) there and in InstructGPT, Ouyang et al. 2022, Appendix C.4)</span>.</p>
+<p>The penalty of section 10 enters through the reward. PPO is given, in place of \(r_\phi\), the quantity</p>
+$$ r_\phi(x,y) \;-\; \beta \log\frac{\pi_\theta(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)} $$
+<p>Its average over the model's samples is the objective of section 10, because the average of the log-ratio is the KL divergence. InstructGPT takes \(\pi_{\mathrm{ref}}\) to be the model of step 1, sets \(\beta = 0.02\), and applies the penalty token by token <span class="source">(Ouyang et al. 2022, Eq. 2 with its pretraining term set to zero, Sec. 3.5 and Appendix C.4; the per-token form is written out in <a href="https://arxiv.org/abs/2402.03300">Shao et al. 2024</a>, Eq. 2)</span>.</p>
+<pre><code>logprob = outputs['logprobs']
+ratio = tf.exp(logprob - old_logprob)
+pg_losses = -advantages * ratio
+pg_losses2 = -advantages * tf.clip_by_value(ratio, 1.0 - self.hparams.ppo.cliprange, 1.0 + self.hparams.ppo.cliprange)
+pg_loss = tf.reduce_mean(tf.maximum(pg_losses, pg_losses2))</code></pre>
+<p class="source">Source: <a href="https://github.com/openai/lm-human-preferences/blob/cbfd210bb8b08f6bc5c26878c10984b90f516c66/lm_human_preferences/train_policy.py#L350-L354">openai/lm-human-preferences, lm_human_preferences/train_policy.py, lines 350 to 354</a>, commit cbfd210bb8b08f6bc5c26878c10984b90f516c66 (official implementation of <a href="https://arxiv.org/abs/1909.08593">Ziegler et al. 2019</a>, the method that Ouyang et al. 2022, Sec. 3.1, say theirs follows; MIT license).</p>
+<p><code>logprob</code> and <code>old_logprob</code> are \(\log p_\theta\) and \(\log p_{\theta_{\mathrm{old}}}\) of the sampled tokens, <code>ratio</code> is \(\lambda_t\), <code>advantages</code> is \(\hat{A}_t\), and <code>cliprange</code> is \(\varepsilon\), 0.2 by default (line 54). <code>pg_loss</code> is \(-\mathcal{J}_{\mathrm{PPO}}\): the maximum of two negated terms is the negated minimum. Around these lines, lines 327 to 339 compute the advantages from per-token rewards and the value head, and line 357 adds the loss of the value function. The rewards come from <code>compute_rewards</code> (lines 149 to 154), which gives every token minus a coefficient times \(\log p_\theta - \log p_{\mathrm{ref}}\) and adds the score of the reward model at the last token: the penalized reward above. The repository was tested only with the smallest GPT-2 and is not the code of InstructGPT.</p>
+<figure>
+  <img src="https://arxiv.org/html/2203.02155v1/InstructGPT_Diagram3.1.png" alt="Three columns showing the three steps of InstructGPT: supervised fine-tuning on demonstrations, training a reward model on ranked outputs, and optimizing the policy against the reward model with PPO">
+  <figcaption>The three steps of InstructGPT. Step 1 is section 9. In step 2 a labeler ranks several sampled outputs (D &gt; C &gt; A = B) and the ranking trains the reward model (RM). In step 3 the policy writes an output for a new prompt, the reward model scores it, and the score updates the policy; the arrow that closes the loop on the right is the reinforcement learning. The figure labels the policy "PPO" and writes \(r_k\) for the reward. <span class="source">(Ouyang et al. 2022, Fig. 2, <a href="https://arxiv.org/abs/2203.02155">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>With this route, labelers preferred the outputs of a 1.3-billion-parameter InstructGPT to those of the 175-billion-parameter GPT-3, a model of the same architecture and more than a hundred times the size <span class="source">(Ouyang et al. 2022, Sec. 1)</span>. The cost is the machinery. Four networks are involved, the policy, the frozen reference, the reward model and the value function <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/8.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 8.4.2, for the count; they are drawn in the figure of <a href="#s11">section 11</a>)</span>; responses must be generated inside the training loop; and PPO is sensitive to its hyperparameters <span class="source">(Zhao et al. 2023, Sec. V-B4)</span>. The policy is also optimized against a learned judge, so it can learn the judge's errors; the KL penalty is there to mitigate this over-optimization <span class="source">(Ouyang et al. 2022, Sec. 3.5)</span>.</p>
+<p class="next">Next, 10B is the other route to the same objective. It solves the objective of section 10 in closed form, and with that both the reward model and the sampling loop drop out.</p>
+</section>
+
+<section id="s10B">
+<h2>10B. DPO: direct preference optimization</h2>
+<p class="where">The second route to the objective of <a href="#s10">section 10</a>: an alternative to <a href="#s10A">10A</a>, not a repair of it. The comparisons and the objective are the same. The routes part at the first step, because this one never fits a reward model. It bets that a fixed set of comparisons is enough, and gives up judging new responses during training, since nothing is sampled from the model (the second half of that sentence is a reading made for these notes). <span class="source">(<a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Sec. 4.4.2; <a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Sec. V-B4; <a href="https://web.stanford.edu/~jurafsky/slp3/8.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 8.4.2)</span></p>
+<p>The observation is that the objective of section 10, reward minus a KL penalty, can be maximized exactly on paper: for any reward function there is a formula for the best policy. Read backwards, the formula says that any policy is the best policy for some reward, one that is read off from how much more probable the policy makes a response than the reference does. A language model therefore already is a reward model. Fitting a reward model to the comparisons (step 2 of 10A) and finding the policy that is optimal for it (step 3) collapse into one supervised fit of the language model to the comparisons <span class="source">(<a href="https://arxiv.org/abs/2305.18290">Rafailov et al. 2023</a>, Sec. 4)</span>.</p>
+<p>The derivation has four steps. First, the optimum of the objective:</p>
+$$ \pi^{*}(y\mid x) \;=\; \frac{1}{Z(x)}\,\pi_{\mathrm{ref}}(y\mid x)\,\exp\!\Big(\frac{1}{\beta}\,r(x,y)\Big), \qquad Z(x) \;=\; \sum_{y}\pi_{\mathrm{ref}}(y\mid x)\,\exp\!\Big(\frac{1}{\beta}\,r(x,y)\Big) $$
+<p>The best policy is the reference reweighted: the probability of each response is multiplied by an exponential of its reward, and \(Z(x)\) renormalizes <span class="source">(Rafailov et al. 2023, Eq. 4; derivation in Appendix A.1)</span>. This is a Boltzmann distribution. With \(-r\) as the energy and \(\beta\) as the temperature (the temperature itself, not the inverse temperature that the letter denotes in physics), the objective of section 10 is a free energy, a mean energy minus the temperature times an entropy measured relative to \(\pi_{\mathrm{ref}}\); its minimizer has Boltzmann weights, and \(Z(x)\) is the partition function, which is also the name Rafailov et al. give it. The analogy is made for these notes. As in physics, \(Z(x)\) cannot be computed in practice: it is a sum over every possible response.</p>
+<p>Second, the same equation solved for the reward:</p>
+$$ r(x,y) \;=\; \beta\log\frac{\pi^{*}(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)} \;+\; \beta\log Z(x) $$
+<p>Up to a term that depends on the prompt alone, the reward of a response is \(\beta\) times the log of how much the optimal policy has raised its probability over the reference. <span class="source">(Rafailov et al. 2023, Eq. 5)</span></p>
+<p>Third, the Bradley–Terry model of section 10 uses only the difference of two rewards for the same prompt, so the term that cannot be computed cancels:</p>
+$$ P(y^{+}\succ y^{-}\mid x) \;=\; \sigma\!\left(\beta\log\frac{\pi^{*}(y^{+}\mid x)}{\pi_{\mathrm{ref}}(y^{+}\mid x)} \;-\; \beta\log\frac{\pi^{*}(y^{-}\mid x)}{\pi_{\mathrm{ref}}(y^{-}\mid x)}\right) $$
+<p>The probability of a comparison is now written with policies only. <span class="source">(Rafailov et al. 2023, Eq. 6 and Appendix A.2)</span></p>
+<p>Fourth, the comparisons are fitted by maximum likelihood, with the trainable \(\pi_\theta\) in the place of \(\pi^{*}\):</p>
+$$ \mathcal{L}_{\mathrm{DPO}}(\theta) \;=\; -\,\mathbb{E}_{(x,\,y^{+},\,y^{-})\sim\mathcal{D}}\left[\log\sigma\!\left(\beta\log\frac{\pi_\theta(y^{+}\mid x)}{\pi_{\mathrm{ref}}(y^{+}\mid x)} \;-\; \beta\log\frac{\pi_\theta(y^{-}\mid x)}{\pi_{\mathrm{ref}}(y^{-}\mid x)}\right)\right] $$
+<p>This has the form of the reward-model loss of 10A, with \(\beta\log(\pi_\theta/\pi_{\mathrm{ref}})\) standing where \(r_\phi\) stood <span class="source">(Rafailov et al. 2023, Eq. 7)</span>. Every quantity in it is the log-probability of a given response under a given model, obtained by a forward pass as in section 9; no response is sampled, and there is no reward network and no value network. Its gradient raises the log-probability of \(y^{+}\) and lowers that of \(y^{-}\), with a weight that is large when the current model orders the pair wrongly and small when it already orders it correctly <span class="source">(Rafailov et al. 2023, Sec. 4)</span>.</p>
+<pre><code>pi_logratios = policy_chosen_logps - policy_rejected_logps
+ref_logratios = reference_chosen_logps - reference_rejected_logps
+# ...
+logits = pi_logratios - ref_logratios  # also known as h_{\pi_\theta}^{y_w,y_l}
+# ...
+    # Eq. 3 https://ericmitchell.ai/cdpo.pdf; label_smoothing=0 gives original DPO (Eq. 7 of https://arxiv.org/pdf/2305.18290.pdf)
+    losses = -F.logsigmoid(beta * logits) * (1 - label_smoothing) - F.logsigmoid(-beta * logits) * label_smoothing</code></pre>
+<p class="source">Source: <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/f8b8c0f49dc92a430bae41585f9d467d3618fe2f/trainers.py#L70-L82">eric-mitchell/direct-preference-optimization, trainers.py, lines 70 to 82</a>, commit f8b8c0f49dc92a430bae41585f9d467d3618fe2f (reference implementation by the authors of the paper; Apache-2.0 license).</p>
+<p><code>policy_chosen_logps</code> and <code>policy_rejected_logps</code> are \(\log\pi_\theta(y^{+}\mid x)\) and \(\log\pi_\theta(y^{-}\mid x)\), the <code>reference_</code> pair is the same under \(\pi_{\mathrm{ref}}\), and <code>beta * logits</code> is the argument of \(\sigma\) in the loss; with <code>label_smoothing</code> at its default of 0, the last line is the loss above for one comparison. The skipped lines, and the indentation of the last two, belong to options added to the loss later, a mode without a reference model and a variant called IPO. In the rest of the file, each comparison costs four forward passes, two through the trained model and two, without gradients, through the frozen reference (lines 230 to 232), and <code>_get_batch_logps</code> (line 90) sums token log-probabilities over the response positions only, with the same −100 mask as in section 9.</p>
+<figure>
+  <img src="https://arxiv.org/html/2305.18290v3/figures/diagrams/teaser.png" alt="Two panels: on the left RLHF, where preference data trains a reward model and a language model policy is then trained by reinforcement learning; on the right DPO, where preference data trains the final language model directly">
+  <figcaption>Left, the route of 10A: preference data trains a reward model by maximum likelihood, and the language model is then trained in a loop that samples completions and labels them with rewards. Right, DPO: the same preference data trains the final language model directly by maximum likelihood. The figure writes \(y_w\) and \(y_l\) for \(y^{+}\) and \(y^{-}\). <span class="source">(Rafailov et al. 2023, Fig. 1, <a href="https://arxiv.org/abs/2305.18290">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The two routes can be compared on what they optimize and on what they need, and there the sources agree: both aim at the objective of section 10 from the same comparisons, and DPO holds two models in memory during training against four for PPO and generates nothing <span class="source">(Jurafsky &amp; Martin 2026, Sec. 8.4.2)</span>. On which yields the better model, the literature disagrees. Rafailov et al. report DPO to be at least as effective as PPO-based RLHF on sentiment control, summarization and dialogue, with models of up to 6 billion parameters <span class="source">(Rafailov et al. 2023, Sec. 1)</span>. Xu et al. report that on their testbeds, from dialogue to code generation, PPO surpassed the other alignment methods in all cases, and argue that DPO may have fundamental limitations <span class="source">(<a href="https://arxiv.org/abs/2404.10719">Xu et al. 2024</a>, abstract; only the abstract was read for these notes)</span>. The derivation also leans on assumptions that 10A does not make: the reward and the reference are held fixed, and the optimum is taken over all policies, not only those a network can represent <span class="source">(Rafailov et al. 2023, Appendix A.1; Xiao &amp; Zhu 2025, Sec. 4.4.2)</span>.</p>
+<p class="next">Next, section 11 goes back to the reinforcement learning of 10A and changes where the reward comes from: an automatic check of the answer, which needs neither labelers nor comparisons.</p>
+</section>
+
+<section id="s11">
+<h2>11. RL with verifiable rewards: reasoning models</h2>
+<p class="where">Combines two earlier steps: the step-by-step reasoning that <a href="#s8">section 8</a> could only ask for in the prompt, and the reinforcement learning loop of <a href="#s10A">10A</a>, with the learned reward model replaced by an automatic check of the answer. Calling it a combination is a reading made for these notes; the overviews present it as the last stage of post-training. <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/1.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 1.6.4; <a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Sec. 6.1.3)</span></p>
+<p>Some tasks grade themselves. A math problem has a known answer, and a program passes its tests or fails them. For such tasks the reward of section 10 needs no labeler and no reward model: a rule compares the final answer of the model with the reference and returns a number. This is reinforcement learning with verifiable rewards, RLVR <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.6.4)</span>.</p>
+<p>The rule looks only at the final answer. What the model writes before it, the chain of thought of section 8, is neither prescribed nor graded. But the policy gradient of 10A raises the probability of every token of a response that ended well, so the kinds of intermediate text that tend to come before correct answers become more probable. Reasoning is not taught by examples, as section 9 would do; it is whatever the model finds that earns reward. The DeepSeek-R1 paper reports what this produces: responses that grow longer over training, and that come to contain verification, reflection and the exploration of alternatives <span class="source">(<a href="https://arxiv.org/abs/2501.12948v2">DeepSeek-AI 2025</a>, Sec. 1, Sec. 2.3 and Fig. 1; all section, equation and figure numbers of this paper are those of arXiv version 2, of January 2026)</span>.</p>
+<p>The algorithm used there is GRPO, group relative policy optimization, a simplification of the PPO of 10A <span class="source">(<a href="https://arxiv.org/abs/2402.03300">Shao et al. 2024</a>, Sec. 4.1)</span>. PPO needs a value network to say what reward was to be expected. With a single reward at the end of a response that can run to tens of thousands of tokens, that network is hard to train, and it is about as large as the policy <span class="source">(Shao et al. 2024, Sec. 4.1.1; DeepSeek-AI 2025, Appendix A.3)</span>. GRPO asks the policy instead. For each prompt it samples a group of \(G\) responses \(y^{(1)},\dots,y^{(G)}\), scores each one, \(r^{(i)} = r(x, y^{(i)})\), and takes as the advantage of a response its reward standardized within the group:</p>
+$$ \hat{A}^{(i)} \;=\; \frac{r^{(i)} - \mathrm{mean}\big(r^{(1)},\dots,r^{(G)}\big)}{\mathrm{std}\big(r^{(1)},\dots,r^{(G)}\big)} $$
+<p>A response is good if it did better than its siblings for the same prompt: the group mean does the work of the value function, and no second network is trained. <span class="source">(DeepSeek-AI 2025, Eq. 3, written there with \(q\) for the prompt and \(o_i\), \(r_i\), \(A_i\) for the responses, rewards and advantages; Shao et al. 2024, Sec. 4.1.2)</span></p>
+<p>The objective is the clipped surrogate of 10A with this advantage, and with the KL penalty of section 10 subtracted directly, not folded into the reward:</p>
+$$ \mathcal{J}_{\mathrm{GRPO}}(\theta) \;=\; \mathbb{E}\left[\frac{1}{G}\sum_{i=1}^{G}\Big(\min\big(\lambda^{(i)}\hat{A}^{(i)},\ \mathrm{clip}\big(\lambda^{(i)},\,1-\varepsilon,\,1+\varepsilon\big)\,\hat{A}^{(i)}\big) \;-\; \beta\,D_{\mathrm{KL}}\big(\pi_\theta\,\big\|\,\pi_{\mathrm{ref}}\big)\Big)\right], \qquad \lambda^{(i)} = \frac{\pi_\theta(y^{(i)}\mid x)}{\pi_{\theta_{\mathrm{old}}}(y^{(i)}\mid x)} $$
+<p>The average is over prompts and over groups sampled with the parameters \(\theta_{\mathrm{old}}\). Sample a group, rank its members against one another, and move probability toward the better ones, inside the same two safeguards as before: the clip on how far one batch can move the model, and the pull toward a reference. <span class="source">(DeepSeek-AI 2025, Eq. 1; Shao et al. 2024, Eq. 3, is the same objective written token by token)</span></p>
+<p>GRPO and verifiable rewards are separate ideas. In the paper that introduced GRPO the reward still came from a learned reward model <span class="source">(Shao et al. 2024, Sec. 4.2)</span>. DeepSeek-R1-Zero is where the rule takes its place, on the grounds that learned reward models are open to reward hacking in long reinforcement learning runs: its reward is the correctness of the answer plus adherence to an output format, with the reasoning enclosed in &lt;think&gt; tags <span class="source">(DeepSeek-AI 2025, Sec. 2.2, Eq. 4 and Table 1)</span>. R1-Zero is trained this way from a base model, with no stage like section 9 in between, and its accuracy on the AIME 2024 competition problems rose from 15.6% to 77.9% during training <span class="source">(DeepSeek-AI 2025, Sec. 2 and 2.3)</span>. The released DeepSeek-R1 wraps the idea in a pipeline: thousands of examples of readable, conversational reasoning to start from, a first reinforcement learning stage, supervised fine-tuning on reasoning and non-reasoning data selected from model outputs, and a second reinforcement learning stage that mixes the rule-based reward with reward models for helpfulness and safety, the learned rewards of 10A <span class="source">(DeepSeek-AI 2025, Sec. 3)</span>.</p>
+<pre><code>mean_grouped_rewards = torch.nanmean(rewards.view(-1, num_generations), dim=1)
+mean_grouped_rewards = mean_grouped_rewards.repeat_interleave(num_generations, dim=0)
+if self.scale_rewards in ["group", "none"]:
+    # If self.scale_rewards = "none", we'll only use std_rewards to check for zero std for logging
+    if num_generations &gt; 1:
+        std_rewards = nanstd(rewards.view(-1, num_generations), dim=1)
+        std_rewards = std_rewards.repeat_interleave(num_generations, dim=0)
+# ...
+advantages = rewards - mean_grouped_rewards
+if self.scale_rewards != "none":
+    advantages = advantages / (std_rewards + 1e-4)</code></pre>
+<p class="source">Source: <a href="https://github.com/huggingface/trl/blob/7726ca9aeb28e8e38a058e6448859c3343565ab5/trl/trainer/grpo_trainer.py#L3105-L3128">huggingface/trl, trl/trainer/grpo_trainer.py, lines 3105 to 3128</a>, commit 7726ca9aeb28e8e38a058e6448859c3343565ab5 (widely used library; Apache-2.0 license). It is not official code: the two repositories that DeepSeek published for these papers, deepseek-ai/DeepSeek-Math and deepseek-ai/DeepSeek-R1, contain evaluation code and the paper but no training code (file lists read 2026-12-24).</p>
+<p><code>num_generations</code> is \(G\). <code>rewards</code> holds \(r^{(i)}\) for the whole batch with the \(G\) responses of one prompt adjacent, so <code>view(-1, num_generations)</code> puts one group in each row, and <code>advantages</code> is \(\hat{A}^{(i)}\). The constant <code>1e-4</code> keeps the division finite when every response of a group received the same reward; the advantages of that group are then all zero and the prompt teaches nothing. The <code>nan</code> variants of mean and standard deviation leave out responses that no reward function could score (lines 3096 to 3099). The rewards themselves come from Python functions supplied by the user (<code>reward_funcs</code>, line 188), and that is where the check of the answer lives. Further down, lines 3479 to 3486 form the clipped surrogate with these advantages, and lines 3519 to 3520 add the KL term when <code>beta</code> is not zero. The file has more than 3,800 lines; the idea occupies these few.</p>
+<figure>
+  <img src="https://arxiv.org/html/2501.12948v2/GRPO.svg" alt="Block diagrams of PPO and GRPO: PPO uses a policy model, reference model, reward model and a trained value model; GRPO samples a group of outputs and computes advantages by a group computation without a value model">
+  <figcaption>Top, the PPO of 10A: one output \(o\) per prompt \(q\), a trained value model whose output \(v\) enters the advantage \(A\), and a KL term added into the reward \(r\). Bottom, GRPO: a group of outputs \(o_1,\dots,o_G\), their rewards \(r_1,\dots,r_G\), and advantages \(A_1,\dots,A_G\) from a "group computation", with no value model. Yellow boxes are trained, blue boxes frozen. The figure writes \(q\) and \(o\) for \(x\) and \(y\); for the reasoning prompts of R1 the box labelled "reward model" is a rule-based check (Sec. 2.2). <span class="source">(DeepSeek-AI 2025, Fig. 3, <a href="https://arxiv.org/abs/2501.12948v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>This stage gives reasoning that nobody wrote down: the model is not held to the solution methods found in human demonstrations, and the supervision costs no labeling <span class="source">(DeepSeek-AI 2025, Sec. 1)</span>. It is confined to tasks whose answers a program can check, a set that constraints on the form of an output, such as length, keywords or format, widen somewhat <span class="source">(Jurafsky &amp; Martin 2026, Sec. 1.6.4)</span>. It is expensive in generation: R1-Zero sampled 16 responses per question, each allowed 32,768 tokens and later 65,536 <span class="source">(DeepSeek-AI 2025, Sec. 2.1)</span>. And a reward for correctness optimizes nothing else: the reasoning of R1-Zero was hard to read and mixed languages, and the model was weak outside reasoning tasks, which is why R1 puts the supervised and preference stages back <span class="source">(DeepSeek-AI 2025, Sec. 1 and 3)</span>.</p>
+<p class="next">Next, section 12 is not another stage. It deals with a cost that sections 9, 10 and 11 have in common: each of them updates every weight of the model.</p>
+</section>
+
+<section id="s12">
+<h2>12. Parameter-efficient fine-tuning: LoRA</h2>
+<p class="where">Fixes a cost shared by sections <a href="#s9">9</a>, <a href="#s10A">10A</a>, <a href="#s10B">10B</a> and <a href="#s11">11</a>: each of them updates every weight of a model that has billions, so gradients and optimizer state are kept for all of them, and each tuned result is a full copy of the model. LoRA is not a further stage and has no data or loss of its own; it changes which parameters are trained. <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/8.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 8.2; <a href="https://arxiv.org/abs/2303.18223">Zhao et al. 2023</a>, Sec. V-C)</span></p>
+<p>Fine-tuning moves each weight matrix from its pretrained value \(W_0\) to \(W_0 + \Delta W\). LoRA, low-rank adaptation, rests on a hypothesis about \(\Delta W\): adapting a pretrained model to a task does not need an arbitrary change of the matrix, only a change of low rank, one that reads a few directions of the input and writes to a few directions of the output <span class="source">(<a href="https://arxiv.org/abs/2106.09685">Hu et al. 2021</a>, Sec. 4.1)</span>. A matrix of low rank can be stored as the product of two thin matrices. So the pretrained matrix is frozen, the two thin factors are the only things trained, and what their product does to the input is added to what the frozen matrix does.</p>
+<p>For a layer with frozen weight \(W_0\) and input vector \(\xi\), the output becomes</p>
+$$ W_0\,\xi \;+\; \frac{\alpha}{\rho}\,B A\,\xi, \qquad W_0\in\mathbb{R}^{m\times n},\quad B\in\mathbb{R}^{m\times\rho},\quad A\in\mathbb{R}^{\rho\times n},\quad \rho \ll \min(m,n) $$
+<p>The layer returns what the frozen matrix returns, plus a correction that passes through a bottleneck of width \(\rho\): \(A\) reads \(\rho\) numbers off the input and \(B\) writes them back at full width. The trained parameters number \(\rho(m+n)\) in place of \(mn\). <span class="source">(Hu et al. 2021, Eq. 3 and the scaling stated below it; they write \(h = W_0x + BAx\), with rank \(r\) and \(W_0 \in \mathbb{R}^{d\times k}\))</span></p>
+<p>Three details make this practical <span class="source">(Hu et al. 2021, Sec. 4.1)</span>. \(A\) starts random and \(B\) starts at zero, so the correction is zero at the first step and training begins exactly at the pretrained model. The factor \(\alpha/\rho\) is a fixed scale that reduces the need to retune other hyperparameters when \(\rho\) is changed. And after training the product can be folded in once, \(W = W_0 + \frac{\alpha}{\rho}BA\), a matrix of the same shape as \(W_0\): the model then runs as an ordinary model with no extra computation, and subtracting the product restores \(W_0\) for a different task.</p>
+<p>Hu et al. apply this to the attention projections of <a href="#s3">section 3</a>, in their GPT-3 example only to \(W_Q\) and \(W_V\), and leave the MLP frozen <span class="source">(Hu et al. 2021, Sec. 4.2)</span>. Because only the parameterization of the update changes, the loss can be that of section 9, 10A, 10B or 11 unchanged; gradients are computed as before and are simply not taken for \(W_0\). QLoRA goes one step further and stores the frozen \(W_0\) at 4 bits per weight while backpropagating through it into the LoRA factors, which was enough to fine-tune a 65-billion-parameter model on one 48 GB GPU <span class="source">(<a href="https://arxiv.org/abs/2305.14314">Dettmers et al. 2023</a>, abstract)</span>.</p>
+<pre><code>def forward(self, x: torch.Tensor):
+    def T(w):
+        return w.transpose(0, 1) if self.fan_in_fan_out else w
+    if self.r &gt; 0 and not self.merged:
+        result = F.linear(x, T(self.weight), bias=self.bias)
+        result += (self.lora_dropout(x) @ self.lora_A.transpose(0, 1) @ self.lora_B.transpose(0, 1)) * self.scaling
+        return result
+    else:
+        return F.linear(x, T(self.weight), bias=self.bias)</code></pre>
+<p class="source">Source: <a href="https://github.com/microsoft/LoRA/blob/c4593f060e6a368d7bb5af5273b8e42810cdef90/loralib/layers.py#L144-L152">microsoft/LoRA, loralib/layers.py, lines 144 to 152</a>, commit c4593f060e6a368d7bb5af5273b8e42810cdef90 (official implementation; MIT license).</p>
+<p><code>x</code> is \(\xi\), as a row vector, hence the transposes; <code>self.weight</code> is \(W_0\), <code>lora_A</code> and <code>lora_B</code> are \(A\) and \(B\), <code>self.r</code> is \(\rho\), and <code>self.scaling</code> is \(\alpha/\rho\), set on line 112 as <code>lora_alpha / self.r</code>. In the rest of the class, line 114 turns off gradients for <code>self.weight</code>; <code>reset_parameters</code> (lines 119 to 125) sets <code>lora_B</code> to zero and draws <code>lora_A</code> from a uniform distribution, where the paper says Gaussian; and <code>train</code> (lines 127 to 142) performs the merge, adding the scaled product into <code>self.weight</code> when the layer is switched to evaluation and subtracting it again when training resumes, after which <code>forward</code> takes its second branch. <code>lora_dropout</code> applies dropout to the input of the correction only.</p>
+<figure class="narrow">
+  <img src="https://arxiv.org/html/2106.09685v2/figure1.svg" alt="A blue square of pretrained weights beside two orange trapezoids A and B; both paths take the input x and their outputs are added to give h">
+  <figcaption>The frozen pretrained weights (blue) and the trained pair (orange) receive the same input, and their outputs are added. \(A\) narrows the input from \(d\) to \(r\) numbers and \(B\) widens it back; \(B = 0\) at the start. The figure writes \(x\) and \(h\) for the input and output of the layer, \(W\) for \(W_0\) and \(r\) for \(\rho\), and takes the matrix to be square, \(d \times d\). <span class="source">(Hu et al. 2021, Fig. 1, <a href="https://arxiv.org/abs/2106.09685">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>For GPT-3 with 175 billion parameters, Hu et al. report memory during training falling from 1.2 TB to 350 GB, and the checkpoint of one task from 350 GB to 35 MB with \(\rho = 4\) on the query and value matrices; many tasks can then share one copy of the base model <span class="source">(Hu et al. 2021, Sec. 4.2)</span>. The price is the hypothesis itself. The update is confined to rank \(\rho\), which Hu et al. expect to have to raise for hard tasks, and at full rank the method roughly recovers ordinary fine-tuning <span class="source">(Hu et al. 2021, Sec. 4.1)</span>. Once an adapter is merged, inputs for different tasks can also no longer be mixed in one batch <span class="source">(Hu et al. 2021, Sec. 4.2)</span>.</p>
+<p class="next">This is the last step on the map. The Summary sets sections 9 to 12 beside the pretraining routes of 4A to 4C and the prompting of section 8.</p>
+</section>
+
+<!-- ANCHOR: new sections go directly above this line -->
+
+<!-- ============ 4. SUMMARY (always last; the table exists from the first chunk) ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>What it learns from</th><th>Objective</th><th>What it yields, and its relation to the others</th></tr></thead>
+  <tbody>
+    <tr><td>Decoder-only, causal language modeling (<a href="#s4A">4A</a>)</td><td>Unlabeled text; every position supplies a target, the token that follows it</td><td>Cross-entropy on the next token at every position, under the causal mask <span class="source">(Radford et al. 2018, Eq. 1)</span></td><td>A generator \(p_\theta(x_t \mid x_{&lt;t})\): the base model that sections 5 to 12 start from. Its mask is the one the output stack of 4C uses</td></tr>
+    <tr><td>Encoder-only, masked language modeling (<a href="#s4B">4B</a>)</td><td>Unlabeled text; a random 15% of the positions are corrupted and serve as targets</td><td>Cross-entropy on the original tokens at the corrupted positions only, with no mask on attention <span class="source">(Devlin et al. 2019, Sec. 3.1)</span></td><td>One context-aware vector per token, used by fine-tuning with a small output layer per task. As a text generator, not comparable: it defines no next-token distribution. Its mask is the one the input stack of 4C uses</td></tr>
+    <tr><td>Encoder–decoder, text-to-text (<a href="#s4C">4C</a>)</td><td>Pairs of an input text and an output text: translation pairs in the original Transformer; in T5, pairs made from unlabeled text by span corruption</td><td>Cross-entropy on the next output token, given the earlier output tokens and the whole input <span class="source">(Raffel et al. 2020, Sec. 2.4)</span></td><td>A generator of an output text conditioned on an input text. It uses both masks, 4B's for the input stack and 4A's for the output stack, linked by cross-attention</td></tr>
+    <tr><td>Prompting and in-context learning (<a href="#s8">8</a>)</td><td>Not comparable: nothing is trained. The instruction and the demonstrations are read from the context at inference <span class="source">(Brown et al. 2020, Sec. 2)</span></td><td>Not comparable: no loss is minimized and \(\theta\) stays fixed; the response is generated from \(\pi_\theta\) conditioned on the prompt <span class="source">(Zhao et al. 2023, Eq. 11)</span></td><td>The base model of 4A and 5 doing a named task for the length of one context. The weight-free alternative to 9, 10 and 11, and used together with them; its chain-of-thought form is what 11 later trains</td></tr>
+    <tr><td>Instruction tuning, SFT (<a href="#s9">9</a>)</td><td>(prompt, response) pairs: written by people, converted from existing NLP datasets, or written by a language model</td><td>The next-token cross-entropy of 4A, counted on the response tokens only <span class="source">(Xiao &amp; Zhu 2025, Eq. 4.1 to 4.3)</span></td><td>A model that answers an instruction instead of continuing it. It can only imitate, and it is the starting point and the reference \(\pi_{\mathrm{ref}}\) of 10A and 10B</td></tr>
+    <tr><td>RLHF with PPO (<a href="#s10A">10A</a>)</td><td>Comparisons \((x, y^{+}, y^{-})\), which train a reward model; then the model's own sampled responses, scored by that reward model</td><td>Bradley–Terry loss for \(r_\phi\) <span class="source">(Ouyang et al. 2022, Eq. 1)</span>; then the clipped surrogate of PPO on the reward \(r_\phi - \beta\log(\pi_\theta/\pi_{\mathrm{ref}})\) <span class="source">(Schulman et al. 2017, Eq. 7; Ouyang et al. 2022, Eq. 2)</span></td><td>A model whose responses the reward model scores higher, held near \(\pi_{\mathrm{ref}}\). One of two routes to the KL-penalized objective of section 10; it needs a reward model, a value function and sampling during training</td></tr>
+    <tr><td>DPO (<a href="#s10B">10B</a>)</td><td>The same comparisons, used directly; nothing is sampled during training</td><td>Logistic loss on pairs, with \(\beta\log(\pi_\theta/\pi_{\mathrm{ref}})\) in the place of a reward <span class="source">(Rafailov et al. 2023, Eq. 7)</span></td><td>The other route to the objective of section 10: its closed-form optimum inserted into the Bradley–Terry model, so there is no reward model and no reinforcement learning loop. Sources disagree on whether 10A or 10B gives the better model <span class="source">(Rafailov et al. 2023, Sec. 1; Xu et al. 2024, abstract)</span></td></tr>
+    <tr><td>RL with verifiable rewards, GRPO (<a href="#s11">11</a>)</td><td>Prompts whose answers a program can check; \(G\) sampled responses per prompt, each scored by the check</td><td>The clipped surrogate of 10A, with the reward of each response standardized within its group as the advantage, minus \(\beta\) times the KL divergence from \(\pi_{\mathrm{ref}}\) <span class="source">(DeepSeek-AI 2025, Eq. 1 and 3)</span></td><td>A model that reasons step by step before it answers. The reinforcement learning of 10A without a value function and, for reasoning tasks, without a learned reward model; it trains the chain of thought that section 8 could only prompt for</td></tr>
+    <tr><td>LoRA (<a href="#s12">12</a>)</td><td>Not comparable: it has no training signal of its own and uses the data of whichever of 9 to 11 it is applied to</td><td>Not comparable: the loss is that of the step it is applied to. Only the trainable parameters change: \(W_0 + \frac{\alpha}{\rho}BA\) with \(W_0\) frozen <span class="source">(Hu et al. 2021, Eq. 3)</span></td><td>A pair of small matrices for each adapted weight matrix, which can be merged into \(W_0\) after training. Not a stage: a way to parameterize the update of 9, 10A, 10B or 11</td></tr>
+  </tbody>
+</table>
+</div>
+<!-- ANCHOR: wrap-up goes below this line when the map is finished:
+     h3 Unified view, or what separates the routes / h3 From the basics to real systems (dl.systems) /
+     h3 Common confusions / h3 What to read next -->
+
+<h3>Unified view</h3>
+<p>The routes do not reduce to one method, but most of the map is one loss applied to different data; this paragraph is a synthesis made for these notes from the equations of the sections it names. <a href="#s4A">Section 4A</a>, the output stack of <a href="#s4C">4C</a> and <a href="#s9">section 9</a> all minimize the next-token cross-entropy of <a href="#s1">section 1</a>: on unlabeled text, on pairs of an input text and an output text, and on prompts paired with responses. <a href="#s4B">Section 4B</a> applies the same cross-entropy at the corrupted positions only. <a href="#s10B">Section 10B</a> is again a loss computed from the model's log-probabilities of responses that are given to it. Only <a href="#s10A">10A</a> and <a href="#s11">11</a> leave this pattern: their signal is a reward for a response that the model has sampled itself, and it reaches the weights through the policy-gradient estimate of section 10A.</p>
+<p>What separates the branches is a different thing at each split, and the branches are not all comparable. After <a href="#s3">section 3</a> it is the mask \(\mathcal{S}_t\) and what is predicted; 4B defines no next-token distribution, so as a generator it is not comparable with 4A and 4C. After pretraining it is whether \(\theta\) changes: <a href="#s8">section 8</a> leaves it fixed, sections 9 to 11 change it, and deployed systems do both. After <a href="#s10">section 10</a> it is whether a reward model is fitted and sampled against (10A) or removed by algebra (10B); these two optimize the same objective and are comparable, and the sources disagree on which gives the better model (section 10B). <a href="#s12">Section 12</a> is not a route: it makes the weight updates of sections 9 to 11 cheaper.</p>
+
+<h3>From the basics to real systems</h3>
+<p>Each entry lists what the system adds on top of the sections above, as far as its makers have published it. All sources were read on 2026-12-24.</p>
+<dl class="systems">
+  <dt>ChatGPT</dt>
+  <dd>No paper describes the current models, so this entry is limited to what OpenAI's release notes say. They list "Thinking" models beside "Instant" ones, and call one model a "flagship reasoning model". Reasoning as a trained ability is the subject of <a href="#s11">section 11</a>; how these models were trained is not published. <span class="source">(<a href="https://help.openai.com/en/articles/9624314-model-release-notes">OpenAI Help Center, Model Release Notes</a>)</span></dd>
+  <dd>The notes describe models that do web research and work "across tools". In the terms of <a href="#s8">section 8</a>, text that is retrieved from outside is put into the context together with the request, and the weights do not change <span class="source">(<a href="https://arxiv.org/abs/2501.09223">Xiao &amp; Zhu 2025</a>, Sec. 3.2.5, for retrieved text in general; the release notes do not describe the mechanism)</span>.</dd>
+  <dd>Deployed assistants are generally given a system prompt, a text placed silently before the user's <span class="source">(<a href="https://web.stanford.edu/~jurafsky/slp3/1.pdf">Jurafsky &amp; Martin 2026</a>, Sec. 1.7)</span>: the prompting of section 8, written by the provider. The release notes also state that the current API models accept images as input, which is outside this map.</dd>
+  <dt>Llama</dt>
+  <dd>Llama 2 is the block of <a href="#s6">section 6</a> (pre-normalization with RMSNorm, SwiGLU, rotary positions), with the grouped-query attention of <a href="#s7">section 7</a> in its larger models <span class="source">(<a href="https://arxiv.org/abs/2307.09288">Touvron et al. 2023</a>, Sec. 2 and 2.2)</span>.</dd>
+  <dd>Llama 2-Chat adds the post-training stages one after the other: supervised fine-tuning (<a href="#s9">section 9</a>), then several rounds of RLHF (<a href="#s10A">section 10A</a>), in which rejection sampling is used beside PPO <span class="source">(Touvron et al. 2023, Fig. 4; rejection sampling is not explained in these notes)</span>.</dd>
+  <dd>Llama 4, of April 2025, uses a mixture of experts (section 6) and takes images as input by what its model card calls early fusion, which is outside this map. It is released as pretrained models and as instruction-tuned ones (section 9) <span class="source">(<a href="https://github.com/meta-llama/llama-models/blob/0e0b8c519242d5833d8c11bffc1232b77ad7f301/models/llama4/MODEL_CARD.md">meta-llama/llama-models, Llama 4 model card</a>)</span>.</dd>
+  <dt>DeepSeek-R1</dt>
+  <dd>Its base model, DeepSeek-V3, is a mixture-of-experts model (section 6) with 671 billion parameters of which 37 billion are active for a token, and it uses the multi-head latent attention of section 7 <span class="source">(<a href="https://arxiv.org/abs/2501.12948v2">Guo et al. 2025</a>, Supplementary A.1)</span>.</dd>
+  <dd>The first version, R1-Zero, applies the reinforcement learning of <a href="#s11">section 11</a> to the base model directly, without the supervised stage of section 9 <span class="source">(Guo et al. 2025, Sec. 1 and 2)</span>.</dd>
+  <dd>R1 wraps that step in a pipeline, to repair the poor readability and the mixing of languages in R1-Zero's reasoning: supervised fine-tuning on a few thousand examples of readable reasoning, then reinforcement learning, then a second round of supervised fine-tuning on data that also covers tasks without reasoning, then a second reinforcement learning stage that uses a reward model for helpfulness and harmlessness, as in section 10A <span class="source">(Guo et al. 2025, Sec. 3 and 3.1)</span>. Smaller models distilled from R1 were released with it <span class="source">(Sec. 1)</span>.</dd>
+  <dt>BERT in Google Search</dt>
+  <dd>The announcement says only that BERT models are applied "to both ranking and featured snippets". Presumably this is the fine-tuning of <a href="#s4B">section 4B</a>, the vectors with an output layer trained for the task, but the post does not say so, and it describes the state of 2019 <span class="source">(<a href="https://blog.google/products-and-platforms/products/search/search-language-understanding-bert/">Nayak 2019</a>)</span>.</dd>
+</dl>
+
+<h3>Common confusions</h3>
+<p>"A decoder-only model is the decoder of something, and an encoder feeds a decoder." In 4A and 4B there is one stack and no partner. The names survive from the two-stack design of 4C: "decoder" has come to mean a stack with the causal mask, which can generate, and "encoder" a stack with no mask, which returns vectors (sections <a href="#s4A">4A</a>, <a href="#s4B">4B</a> and <a href="#s4C">4C</a>; Devlin et al. 2019, Sec. 3; Jurafsky &amp; Martin 2026, Sec. 9.2).</p>
+<p>"Mask" means two unrelated things. The attention mask \(\mathcal{S}_t\) restricts which positions a position may read (<a href="#s3">sections 3</a> and 4A). The [MASK] token of BERT replaces input tokens that the model must recover (<a href="#s4B">section 4B</a>). BERT uses the second and not the first (Jurafsky &amp; Martin 2026, Sec. 9.2.1 and 9.3.1).</p>
+<p>"In-context learning trains the model on the examples." No weight changes, and the examples have to be supplied again with every request; what changes is only the text the fixed model is conditioned on. What the model does with the examples internally is still debated (<a href="#s8">section 8</a>; Brown et al. 2020, Sec. 2; Zhao et al. 2023, Sec. VI-B3).</p>
+<p>"Supervised fine-tuning uses a different loss from pretraining." It is the same next-token cross-entropy. What changes is the data, and that the tokens of the prompt are left out of the loss; "supervised" refers to each example carrying a target response (<a href="#s9">section 9</a>; Jurafsky &amp; Martin 2026, Sec. 8.1).</p>
+<p>"GRPO is reinforcement learning with verifiable rewards." They are separate things. GRPO is a way to compute the advantage, from a group of responses to the same prompt instead of from a value network; a verifiable reward is one source of the reward. The paper that introduced GRPO used a learned reward model, and DeepSeek-R1 used GRPO with a rule-based check (<a href="#s11">section 11</a>; Shao et al. 2024, Sec. 4.2; Guo et al. 2025, Sec. 2.2).</p>
+
+<h3>What to read next</h3>
+<p>In reading order, with the section each paper belongs to; all of them are among the PDFs in this folder or its archive. Vaswani et al. 2017, <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> (3, 4C). Radford et al. 2018, <a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">Improving Language Understanding by Generative Pre-Training</a> (4A), and Devlin et al. 2019, <a href="https://arxiv.org/abs/1810.04805">BERT</a> (4B). Brown et al. 2020, <a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners</a> (5, 8). Hoffmann et al. 2022, <a href="https://arxiv.org/abs/2203.15556">Training Compute-Optimal Large Language Models</a> (5). Touvron et al. 2023, <a href="https://arxiv.org/abs/2307.09288">Llama 2</a> (6, 7, and one whole pipeline from pretraining to RLHF), with Su et al. 2021, <a href="https://arxiv.org/abs/2104.09864">RoFormer</a>, for the rotary positions. Ouyang et al. 2022, <a href="https://arxiv.org/abs/2203.02155">Training language models to follow instructions with human feedback</a> (9, 10A). Rafailov et al. 2023, <a href="https://arxiv.org/abs/2305.18290">Direct Preference Optimization</a> (10B). Shao et al. 2024, <a href="https://arxiv.org/abs/2402.03300">DeepSeekMath</a>, Sec. 4 only, then Guo et al. 2025, <a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1</a> (11). Hu et al. 2021, <a href="https://arxiv.org/abs/2106.09685">LoRA</a> (12).</p>
+<p>For a second account of any section, the matching part of the overviews is the next step: Jurafsky &amp; Martin, chapter 7 for sections 1 to 4A and 7, chapter 9 for 4B, chapter 8 for 9 to 12; Xiao &amp; Zhu, chapter 3 for section 8 and chapter 4 for 9 to 10B; Zhao et al., Sec. II-A for section 5 and Sec. IV-B for section 6.</p>
+</section>
+
+<!-- Draws the roadmap map and builds the side contents list from the roadmap list. Keep it as it is. -->
+<script>
+/* Builds two things from what is already on the page, so the notes themselves need no extra markup:
+   1. the roadmap drawn as a map, from the nested list ol.roadmap;
+   2. a side table of contents that follows the reader.
+   The list is in reading order and is never reordered for the drawing. How the map reads it:
+   - a nested list holds the routes that split from its step; an item tagged alt starts a route,
+     and the items after it that are not tagged alt are that route's later steps;
+   - a route whose first item has class "side" stops where it ends;
+   - the steps after the nested list go on under the one route that is not "side";
+     if several routes are not "side" they join, and if all are "side" the steps go on from
+     the step where the routes split. */
+(function () {
+  'use strict';
+  var zh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
+  var road = document.querySelector('ol.roadmap');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function child(parent, sel) {
+    for (var i = 0; i < parent.children.length; i++) if (parent.children[i].matches(sel)) return parent.children[i];
+    return null;
+  }
+  function info(li) {
+    var title = child(li, '.rm-title'), num = child(li, '.rm-num'), relBox = child(li, '.rm-rel');
+    var sentence = '';
+    if (relBox) {
+      var copy = relBox.cloneNode(true), tag = child(copy, '.rel');
+      if (tag) copy.removeChild(tag);
+      sentence = copy.textContent.replace(/\s+/g, ' ').trim();
+    }
+    return {
+      done: li.classList.contains('done'), href: title ? title.getAttribute('href') : null,
+      num: num ? num.textContent.trim() : '', titleHTML: title ? title.innerHTML : '',
+      rel: relBox ? child(relBox, '.rel') : null, sentence: sentence, sub: child(li, 'ol'),
+      side: li.classList.contains('side')
+    };
+  }
+
+  /* ---------- 1. the roadmap as a map ---------- */
+  function makeNode(it) {
+    var linked = it.done && it.href;
+    var n = el(linked ? 'a' : 'div', 'rmap-node ' + (it.done ? 'done' : 'todo'));
+    if (linked) n.setAttribute('href', it.href);
+    if (it.rel) n.appendChild(it.rel.cloneNode(true));
+    n.appendChild(el('span', 'rmap-num', it.num));
+    var t = el('span', 'rmap-title');
+    t.innerHTML = it.titleHTML;
+    n.appendChild(t);
+    n.appendChild(el('span', 'rmap-state', it.done ? '\u25CF' : '\u25CB'));
+    if (it.sentence) n.title = it.sentence;
+    return n;
+  }
+  function newCol() { return { el: el('div', 'rmap-col'), blocks: [], side: false }; }
+  function addSteps(col, lis) { /* a column is a run of steps, top to bottom */
+    var cur = col.cont || col; /* the column the next step goes into */
+    lis.forEach(function (li) {
+      var it = info(li), n = makeNode(it);
+      cur.el.appendChild(n);
+      cur.blocks.push({ node: n });
+      if (it.sub) {
+        var f = makeFork(it.sub);
+        cur.el.appendChild(f.el);
+        cur.blocks.push(f);
+        var live = f.cols.filter(function (c) { return !c.side; });
+        if (live.length === 1) cur = live[0].cont; /* one route goes on: later steps continue under it */
+      }
+    });
+    col.cont = cur;
+    return col;
+  }
+  function makeFork(ol) { /* a fork is a row of columns, one per route */
+    var routes = [], r = null;
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li);
+      if (!r || (it.rel && it.rel.classList.contains('alt'))) { r = { lis: [], side: it.side }; routes.push(r); }
+      r.lis.push(li);
+    });
+    var f = { el: el('div', 'rmap-fork'), cols: [] };
+    routes.forEach(function (route) {
+      var c = addSteps(newCol(), route.lis);
+      c.side = route.side;
+      f.cols.push(c);
+      f.el.appendChild(c.el);
+    });
+    return f;
+  }
+  function liveOf(fork) { return fork.cols.filter(function (c) { return !c.side; }); }
+  function tails(col) { /* the steps a later step continues from */
+    var n = col.blocks.length, last = col.blocks[n - 1];
+    if (last.node) return [last.node];
+    var live = liveOf(last);
+    if (!live.length) return [col.blocks[n - 2].node]; /* every route stops: back to the step they split from */
+    return live.reduce(function (all, c) { return all.concat(tails(c)); }, []);
+  }
+  function edgesOf(col, out) {
+    col.blocks.forEach(function (b, i) {
+      var next = col.blocks[i + 1];
+      if (b.cols) b.cols.forEach(function (c) {
+        edgesOf(c, out);
+        if (c.side) tails(c).forEach(function (t) { out.push({ end: t }); });
+      });
+      if (!next) return;
+      if (b.node && next.node) out.push({ a: b.node, b: next.node });
+      else if (b.node) next.cols.forEach(function (c) { out.push({ a: b.node, b: c.blocks[0].node }); });
+      else if (!liveOf(b).length) out.push({ a: col.blocks[i - 1].node, b: next.node, around: b.el });
+      else liveOf(b).forEach(function (c) { tails(c).forEach(function (t) { out.push({ a: t, b: next.node, drop: b.el }); }); });
+    });
+    return out;
+  }
+  function draw(map, svg, edges) {
+    var box = map.getBoundingClientRect();
+    function at(n) {
+      var q = n.getBoundingClientRect();
+      return { l: q.left - box.left, t: q.top - box.top, b: q.bottom - box.top,
+               x: q.left + q.width / 2 - box.left, y: q.top + q.height / 2 - box.top };
+    }
+    function f(v) { return v.toFixed(1); }
+    var line = '" fill="none" stroke="currentColor" stroke-width="1.3"';
+    svg.setAttribute('width', map.scrollWidth);
+    svg.setAttribute('height', map.scrollHeight);
+    var paths = edges.map(function (e) {
+      if (e.end) { /* a side route stops: a short stem with a bar */
+        var s = at(e.end);
+        return '<path d="M' + f(s.x) + ' ' + f(s.b) + 'v9m-8 0h16' + line + '/>';
+      }
+      var a = at(e.a), b = at(e.b), tag = child(e.b, '.rel');
+      var y2 = (tag ? Math.min(at(tag).t, b.t) : b.t) - 2, d;
+      if (e.around) { /* no route goes on: leave the split step sideways and pass the branches on the left */
+        var g = at(e.around), xl = Math.min(g.l, a.l) - 16, yb = g.b + 14; /* below the bars that end the branches */
+        d = 'M' + f(a.l) + ' ' + f(a.y) + 'H' + f(xl + 10) + 'Q' + f(xl) + ' ' + f(a.y) + ' ' + f(xl) + ' ' + f(a.y + 10) +
+          'V' + f(yb - 10) + 'Q' + f(xl) + ' ' + f(yb) + ' ' + f(xl + 10) + ' ' + f(yb) + 'H' + f(b.x - 10) +
+          'Q' + f(b.x) + ' ' + f(yb) + ' ' + f(b.x) + ' ' + f(Math.min(yb + 10, y2)) + 'V' + f(y2);
+      } else {
+        var y1 = e.drop ? at(e.drop).b : a.b; /* a joining route first drops to the bottom of the fork */
+        d = 'M' + f(a.x) + ' ' + f(a.b) + 'L' + f(a.x) + ' ' + f(y1) +
+          'C' + f(a.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f(y2);
+      }
+      return '<path d="' + d + line + ' marker-end="url(#rmap-arrow)"/>';
+    });
+    svg.innerHTML = '<defs><marker id="rmap-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+      '<path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>' + paths.join('');
+  }
+  if (road && road.children.length) {
+    var trunk = addSteps(newCol(), Array.prototype.slice.call(road.children));
+    var fig = el('div', 'rmap-fig'), scroll = el('div', 'rmap-scroll'), map = el('div', 'rmap');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rmap-edges');
+    svg.setAttribute('aria-hidden', 'true');
+    map.setAttribute('role', 'group');
+    map.setAttribute('aria-label', zh ? '路线图' : 'Roadmap');
+    map.appendChild(svg);
+    map.appendChild(trunk.el);
+    scroll.appendChild(map);
+    fig.appendChild(scroll);
+    fig.appendChild(el('p', 'source rmap-legend', zh
+      ? '\u25CF 已写　\u25CB 未写　箭头末端的标签是这一步与上一步的关系；末端带短横线的路线到此为止。完整说明见下面的列表。'
+      : '\u25CF written  \u25CB upcoming. The tag at the end of each arrow is the relation to the step before; a route that ends in a short bar stops there. The list below has the full sentences.'));
+    road.parentNode.insertBefore(fig, road);
+    var edges = edgesOf(trunk, []);
+    var redraw = function () { draw(map, svg, edges); };
+    redraw();
+    if (window.ResizeObserver) { /* fonts and math change the box sizes after load */
+      var ro = new ResizeObserver(redraw);
+      ro.observe(map);
+      Array.prototype.forEach.call(map.querySelectorAll('.rmap-node'), function (n) { ro.observe(n); });
+    }
+    window.addEventListener('resize', redraw);
+    window.addEventListener('load', redraw);
+  }
+
+  /* ---------- 2. the side table of contents ---------- */
+  var nav = el('nav', 'toc'), top = el('ol'), targets = [];
+  nav.setAttribute('aria-label', zh ? '目录' : 'Contents');
+  nav.appendChild(el('p', 'toc-head', zh ? '目录' : 'Contents'));
+  nav.appendChild(top);
+  function entry(href, num, html, linked) {
+    var li = el('li'), a = el(linked ? 'a' : 'span', linked ? '' : 'todo');
+    if (linked) { a.setAttribute('href', href); targets.push(a); }
+    if (num) a.appendChild(el('span', 'toc-num', num));
+    var t = el('span');
+    t.innerHTML = html;
+    a.appendChild(t);
+    li.appendChild(a);
+    return li;
+  }
+  function heading(id) {
+    var h = document.querySelector('#' + id + ' > h2');
+    if (h) top.appendChild(entry('#' + id, '', h.innerHTML, true));
+  }
+  function steps(ol, into) {
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li), e = entry(it.href, it.num, it.titleHTML, it.done && !!it.href);
+      into.appendChild(e);
+      if (it.sub) { var sub = el('ol'); e.appendChild(sub); steps(it.sub, sub); }
+    });
+  }
+  heading('roadmap');
+  heading('notation');
+  if (road) steps(road, top);
+  heading('summary');
+  document.body.appendChild(nav);
+
+  var btn = el('button', 'toc-toggle', zh ? '目录' : 'Contents');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  function setOpen(open) {
+    document.body.classList.toggle('toc-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function () { setOpen(!document.body.classList.contains('toc-open')); });
+  var clicked = null; /* the entry just clicked: near the end of the page the scroll cannot bring its section to the top */
+  nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { clicked = a; setOpen(false); } });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { clicked = null; }, { passive: true }); });
+  document.body.appendChild(btn);
+
+  var waiting = false;
+  function spy() { /* mark the entry of the section being read */
+    waiting = false;
+    if (!targets.length) return;
+    var line = Math.min(160, window.innerHeight * 0.3), current = null, best = -Infinity;
+    var first = null, firstTop = Infinity, last = null, lastTop = -Infinity;
+    targets.forEach(function (a) { /* by position on the page, so the order of the list does not matter */
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (!t) return;
+      var y = t.getBoundingClientRect().top;
+      if (y <= line && y > best) { best = y; current = a; }
+      if (y < firstTop) { firstTop = y; first = a; }
+      if (y > lastTop) { lastTop = y; last = a; }
+    });
+    if (!current) current = first;
+    if (!current) return;
+    if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) {
+      var c = clicked && document.getElementById(clicked.getAttribute('href').slice(1));
+      current = c && c.getBoundingClientRect().top < window.innerHeight ? clicked : last;
+    }
+    targets.forEach(function (a) { a.classList.toggle('active', a === current); });
+    var r = current.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top) nav.scrollTop -= n.top - r.top + 16;
+    else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 16;
+  }
+  window.addEventListener('scroll', function () {
+    if (!waiting) { waiting = true; window.requestAnimationFrame(spy); }
+  }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>
