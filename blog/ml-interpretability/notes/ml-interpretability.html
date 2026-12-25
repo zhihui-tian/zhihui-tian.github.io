@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML interpretability</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+pre code { font-size: 88%; } /* quoted real code has long lines: about 95 characters fit */
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre { break-inside: avoid; } }
+:root { color-scheme: light; }
+
+/* ---- side table of contents (built by the script at the end of the page) ---- */
+nav.toc {
+  position: fixed; top: 2rem; left: max(1rem, calc(50% - 23rem - 15rem));
+  width: 12.5rem; max-height: calc(100vh - 4rem); overflow-y: auto;
+  font-size: 0.85rem; line-height: 1.45; color: #555;
+}
+nav.toc .toc-head { margin: 0 0 0.5em 0.6rem; font-weight: bold; color: #222; letter-spacing: 0.06em; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc ol ol { margin-left: 1.1rem; border-left: 1px solid #d0d0d0; }
+nav.toc li { margin: 0; }
+nav.toc li::before { content: none; }
+nav.toc a, nav.toc span.todo {
+  display: block; padding: 0.24em 0.3em 0.24em 0.6rem; border-left: 2px solid transparent;
+  color: inherit; text-decoration: none;
+}
+nav.toc a:hover { color: #000; text-decoration: underline; }
+nav.toc a.active { color: #000; font-weight: bold; border-left-color: #333; }
+nav.toc span.todo { color: #aaa; }
+nav.toc .toc-num { display: inline-block; min-width: 1.9em; }
+.toc-toggle { display: none; }
+/* the list stays on the left at every width; only its size changes */
+@media (max-width: 78rem) { /* no room in the margin: the text moves right to make space */
+  body { margin-left: 14.5rem; margin-right: 1rem; }
+  nav.toc { left: 1rem; }
+}
+@media (max-width: 50rem) { /* a narrow window, such as half a screen: a slimmer list */
+  body { margin-left: 10.6rem; margin-right: 0.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+  nav.toc { left: 0.5rem; width: 9.8rem; font-size: 0.8rem; }
+  nav.toc ol ol { margin-left: 0.8rem; }
+}
+@media (max-width: 40rem) { /* too narrow for both: the list opens from a button, still on the left */
+  body { margin-left: auto; margin-right: auto; }
+  nav.toc {
+    display: none; left: 0.8rem; top: 3.2rem; width: min(18rem, 80vw); padding: 0.8rem 0.6rem; font-size: 0.85rem;
+    background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); z-index: 20;
+  }
+  body.toc-open nav.toc { display: block; }
+  .toc-toggle {
+    display: block; position: fixed; top: 0.7rem; left: 0.8rem; z-index: 21; font: inherit; font-size: 0.85rem;
+    padding: 0.25em 0.8em; color: #222; background: #fff; border: 1px solid #999; border-radius: 3px; cursor: pointer;
+  }
+}
+
+/* ---- roadmap drawn as a map (built by the script from ol.roadmap) ---- */
+.rmap-fig { margin: 1.6em 0 1.4em; }
+.rmap-scroll { overflow-x: auto; padding: 1rem 0 0.5rem; }
+.rmap { position: relative; display: flex; justify-content: center; min-width: min-content; padding: 0 1.6rem; }
+.rmap svg.rmap-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: #777; }
+.rmap-col { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+.rmap-fork { display: flex; align-items: flex-start; justify-content: center; gap: 1.5rem; }
+.rmap-node {
+  position: relative; z-index: 1; display: block; box-sizing: border-box; width: 12.5rem;
+  padding: 0.8em 0.7em 0.6em; text-align: center; font-size: 0.95rem; line-height: 1.4;
+  color: #111; background: #fff; border: 1.5px solid #333; border-radius: 4px; text-decoration: none;
+}
+a.rmap-node:hover { background: #f1f1ec; }
+.rmap-node.todo { color: #999; background: #fcfcfb; border: 1.5px dashed #aaa; }
+.rmap-node .rmap-num { font-weight: bold; margin-right: 0.45em; }
+.rmap-node .rmap-state { margin-left: 0.35em; }
+.rmap-node.done .rmap-state { color: #2a6f4e; }
+.rmap-node .rel { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); margin: 0; background: #fff; }
+p.rmap-legend { margin: 0.2em 0 0; text-align: center; }
+@media (max-width: 50rem) { .rmap-node { width: 10.4rem; font-size: 0.9rem; } .rmap-fork { gap: 1rem; } }
+
+@media print {
+  nav.toc, .toc-toggle { display: none !important; }
+  body { margin-left: auto; margin-right: auto; }
+  .rmap-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<h1>ML interpretability</h1>
+<p class="author">Started 2026-12-24</p>
+
+<!-- ============ 1. ROADMAP (always first; update with every chunk) ============ -->
+<section id="roadmap">
+<h2>Roadmap</h2>
+<p>A trained network can give good answers while its millions of weights say nothing about why. Interpretability tries to explain a model's behaviour in terms a person can understand and check.</p>
+
+<ol class="roadmap">
+<li class="done"><span class="rm-num">1</span><a class="rm-title" href="#s1">What counts as an explanation</a>
+  <span class="rm-rel"><span class="rel">prereq</span>Sets out the distinctions that separate the routes below. Three routes toward the same goal split from here. <span class="source">(Molnar, ch. 4; the three-way split follows Sharkey et al., Sec. 1.1.1)</span></span>
+<ol>
+<li class="done side"><span class="rm-num">2A</span><a class="rm-title" href="#s2A">Interpretable by design</a>
+  <span class="rm-rel"><span class="rel alt">alt</span>Same goal, reached by restricting the model to a readable form, which limits which models you can use. <span class="source">(Molnar, ch. 4; Sharkey et al., Sec. 1.1.1)</span></span></li>
+<li class="done"><span class="rm-num">2B</span><a class="rm-title" href="#s2B">Input attribution</a>
+  <span class="rm-rel"><span class="rel alt">alt</span>Same goal, for a model that is already trained: divides the difference between one prediction and a baseline among the input features. It does not describe the internal computation. Step 6 borrows its gradient idea. <span class="source">(Molnar, ch. 4 and 28; Bereska &amp; Gavves, Sec. 2)</span></span></li>
+<li class="done"><span class="rm-num">2C</span><a class="rm-title" href="#s2C">Looking inside: components and representations</a>
+  <span class="rm-rel"><span class="rel alt">alt</span>Same goal, reached by studying the network's internals: neurons, attention heads, layers, and the activations they produce. The methods of steps 5 and 6 need only this step, not steps 3 and 4. <span class="source">(Bereska &amp; Gavves, Sec. 3.2; Sharkey et al., Sec. 2.1.2)</span></span></li>
+<li class="done"><span class="rm-num">3</span><a class="rm-title" href="#s3">Features as directions, and superposition</a>
+  <span class="rm-rel"><span class="rel">prereq</span>Two hypotheses about how activations encode concepts. 4A uses the first, 4B uses both. <span class="source">(Bereska &amp; Gavves, Sec. 3.2; Sharkey et al., Sec. 2.1.2)</span></span>
+<ol>
+<li class="done"><span class="rm-num">4A</span><a class="rm-title" href="#s4A">Concept probes</a>
+  <span class="rm-rel"><span class="rel alt">alt</span>One of two ways to find the directions of step 3: starts from a concept you name and labelled examples of it, so it only finds what you looked for. <span class="source">(Sharkey et al., Sec. 2.2; Molnar, ch. 29)</span></span></li>
+<li class="done"><span class="rm-num">4B</span><a class="rm-title" href="#s4B">Sparse autoencoders</a>
+  <span class="rm-rel"><span class="rel alt">alt</span>The other way: starts from the network's activations, without labels, and learns more directions than there are dimensions, which methods like PCA cannot do. What each direction means must then be worked out. <span class="source">(Sharkey et al., Sec. 2.1.2; Bereska &amp; Gavves, Sec. 4.2)</span></span></li>
+</ol></li>
+<li class="done"><span class="rm-num">5</span><a class="rm-title" href="#s5">Causal interventions</a>
+  <span class="rm-rel"><span class="rel fix">fix</span>Fixes a limitation of 4A, and of labelling 4B's features from examples: both show correlation, not what the network uses. <span class="source">(Sharkey et al., Sec. 2.1.3 and 2.2.3; Bereska &amp; Gavves, Sec. 4.3)</span></span></li>
+<li class="done"><span class="rm-num">6</span><a class="rm-title" href="#s6">Circuits</a>
+  <span class="rm-rel"><span class="rel">combine</span>Takes the components of 2C or the features of 4B as nodes and the interventions of 5 as tests, to describe how a network does a task, then validates that description. Applies the gradient idea of 2B to internal components as a fast approximation of 5. <span class="source">(Sharkey et al., Sec. 2.1.4 and 2.3; Bereska &amp; Gavves, Sec. 3.3 and 4.3.3)</span></span></li>
+</ol></li>
+</ol>
+<p class="source">Overviews (accessed 2026-12-24): <a href="https://christophm.github.io/interpretable-ml-book/overview.html">Molnar, <i>Interpretable Machine Learning</i>, ch. 4</a>, with ch. 28 and 29; <a href="https://arxiv.org/html/2404.14082v3">Bereska &amp; Gavves (2024)</a>; <a href="https://arxiv.org/html/2501.16496v1">Sharkey et al. (2025)</a>; <a href="https://ar5iv.labs.arxiv.org/html/2207.13243">Räuker et al., <i>Toward Transparent AI</i></a>, used only to compare divisions. They divide the field differently. This map follows the three threads of Sharkey et al. Molnar splits by-design from post-hoc, then model-agnostic from model-specific, and has no chapter on circuits. Bereska &amp; Gavves treat concept-based work (4A) as a paradigm separate from mechanistic interpretability, while Sharkey et al. place it inside. Räuker et al. sort methods by network part and leave out input attribution.</p>
+
+<h3>Where this is used</h3>
+<dl class="systems">
+  <dt>InterpretML (route 2A)</dt>
+  <dd>An open-source package whose Explainable Boosting Machine is a model for tabular data that can be read directly. <span class="source">(<a href="https://github.com/interpretml/interpret">project README</a>, accessed 2026-12-24)</span></dd>
+  <dt>SHAP (route 2B)</dt>
+  <dd>A Python library that explains individual predictions of a trained model by scoring each input feature. <span class="source">(<a href="https://github.com/shap/shap">project README</a>, accessed 2026-12-24)</span></dd>
+  <dt>Gemma Scope 2 (route 2C, step 4B)</dt>
+  <dd>Google DeepMind's open set of tools for looking inside its Gemma 3 language models. <span class="source">(<a href="https://deepmind.google/blog/gemma-scope-2-helping-the-ai-safety-community-deepen-understanding-of-complex-language-model-behavior">DeepMind blog</a>, accessed 2026-12-24)</span></dd>
+  <dt>Neuronpedia (route 2C, steps 4 to 6)</dt>
+  <dd>An open-source website for exploring and steering the internals of language models. <span class="source">(<a href="https://docs.neuronpedia.org/">documentation</a>, accessed 2026-12-24)</span></dd>
+</dl>
+</section>
+
+<!-- ============ 2. NOTATION ============ -->
+<section id="notation">
+<h2>Notation</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>\(f(x)\)</td><td>the output of the trained model for input \(x\)</td></tr>
+    <tr><td>\(x=(x_1,\dots,x_n)\)</td><td>one input with \(n\) features</td></tr>
+    <tr><td>\(x'\)</td><td>a baseline input, standing for "no information"</td></tr>
+    <tr><td>\(\beta\)</td><td>a constant (bias) term</td></tr>
+    <tr><td>\(s_i(x_i)\)</td><td>a function of feature \(i\) alone (written \(f_i\) in the literature)</td></tr>
+    <tr><td>\(z\)</td><td>an input drawn at random from the data</td></tr>
+    <tr><td>\(S\)</td><td>a subset of the features; \(z_S\), \(x_S\) are the values of those features</td></tr>
+    <tr><td>\(v(S)\)</td><td>the expected output when only the features in \(S\) are known</td></tr>
+    <tr><td>\(\phi_i\)</td><td>the attribution: the share of the prediction assigned to feature \(i\)</td></tr>
+    <tr><td>\(\phi_0\)</td><td>the starting value from which attributions are counted</td></tr>
+    <tr><td>\(\alpha\)</td><td>position along the path from \(x'\) to \(x\), from 0 to 1</td></tr>
+    <tr><td>\(m\)</td><td>number of steps used to approximate an integral</td></tr>
+    <tr><td>\(h\in\mathbb{R}^d\)</td><td>the activations at one place in the network for one input; \(h_j\) is neuron \(j\)</td></tr>
+    <tr><td>\(d\)</td><td>number of dimensions (neurons) of \(h\)</td></tr>
+    <tr><td>\(K\)</td><td>number of features, or size of a dictionary</td></tr>
+    <tr><td>\(u_k\)</td><td>direction of feature \(k\) in activation space</td></tr>
+    <tr><td>\(a_k\)</td><td>how strongly feature \(k\) is active</td></tr>
+    <tr><td>\(W\)</td><td>matrix whose columns are the directions \(u_k\)</td></tr>
+    <tr><td>\(\hat h,\ \hat a\)</td><td>reconstructed or estimated \(h\) and \(a\)</td></tr>
+    <tr><td>\(c\)</td><td>label: 1 if a concept is present, 0 if not</td></tr>
+    <tr><td>\(w,\ b\)</td><td>weights and bias of a probe (\(b\) is also the bias in 3 and 4B)</td></tr>
+    <tr><td>\(\lambda\)</td><td>strength of a sparsity penalty</td></tr>
+    <tr><td>\(\mathcal{L}\)</td><td>a loss</td></tr>
+    <tr><td>\(x^{\text{clean}},\ x^{\text{corr}}\)</td><td>the two inputs compared in patching, with activations \(h^{\text{clean}},\ h^{\text{corr}}\)</td></tr>
+    <tr><td>\(f(x\mid h\leftarrow h^*)\)</td><td>the output for \(x\) when \(h\) is overwritten with \(h^*\)</td></tr>
+    <tr><td>\(M\)</td><td>a single number read from the output, such as a score difference</td></tr>
+    <tr><td>\(G,\ C\)</td><td>the full computational graph, and a circuit within it</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ============ 3. SECTIONS (one per map step, in map order) ============ -->
+<section id="s1">
+<h2>1. What counts as an explanation</h2>
+<p class="where">Where this sits: the shared starting point. The three routes that follow differ in what they explain and in what they need from the model, so those distinctions come first.</p>
+<p>"Why did the model predict this?" can be several different questions. You may want to know which inputs mattered for one sample, how a feature affects predictions in general, or what the network computes on the way to its answer. A method usually answers one of these, so its result should not be read as an answer to another.</p>
+<p>There is no agreed mathematical definition. Molnar works from two verbal ones:</p>
+<div class="definition">"Interpretability is the degree to which a human can understand the cause of a decision." (Biran and Cotton, 2017)<br>"A method is interpretable if a user can correctly and efficiently predict the method's results." (Kim, Khanna and Koyejo, 2016) <span class="source">Both quoted in <a href="https://christophm.github.io/interpretable-ml-book/interpretability.html">Molnar, ch. 2</a>.</span></div>
+<p>The second is the more useful in practice because it can be tested: if you understand the model, you should be able to say what it will do next.</p>
+<p>Three distinctions place any method. The first is <b>when</b> interpretability enters: by design, by training a model that is readable to begin with, or post hoc, by analysing a model after training. The second is <b>access</b>: model-agnostic methods only feed inputs and read outputs, while model-specific ones use the inside of the model, such as gradients or activations. The third is <b>scope</b>: a local method explains one prediction, a global one describes behaviour over a dataset. <span class="source">(<a href="https://christophm.github.io/interpretable-ml-book/overview.html">Molnar, ch. 4</a>)</span></p>
+<figure class="narrow">
+  <img src="https://christophm.github.io/interpretable-ml-book/images/taxonomy.jpg" alt="Tree: ML interpretability splits into by-design and post-hoc; post-hoc into model-agnostic and model-specific; model-agnostic into local and global">
+  <figcaption>The three distinctions as a tree. Route 2A is the "by-design" box. Route 2B falls in both boxes under "post-hoc": SHAP can be model-agnostic, integrated gradients is model-specific. Route 2C is model-specific. <span class="source">(Molnar, Fig. 4.1, <a href="https://christophm.github.io/interpretable-ml-book/overview.html">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>One more distinction runs through all the steps. An explanation is <i>plausible</i> if it looks convincing to a person, and <i>faithful</i> if it matches what the model actually computes. The two are easy to confuse: Sharkey et al. note that it is often hard to tell faithful explanations of network components from merely plausible ones, and that published interpretations have later turned out to be false. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.1.4</a>)</span></p>
+<p>This step gives a way to ask what a method claims. It does not say how to obtain an explanation; the three routes do.</p>
+<p class="next">Next: 2A, the first of the three routes, which avoids the gap between model and explanation by making the model itself readable.</p>
+</section>
+
+<section id="s2A">
+<h2>2A. Interpretable by design</h2>
+<p class="where">Where this sits: the first of three alternative routes from step 1. All three want an account of the model that a person can follow. This one bets that you can choose a readable model in the first place. No later step builds on it.</p>
+<p>If the form of the model is restricted enough, the model is its own explanation, and nothing has to be reconstructed afterwards. Linear regression is the simplest case, since each coefficient says what a feature does. The question is how far the restriction can be loosened before the model stops being readable. Additive models are a good answer: each feature may act through any curve, however nonlinear, but the features may only be added together.</p>
+<p>A generalized additive model has the form</p>
+$$ g\big(\mathbb{E}[y]\big) = \beta + s_1(x_1) + s_2(x_2) + \dots + s_n(x_n) $$
+<p>where \(y\) is the target and \(g\) is a fixed link function, which for plain regression can be the identity and for classification is typically the logistic link. The equation says that the effect of a feature depends on that feature alone, so one plot of \(s_i\) against \(x_i\) shows everything the model does with it. In a neural additive model, each \(s_i\) is a small neural network and all of them are trained together by backpropagation. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2004.13912">Agarwal et al., 2020, Eq. 1 and Sec. 1</a>)</span></p>
+<pre><code>individual_outputs = self.calc_outputs(x, training=training)
+stacked_out = tf.stack(individual_outputs, axis=-1)
+training = self._true if training else self._false
+dropout_out = tf.nn.dropout(
+    stacked_out,
+    rate=tf.cond(training, lambda: self._feature_dropout, lambda: 0.0))
+out = tf.reduce_sum(dropout_out, axis=-1)
+return out + self._bias</code></pre>
+<p class="source">Source: <a href="https://github.com/google-research/google-research/blob/b58316bfe718ba898b4a6f332624186b17140061/neural_additive_models/models.py#L241-L248">google-research/google-research, neural_additive_models/models.py, lines 241 to 248</a>, commit b58316bfe718ba898b4a6f332624186b17140061 (official implementation, Apache 2.0 license).</p>
+<p>Here <code>individual_outputs</code> holds the values \(s_i(x_i)\), one from each feature's own network, and <code>self._bias</code> is \(\beta\); the sum on the second-to-last line is the whole model. The dropout lines are not part of the equation: during training they randomly remove entire features, as regularization.</p>
+<figure class="narrow">
+  <img src="https://ar5iv.labs.arxiv.org/html/2004.13912/assets/Fico_deep.png" alt="Grid of 24 curves, one per input feature, showing its contribution to a predicted credit score">
+  <figcaption>A complete model on one page: a neural additive model that predicts a credit score. Each panel is one \(s_i\), and the prediction is the sum of the 24 readings plus a constant. In the first panel, a longer credit history raises the score steeply at first and then levels off. Darker red bands mark where there is more training data, so the curve deserves less trust in the pale regions. <span class="source">(Agarwal et al., 2020, Fig. A.4, <a href="https://ar5iv.labs.arxiv.org/html/2004.13912">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>What you get is an explanation that is faithful by construction: the authors call the curves "an exact description of how NAMs compute a prediction". The cost is the restriction. An additive model cannot represent an interaction, where the effect of one feature depends on the value of another, and the authors note that adding interactions may make the model less readable. How much accuracy this costs depends on the data. In their tests, the error on the FICO credit data was 3.49 against 3.32 for an unrestricted network (linear regression: 4.34), and on California housing 0.56 against 0.49 (linear regression: 0.73). <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2004.13912">Agarwal et al., 2020, Table 1, RMSE, lower is better; Sec. 2.1 and 6</a>)</span></p>
+<p>Researchers disagree about how often a black box is needed at all. Rudin argues that a general trade-off between accuracy and interpretability is a myth, particularly for structured data with meaningful features, and that high-stakes decisions should use interpretable models. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/1811.10154">Rudin, 2019, Sec. 2</a>)</span> Bear in mind, too, that a readable input is assumed: a curve over a single pixel value explains little.</p>
+<p class="next">Next: 2B, an alternative route rather than a repair of this one. It leaves the model unrestricted and explains its predictions afterwards.</p>
+</section>
+
+<section id="s2B">
+<h2>2B. Input attribution</h2>
+<p class="where">Where this sits: the second route from step 1. The goal is the same as in 2A, but the model is already trained and may have any form. The route bets that a useful account can be given in terms of the inputs alone, and gives up describing the computation in between.</p>
+<p>In 2A the prediction was a sum of per-feature terms because the model was built that way. Attribution asks for such a sum for a single prediction of a model that is not additive. A sum needs a starting point, so the question becomes: the model gives \(f(x)\) here and some reference value when it has no information; how much of the difference is due to each feature? The reference is called the baseline. Without one, "how much did this feature contribute" has no answer, because a contribution is always relative to that feature being absent.</p>
+<p>Both methods below produce numbers \(\phi_i\) that add up to that difference, exactly so before any numerical approximation. They differ in how they get from the baseline to \(x\).</p>
+<p><b>Shapley values</b> switch features on one at a time. Let \(v(S)=\mathbb{E}[f(z)\mid z_S=x_S]\) be the expected output when only the features in \(S\) are known. Adding feature \(i\) changes this value, but by an amount that depends on which features are already known. The Shapley value averages that change over every order in which the features could be added:</p>
+$$ \phi_i = \sum_{S \subseteq \{1,\dots,n\} \setminus \{i\}} \frac{|S|!\,(n-|S|-1)!}{n!} \Big[ v(S\cup\{i\}) - v(S) \Big], \qquad f(x) = \phi_0 + \sum_{i=1}^{n} \phi_i $$
+<p>The bracket is the change caused by learning feature \(i\), and the fraction is the share of orderings in which exactly the features in \(S\) come before it. The starting value is \(\phi_0=\mathbb{E}[f(z)]\), the average prediction. The reason for this particular average is a uniqueness result: among additive attributions, it is the only one that adds up correctly, gives nothing to absent features, and never lowers a feature's share when a model comes to rely on it more. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/1705.07874">Lundberg &amp; Lee, 2017</a>: weights as in Eq. 4, \(v\) from Sec. 4 and Eq. 9, the sum from Eq. 5, uniqueness from Theorem 1)</span></p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/1705.07874/assets/number_line.svg" alt="Number line from the average prediction to the prediction f(x), with one arrow per feature">
+  <figcaption>One ordering of four features. Start at the average prediction \(E[f(z)]\); each arrow is the change when one more feature becomes known, and the last lands on \(f(x)\). Blue arrows raise the output, the red one lowers it. The Shapley value averages each arrow over all orderings. <span class="source">(Lundberg &amp; Lee, 2017, Fig. 1, <a href="https://ar5iv.labs.arxiv.org/html/1705.07874">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p><b>Integrated gradients</b> change all features together, moving in a straight line from a baseline input \(x'\) to \(x\), and add up the gradient along the way:</p>
+$$ \phi_i = (x_i - x'_i) \int_0^1 \frac{\partial f\big(x' + \alpha\,(x-x')\big)}{\partial x_i}\, d\alpha, \qquad \sum_{i=1}^{n} \phi_i = f(x) - f(x') $$
+<p>Each feature gets the distance it moved times the average slope it met on the way. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/1703.01365">Sundararajan, Taly &amp; Yan, 2017, Eq. 1 and Proposition 1</a>)</span></p>
+<p>This has a familiar physical counterpart. The force on a particle is the negative gradient of its potential energy, and the energy difference between two positions is found by integrating the gradient along a path between them. Splitting that integral into its three spatial components says how much each coordinate contributed. Here the model output plays the part of the energy and the features are the coordinates. As in physics, the total does not depend on the path, but the split between coordinates does, so the straight line is a choice.</p>
+<p>Why not simply use the gradient at \(x\)? Because a network can be flat there. The paper's example is \(f(x)=1-\mathrm{ReLU}(1-x)\) with baseline 0 and input 2. The output rises from 0 to 1 and then stays constant, so the gradient at \(x=2\) is zero and would give the only feature no credit. Integrating from the baseline passes through the region where the output rose, and gives it 1. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/1703.01365">Sundararajan et al., 2017, Sec. 2.1</a>)</span></p>
+<pre><code>  # Scale input and compute gradients.
+  scaled_inputs = [baseline + (float(i)/steps)*(inp-baseline) for i in range(0, steps+1)]
+  predictions, grads = predictions_and_gradients(scaled_inputs, target_label_index)  # shapes: &lt;steps+1&gt;, &lt;steps+1, inp.shape&gt;
+  
+  # Use trapezoidal rule to approximate the integral.
+  # See Section 4 of the following paper for an accuracy comparison between
+  # left, right, and trapezoidal IG approximations:
+  # "Computing Linear Restrictions of Neural Networks", Matthew Sotoudeh, Aditya V. Thakur
+  # https://arxiv.org/abs/1908.06214
+  grads = (grads[:-1] + grads[1:]) / 2.0
+  avg_grads = np.average(grads, axis=0)
+  integrated_gradients = (inp-baseline)*avg_grads  # shape: &lt;inp.shape&gt;</code></pre>
+<p class="source">Source: <a href="https://github.com/ankurtaly/Integrated-Gradients/blob/627ff162e9992ce551cb8079089f3e97fac790a3/IntegratedGradients/integrated_gradients.py#L77-L88">ankurtaly/Integrated-Gradients, IntegratedGradients/integrated_gradients.py, lines 77 to 88</a>, commit 627ff162e9992ce551cb8079089f3e97fac790a3 (official implementation, no license stated).</p>
+<p>In the code, <code>inp</code> is \(x\), <code>baseline</code> is \(x'\), <code>steps</code> is \(m\), and <code>predictions_and_gradients</code> returns \(f\) and its gradient at every point on the line. The last line is the equation, with the integral replaced by an average. The paper's own approximation (Eq. 3) is a plain sum of gradients; the code uses the trapezoidal rule instead. The function defaults to 50 steps and an all-zero baseline; the paper suggests 20 to 300 steps, and checking that the attributions add up to \(f(x)-f(x')\).</p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/1703.01365/assets/Figures/GAS/W2OneHot/attr-vis-atoms.png" alt="A molecule, a summary of attributions by group, and a heatmap of attribution per atom">
+  <figcaption>Integrated gradients on a graph network that predicts whether a molecule is active against a biological target. The baseline sets all atom and atom-pair features to zero. In the heatmap, each column is an atom (numbered as in the drawing) and each row an element; red raises the prediction, blue lowers it. The two nitrogens (7 and 12) are among the strongest. The printed groups sum to 1.04 while the score is 0.98; the paper does not comment on this, and the approximated integral is a possible reason (not verified). <span class="source">(Sundararajan et al., 2017, Fig. 6 and Sec. 6.5, <a href="https://ar5iv.labs.arxiv.org/html/1703.01365">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The two methods need different things. Shapley values only need to call the model, so they work on any model, but the exact sum runs over every subset of features and is nearly always approximated by sampling. <span class="source">(<a href="https://christophm.github.io/interpretable-ml-book/shapley.html">Molnar, ch. 17</a>)</span> Integrated gradients need a differentiable model and cost a few dozen to a few hundred gradient evaluations.</p>
+<p>Three limits matter when reading the results. First, the numbers depend on the baseline, so the same prediction can be divided differently. Second, an attribution is not a sensitivity: a positive Shapley value does not mean that increasing the feature would increase the prediction. Third, common implementations fill in unknown features as if features were independent. When they are correlated, the model is queried on inputs that cannot occur, such as alloy compositions whose fractions do not sum to one. <span class="source">(<a href="https://christophm.github.io/interpretable-ml-book/pixel-attribution.html">Molnar, ch. 28</a> for the first, <a href="https://christophm.github.io/interpretable-ml-book/shapley.html">ch. 17</a> for the other two; the alloy example is this note's own)</span></p>
+<p>Attributions can also look right without being right. Adebayo et al. replaced a trained image network's weights with random ones, layer by layer, and compared the attribution maps before and after. Plain gradients changed, but Guided Backpropagation, another gradient-based method, barely changed until the layers closest to the input were randomized, so its maps say little about what the upper layers learned. This is the difference between plausible and faithful from section 1. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/1810.03292">Adebayo et al., 2018, Sec. 3.1</a>)</span></p>
+<p>Even a faithful attribution stops at the inputs. It can say that a nitrogen atom mattered, not what the network computed from it.</p>
+<p class="next">Next: 2C, the third route, which splits from step 1 like 2A and 2B but opens the network up. Steps 3 to 6 all continue from there.</p>
+</section>
+
+<section id="s2C">
+<h2>2C. Looking inside: components and representations</h2>
+<p class="where">Where this sits: the third route from step 1, splitting off where 2A and 2B did. The goal is the same, but this route studies what happens between input and output. It bets that the network's internals can be understood piece by piece, and it gives up working with models whose internals you cannot access. Steps 3 to 6 all go on from here; steps 5 and 6 need nothing more than this one.</p>
+<p>Attribution stopped at the inputs. Yet nothing between input and output is hidden: every intermediate number can be recorded, and even overwritten. The difficulty is that there are far too many of them, so the first question is which pieces are worth looking at. The obvious candidates are the parts the architecture already provides.</p>
+<p>Run the model on one input and stop at one place inside it. The numbers found there form the activation vector \(h \in \mathbb{R}^d\), and one entry \(h_j\) is a <b>neuron</b>. The word is usually kept for places where a nonlinearity such as ReLU acts on each entry separately, because that is what makes the individual axes special. <span class="source">(<a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al., 2022, "Privileged vs Non-privileged Bases"</a>)</span> Larger parts are whole <b>layers</b> and, in a transformer, <b>attention heads</b>.</p>
+<p>A transformer, the architecture behind language models, processes a text as a row of tokens (words or pieces of words) and keeps one vector for each. That running vector is called the <b>residual stream</b>. It starts as the token's embedding, a learned vector for the token. Each layer then reads the stream, computes something, and adds its result back. Two kinds of layer alternate. An attention layer consists of several heads working in parallel, each of which moves information from one token's stream to another's. An MLP layer, an ordinary fully connected network, works on each token separately. Nothing is overwritten, so the stream is a sum:</p>
+$$ h^{(\ell)} = h^{(0)} + \sum_{r} o_r $$
+<p>Here \(h^{(0)}\) is the embedding, \(h^{(\ell)}\) is the stream after \(\ell\) layers, and \(o_r\) is the output of component \(r\), with the sum running over all heads and MLP layers up to that point. The equation says that the stream is a shared channel: a late component can read what an early one wrote, and each component's contribution is a separate term that can be examined or removed. <span class="source">(<a href="https://transformer-circuits.pub/2021/framework/index.html">Elhage et al., 2021, "Virtual Weights and the Residual Stream as a Communication Channel" and "Attention Heads are Independent and Additive"</a>; stated there in words, written as a formula here)</span></p>
+<pre><code>class Block(nn.Module):
+
+    def __init__(self, config):
+        super().__init__()
+        self.ln_1 = LayerNorm(config.n_embd, bias=config.bias)
+        self.attn = CausalSelfAttention(config)
+        self.ln_2 = LayerNorm(config.n_embd, bias=config.bias)
+        self.mlp = MLP(config)
+
+    def forward(self, x):
+        x = x + self.attn(self.ln_1(x))
+        x = x + self.mlp(self.ln_2(x))
+        return x</code></pre>
+<p class="source">Source: <a href="https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L94-L106">karpathy/nanoGPT, model.py, lines 94 to 106</a>, commit 3adf61e154c3fe3fca428ad6bc3818b27a3b8291 (well-known minimal reimplementation of GPT-2, MIT license).</p>
+<p>In the code, <code>x</code> is the residual stream \(h\), not the model input, and the two <code>x = x + ...</code> lines add the outputs \(o_r\) of the attention layer and the MLP. <code>LayerNorm</code> rescales the stream before each read, a step the equation leaves out. The full model applies a stack of these blocks and then turns the final stream into scores for the next token.</p>
+<p>With the parts named, the natural plan is to work out what each neuron stands for. Sometimes this succeeds. A neuron that responds to one recognizable thing is called <b>monosemantic</b>, and image networks contain convincing examples, such as neurons that detect curves. Many others are <b>polysemantic</b>: they respond to several unrelated things.</p>
+<figure>
+  <img src="https://distill.pub/2020/circuits/zoom-in/images/polysemantic.png" alt="Three synthetic images that activate one neuron: cat faces, car fronts, and cat legs">
+  <figcaption>One neuron, three meanings. Each image was generated to excite the same neuron of the image network InceptionV1. It responds to cat faces, to the fronts of cars, and to cat legs. The authors checked that it is not detecting something these share. <span class="source">(Olah et al., 2020, "Polysemantic Neurons", neuron 4e:55, <a href="https://distill.pub/2020/circuits/zoom-in/">source</a>, accessed 2026-12-25)</span></figcaption>
+</figure>
+<p>This blocks the plan, because meanings multiply along connections. If a neuron with five meanings feeds another with five, that one weight stands for 25 possible relations that cannot be told apart. <span class="source">(<a href="https://distill.pub/2020/circuits/zoom-in/">Olah et al., 2020, "Polysemantic Neurons"</a>)</span> Attention heads have been found to be polysemantic as well, and whole layers appear too coarse a unit. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.1.2</a>)</span></p>
+<p>This step gives access: named places to read from and write to, which is enough to ask where in the network something happens. It leaves open what the right unit of meaning is.</p>
+<p class="next">Next: 3, a prerequisite for 4A and 4B. It proposes a different unit, a direction in activation space instead of a single neuron, and an explanation of why neurons are polysemantic.</p>
+</section>
+
+<section id="s3">
+<h2>3. Features as directions, and superposition</h2>
+<p class="where">Where this sits: a prerequisite on route 2C. It supplies the two hypotheses that the next steps rest on. Concept probes (4A) use the first, sparse autoencoders (4B) use both. Steps 5 and 6 can be carried out without either.</p>
+<p>Section 2C ended with neurons that mean several things at once. One explanation is that the network does have clean units of meaning, and we were looking along the wrong axes. Call such a unit a <b>feature</b>: a property of the input that the network represents, such as "this is a curve" or "this text is in French". There is no agreed definition; the main paper on the subject weighs three and commits to none. <span class="source">(<a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al., 2022, "What are Features?"</a>)</span></p>
+<p>The <b>linear representation hypothesis</b> says that a feature corresponds to a direction \(u_k\) in activation space, and that its strength \(a_k\) is how far the activation extends along that direction. A neuron is then only the special case where \(u_k\) happens to lie along an axis. The <b>superposition hypothesis</b> adds that a network stores more features than it has dimensions, \(K &gt; d\).</p>
+<p>The second claim sounds impossible, since only \(d\) directions can be mutually perpendicular. Two facts make room for it. In high dimensions there are vastly more directions that are <i>almost</i> perpendicular, a number that grows exponentially with \(d\). And features are typically <b>sparse</b>: on any given input, nearly all of them are absent. Overlapping directions only cause trouble when the features that overlap are active together, which rarely happens. <span class="source">(<a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al., 2022, "The Superposition Hypothesis"</a>)</span></p>
+<p>As equations, with the directions as the columns of a matrix \(W=(u_1,\dots,u_K)\), the activation is a weighted sum of directions, and reading feature \(k\) back means projecting onto its direction. For directions of length 1:</p>
+$$ h = \sum_{k=1}^{K} a_k u_k = W a, \qquad u_k^\top h = a_k + \sum_{j \neq k} (u_k^\top u_j)\, a_j $$
+<p>The first term is what you wanted. The second is <b>interference</b>: every other active feature leaks in, in proportion to how far its direction overlaps with \(u_k\). It vanishes if the directions are perpendicular or if no other feature is active. <span class="source">(<a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al., 2022, "Features as Directions"</a>, for the sum; the projection follows from it by multiplying out)</span></p>
+<p>Would a network actually choose this? Elhage et al. tested it on a toy model whose true features are known, because they are made up: \(K\) random numbers \(a_k\) between 0 and 1, each set to zero with some probability. The network must squeeze them into \(d\) dimensions and recover them:</p>
+$$ h = W a, \qquad \hat a = \mathrm{ReLU}\big(W^\top h + b\big), \qquad \mathcal{L} = \sum_a \sum_{k=1}^{K} I_k\,(a_k - \hat a_k)^2 $$
+<p>Here \(b\) is a learned bias, and \(I_k\) is a fixed weight saying how important feature \(k\) is. The model is scored on how well it recovers each feature through the bottleneck, with errors on important features costing more. <span class="source">(<a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al., 2022, "Experiment Setup"</a>; the paper writes \(x\) for \(a\), \(n\) for \(K\) and \(m\) for \(d\))</span></p>
+<pre><code>"  def forward(self, features):\n",
+"    # features: [..., instance, n_features]\n",
+"    # W: [instance, n_features, n_hidden]\n",
+"    hidden = torch.einsum(\"...if,ifh-&gt;...ih\", features, self.W)\n",
+"    out = torch.einsum(\"...ih,ifh-&gt;...if\", hidden, self.W)\n",
+"    out = out + self.b_final\n",
+"    out = F.relu(out)\n",
+"    return out\n",</code></pre>
+<p class="source">Source: <a href="https://github.com/anthropics/toy-models-of-superposition/blob/562710e079704b84a132b640db134d4cebe22466/toy_models.ipynb#L114-L121">anthropics/toy-models-of-superposition, toy_models.ipynb, lines 114 to 121</a>, commit 562710e079704b84a132b640db134d4cebe22466 (official implementation, MIT license).</p>
+<p>The quotation marks and <code>\n</code> are how a notebook file stores its code. <code>features</code> is \(a\), <code>hidden</code> is \(h\), <code>out</code> becomes \(\hat a\), and <code>b_final</code> is \(b\). In the code the directions are the rows of <code>W</code>, not the columns. The index <code>i</code> (<code>instance</code>) is there so that many copies of the model, each with a different sparsity, are trained at once and can be compared.</p>
+<figure>
+  <img src="https://arxiv.org/html/2404.14082v3/superposition.png" alt="Left: five features compressed to two dimensions and reconstructed. Right: feature directions in the plane at three levels of sparsity">
+  <figcaption>The toy model with five features and two dimensions. Look at the right panel, where each arrow is one direction \(u_k\). When features are frequent (left), only the two most important get a direction, at right angles. As they become sparser, four fit as two opposite pairs, and then all five as a pentagon. This is a schematic drawing, not measured data. The figure writes \(x\) for \(a\) and \(x'\) for \(\hat a\); here \(x'\) is not a baseline. <span class="source">(Bereska &amp; Gavves, 2024, Fig. 4, after Elhage et al., 2022, <a href="https://arxiv.org/html/2404.14082v3">source</a>, accessed 2026-12-25)</span></figcaption>
+</figure>
+<p>The nonlinearity decides the outcome. Without the ReLU, the trained model keeps only the \(d\) most important features, much as principal component analysis (PCA) keeps the \(d\) strongest directions of variation. With it, extra features appear as sparsity grows. The reason is that when a single feature is active, any negative interference on the others is cut to zero by the ReLU, and so costs nothing; a negative bias also removes small positive interference. <span class="source">(<a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al., 2022, "Basic Results" and "Mathematical Understanding"</a>)</span></p>
+<p>The regular shapes also have a physical counterpart. In the Thomson problem, equal charges confined to a sphere repel each other and settle as far apart as they can, forming symmetric arrangements. The authors show that, under simplifying assumptions, the interference part of the loss is a problem of the same kind: directions of fixed length push each other apart, with overlap in place of electrostatic energy. <span class="source">(<a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al., 2022, "Mathematical Understanding"</a>)</span></p>
+<p>If this is what real networks do, polysemantic neurons are expected: a neuron is one axis, and many feature directions have some component along it. Reading the network would then mean finding the directions first.</p>
+<p>Both claims remain hypotheses. The authors say it is "very unclear what to generalize to real networks" from their toy models. <span class="source">(<a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al., 2022, "Key Results"</a>)</span> For the first hypothesis it helps to separate two versions. The weak one, that some concepts are directions, is supported by working probes and by the interventions of later steps. The strong one, that all are, has been shown false for some models. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.1.2</a>)</span> Engels et al. found that language models place the days of the week and the months of the year on circles, which take two dimensions and cannot be split into two independent features, and that two models use these circles to calculate with days and months. The authors still call this linear in a wider sense, since each circle lies in its own small subspace. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2405.14860">Engels et al., 2024, Sec. 1, 3 and 5, Fig. 1</a>)</span></p>
+<p class="next">Next: 4A and 4B, two alternative ways to find the directions in a real network, where nobody hands you the true features. 4A comes first because it is simpler: you name the concept and look for its direction.</p>
+</section>
+
+<section id="s4A">
+<h2>4A. Concept probes</h2>
+<p class="where">Where this sits: the first of two alternative routes from step 3. Both look for directions in activation space that stand for something a person can name. This one starts from the name: you choose a concept, collect labelled examples, and look for its direction. It uses the linear representation hypothesis of section 3 but does not need superposition.</p>
+<p>Suppose you suspect that an image network has a notion of "striped". Collect images with stripes and images without, run both sets through the network, and record the activation \(h\) at one layer. If a simple classifier can tell the two sets apart from \(h\) alone, that layer carries information about stripes, and the classifier's weights point in the direction that separates them. Such a classifier is called a probe. The network itself is frozen; only the probe is trained.</p>
+<p>The usual choice is a linear probe. For a label \(c\in\{0,1\}\) that says whether the concept is present, it is logistic regression on the activation:</p>
+$$ p(c=1 \mid h) = \sigma\big(w^\top h + b\big), \qquad u = \frac{w}{\lVert w\rVert} $$
+<p>Here \(\sigma\) is the logistic function, \(w\) and \(b\) are the probe's weights and bias, and \(u\) is the direction found for the concept: moving \(h\) along \(u\) raises the probe's confidence fastest. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/1610.01644">Alain &amp; Bengio, 2016, Sec. 3.2</a>, who write the general form with several classes and a softmax; this is its two-class case)</span> Kim et al. call this vector, the normal to the boundary between examples with and without the concept, a concept activation vector. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/1711.11279">Kim et al., 2018, Sec. 3.2</a>)</span></p>
+<p>Why insist on something as weak as a linear classifier? Because the aim is to learn about the network, not to classify well. A powerful probe can work the concept out for itself, or memorize the labels, and its success then says more about the probe than about \(h\). Hewitt and Liang tested this by giving probes random labels: linear probes tended to do well on the real labels and badly on the random ones, while nonlinear probes could do well on both. Not everyone draws the same conclusion: Pimentel et al. argue that the most complex probe gives the best estimate of how much information is there. <span class="source">(both reported in <a href="https://ar5iv.labs.arxiv.org/html/2102.12452">Belinkov, 2021, Sec. 4.1 and 4.2</a>)</span></p>
+<pre><code>if self.hparams['model_type'] == 'linear':
+  lm = linear_model.SGDClassifier(alpha=self.hparams['alpha'], max_iter=self.hparams['max_iter'], tol=self.hparams['tol'])
+elif self.hparams['model_type'] == 'logistic':
+  lm = linear_model.LogisticRegression()
+else:
+  raise ValueError('Invalid hparams.model_type: {}'.format(
+      self.hparams['model_type']))
+
+self.accuracies = self._train_lm(lm, x, labels, labels2text)
+if len(lm.coef_) == 1:
+  # if there were only two labels, the concept is assigned to label 0 by
+  # default. So we flip the coef_ to reflect this.
+  self.cavs = [-1 * lm.coef_[0], lm.coef_[0]]
+else:
+  self.cavs = [c for c in lm.coef_]</code></pre>
+<p class="source">Source: <a href="https://github.com/tensorflow/tcav/blob/b922c44bcc64c6bdddb8f661d732fa2145c99d95/tcav/cav.py#L168-L182">tensorflow/tcav, tcav/cav.py, lines 168 to 182</a>, commit b922c44bcc64c6bdddb8f661d732fa2145c99d95 (official implementation, Apache 2.0 license).</p>
+<p>In the code, <code>x</code> holds activations \(h\) (not network inputs), <code>labels</code> holds \(c\), and <code>lm.coef_</code> is \(w\). The probe is an ordinary scikit-learn classifier; the concept vector is simply its coefficients, with the sign flipped because this code gives the concept label 0. The surrounding code gathers the activations beforehand and keeps a third of the examples aside to measure accuracy.</p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/1711.11279/assets/diagramTCAV_final.jpg" alt="Striped and other example images are passed through a network; in a layer's activation space a line separates them, with a red arrow normal to the line">
+  <figcaption>Finding and using a concept direction. Look at panel d: each picture is one activation, the dashed line is the probe's boundary, and the red arrow is the concept vector. Panels b and e are the test described below. In the figure, \(f_l(x)\) is our \(h\), \(\boldsymbol{v}_C^l\) is our \(u\), and \(h_{l,k}\) is not an activation but the rest of the network, from this layer to the score of class \(k\). <span class="source">(Kim et al., 2018, Fig. 1, <a href="https://ar5iv.labs.arxiv.org/html/1711.11279">source</a>, accessed 2026-12-25)</span></figcaption>
+</figure>
+<p>A successful probe shows that the concept can be read from \(h\). It does not show that the network reads it. The probe is trained separately and never looks at the network's output, so it may pick up information the network carries along but ignores. Ravichander et al. built datasets in which a property was useless for the network's own task, and probes could still recover it. <span class="source">(reported in <a href="https://ar5iv.labs.arxiv.org/html/2102.12452">Belinkov, 2021, Sec. 4.1; the general point is Sec. 4.3</a>)</span> For this reason Sharkey et al. say probes should be used only to generate hypotheses. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.2.3</a>)</span></p>
+<p>One way to bring the network back in is to ask how its output responds to a small step along \(u\). With \(f\) now standing for the score of one class, viewed as a function of the activation \(h\), the sensitivity to the concept is the directional derivative</p>
+$$ \nabla_h f \cdot u $$
+<p>If it is positive, a nudge toward "striped" raises the "zebra" score for this input. The TCAV score is the fraction of a class's examples for which it is positive. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/1711.11279">Kim et al., 2018, Eq. 1 and 2</a>)</span> This is the gradient idea of section 2B applied to a direction inside the network, and it says something about use rather than mere presence, though only for infinitesimal changes. Because any two sets of images yield some vector, the authors also repeat the training against many random sets and keep only concepts whose scores are consistent (Sec. 3.5).</p>
+<p>What remains open is built into the starting point. You need labelled examples, the labels must define the concept cleanly, and you find only what you thought to look for. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.2.2</a>)</span></p>
+<p class="next">Next: 4B, the other route from step 3. It starts from the activations instead of from a concept. It is not a repair of probing: it needs no labels at the start, but has to find names for its directions at the end.</p>
+</section>
+
+<section id="s4B">
+<h2>4B. Sparse autoencoders</h2>
+<p class="where">Where this sits: the second route from step 3, splitting off at the same point as 4A and sharing its goal of finding meaningful directions. It bets on both hypotheses of section 3: that features are directions, and that there are more of them than dimensions, with few active at a time.</p>
+<p>If section 3 is right, each activation is a sum of a few feature directions drawn from a long list. We see only the sums. The task is to recover the list. Methods such as PCA cannot do this, because they return at most as many directions as there are dimensions. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.1.2</a>)</span> With more directions than dimensions, though, any activation can be written in endlessly many ways. What makes the problem solvable is sparsity: among all the ways to write \(h\), prefer the one that uses few directions. A list learned this way is called a dictionary, and the method sparse dictionary learning.</p>
+<p>A sparse autoencoder (SAE) does it with a small network of one hidden layer, trained on a large collection of activations from the model under study:</p>
+$$ \hat a = \mathrm{ReLU}\big(W_{\text{enc}}\,h + b\big), \qquad \hat h = \sum_{k=1}^{K} \hat a_k\, u_k = W\hat a $$
+$$ \mathcal{L} = \lVert h - \hat h\rVert_2^2 + \lambda \lVert \hat a\rVert_1 $$
+<p>The encoder \(W_{\text{enc}}\), with a bias \(b\), decides which of the \(K\) dictionary entries are present in \(h\) and how strongly; the decoder \(W\), whose columns are the directions \(u_k\), adds them back up. The first term of the loss asks for an accurate reconstruction. The second, the sum of the \(\hat a_k\), makes every active entry cost something, so the network learns to use few; \(\lambda\) sets the balance. The directions are held at unit length, since otherwise the penalty could be dodged by shrinking \(\hat a\) and lengthening \(u_k\). <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2309.08600">Cunningham et al., 2023, Eq. 1 to 4 and footnote 3</a>. They set \(W_{\text{enc}}=W^\top\); <a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">Bricken et al., 2023</a>, keep the two separate and also subtract a learned bias from \(h\))</span></p>
+<p>An entry of the hidden layer is called a latent. The word is kept apart from "feature" on purpose: a latent is what the SAE learned, and whether it matches a feature the network uses is a separate question.</p>
+<pre><code>c = torch.einsum("nd,bd-&gt;bn", params["encoder"], batch)
+c = c + params["encoder_bias"]
+c = torch.clamp(c, min=0.0)
+
+decoder_norms = torch.norm(params["decoder"], 2, dim=-1)
+learned_dict = params["decoder"] / torch.clamp(decoder_norms, 1e-8)[:, None]
+
+x_hat = torch.einsum("nd,bn-&gt;bd", learned_dict, c)
+
+l_reconstruction = (x_hat - batch).pow(2).mean()
+l_l1 = buffers["l1_alpha"] * torch.norm(c, 1, dim=-1).mean()</code></pre>
+<p class="source">Source: <a href="https://github.com/HoagyC/sparse_coding/blob/69c5ae06813ee77bafa679dfacee33b21395d8e4/autoencoders/sae_ensemble.py#L54-L64">HoagyC/sparse_coding, autoencoders/sae_ensemble.py, lines 54 to 64</a>, commit 69c5ae06813ee77bafa679dfacee33b21395d8e4 (official implementation of Cunningham et al., no license stated).</p>
+<p>Here <code>batch</code> holds activations \(h\), <code>c</code> is \(\hat a\) (not our label \(c\)), <code>x_hat</code> is \(\hat h\), <code>learned_dict</code> holds the unit-length \(u_k\) as rows, and <code>l1_alpha</code> is \(\lambda\). The clamp at zero is the ReLU. This is the variant with a separate encoder; the same file has the tied version the paper describes. The lines that follow add the two terms and an optional penalty on the bias.</p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2309.08600/assets/images/sparse_coding_overview_1309.png" alt="Three stages: sample activations from a language model, train a sparse autoencoder on them, list the resulting features with a meaning and a score">
+  <figcaption>The whole procedure. Step b is the equations above. Step c is separate work: the dictionary arrives as a numbered list with no names. <span class="source">(Cunningham et al., 2023, Fig. 1, <a href="https://ar5iv.labs.arxiv.org/html/2309.08600">source</a>, accessed 2026-12-25)</span></figcaption>
+</figure>
+<p>Naming the latents is the price of starting without labels. The usual way is to look at the inputs that activate a latent and describe what they share. Because there are thousands, this is often handed to a language model, which writes a description from some examples; the description is then scored by how well it predicts the latent's activation on other text. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2309.08600">Cunningham et al., 2023, Sec. 3.1</a>)</span></p>
+<figure class="narrow">
+  <img src="https://ar5iv.labs.arxiv.org/html/2309.08600/assets/images/residual_top_random_means_and_cis_new.png" alt="Interpretability score by layer for sparse coding, ICA, identity ReLU, PCA and random directions">
+  <figcaption>How well automatic descriptions predict activations, for directions found in six layers of a small language model. The SAE ("Sparse Coding", red) scores higher than PCA, ICA, single activation dimensions ("Identity ReLU") and random directions in the early layers, but the gap closes by layer 5, and even the best average is about 0.3 on a scale where 1 is perfect prediction. <span class="source">(Cunningham et al., 2023, Fig. 2, <a href="https://ar5iv.labs.arxiv.org/html/2309.08600">source</a>, accessed 2026-12-25)</span></figcaption>
+</figure>
+<p>Where it works, the gain over neurons is clear. In a blind rating of a one-layer language model by one of the authors, the median neuron scored 0, meaning no guess at its meaning was possible, while the median interval of SAE feature activation scored 12, where above 8 counted as quite interpretable. <span class="source">(<a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">Bricken et al., 2023, "Manual Human Analysis"</a>)</span></p>
+<p>The limits are as important. First, the reconstruction is not exact, and what is lost matters to the model. The test is to put \(\hat h\) in place of \(h\) and let the model continue. In a small language model, this raised the perplexity, a measure of prediction error where lower is better, from 25 to 40. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2309.08600">Cunningham et al., 2023, Sec. 6.2</a>)</span> With a 16-million-latent SAE in GPT-4, the resulting loss was that of a model trained with about 10% of GPT-4's compute. The same SAE scores 98.2% on another common measure, which compares with setting the activation to zero, so a high percentage alone means little. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2406.04093">Gao et al., 2024, Sec. 4.1 and footnote 9</a>)</span> Second, there is no single correct dictionary: with a larger \(K\), one latent splits into several narrower ones. <span class="source">(<a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">Bricken et al., 2023, "Feature Splitting"</a>)</span> Third, the loss rewards sparsity, not meaning, and Sharkey et al. question how far one stands in for the other. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.1.2</a>)</span></p>
+<p>Can 4A and 4B be compared? Not on discovery: a probe cannot propose a concept, and an SAE is not told which one you want. They can be compared on one shared task, detecting a given concept from activations. On the AxBench benchmark, linear probes reached an average AUROC (the chance of ranking a positive example above a negative one) of 0.940, against 0.695 for SAE latents picked by their descriptions, and 0.917 when labels were used to pick the latent. The authors add that the low score partly reflects poor automatic descriptions. <span class="source">(<a href="https://arxiv.org/html/2501.17148">Wu et al., 2025, Table 1 and discussion</a>)</span> Kantamneni et al. trained probes on SAE latents and, across more than 100 datasets, found no improvement over ordinary probes. They also report that others, Gallifant et al., did find an advantage on safety-related data, and they call their result one datapoint, not a wholesale critique of SAEs. <span class="source">(<a href="https://arxiv.org/html/2502.16681">Kantamneni et al., 2025, Sec. 7</a>)</span></p>
+<p>Both routes end at the same gap. A label based on what activates a latent describes a correlation, just as a probe's accuracy does; neither shows that the network uses the direction.</p>
+<p class="next">Next: 5, causal interventions, which address that shared gap by changing an activation and watching the output.</p>
+</section>
+
+<section id="s5">
+<h2>5. Causal interventions</h2>
+<p class="where">Where this sits: a fix for a limitation shared by 4A and 4B. A probe, or a label read off a feature's top examples, shows that an activation goes along with a concept, not that the network uses it. The method itself needs only the components of 2C: it works on a neuron, an attention head or a whole layer as well as on a feature direction.</p>
+<p>To find out whether the network uses an activation, change that activation, leave everything else alone, and watch the output. This is an ordinary controlled experiment, and a network suits it unusually well, because any internal value can be read, stored and overwritten exactly.</p>
+<p>What to change it to matters. <b>Activation patching</b> takes the new value from a second run of the same network. Choose two inputs that differ only in the fact of interest: a clean input \(x^{\text{clean}}\), such as "The Eiffel Tower is in", and a corrupted input \(x^{\text{corr}}\), such as "The Colosseum is in". Run the clean input and store its activations. Then run the corrupted input, but overwrite one activation with its stored clean value. If the answer moves from "Rome" back towards "Paris", that activation carries the information that separates the two inputs, and the rest of the network acts on it. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2309.16042">Zhang &amp; Nanda, 2023, Sec. 2.1</a>)</span></p>
+<p>Let \(M\) be a number read from the output, for example the logit of "Paris" minus the logit of "Rome" (a logit is the network's score for a word before the softmax). Write \(f(x\mid h\leftarrow h^{*})\) for the output on \(x\) when the activation \(h\) is overwritten with \(h^{*}\). The normalized patching effect of \(h\) is</p>
+$$ \frac{M\big(f(x^{\text{corr}}\mid h\leftarrow h^{\text{clean}})\big)-M\big(f(x^{\text{corr}})\big)}{M\big(f(x^{\text{clean}})\big)-M\big(f(x^{\text{corr}})\big)} $$
+<p>It is the fraction of the gap between the two runs that this one activation closes: 0 means that restoring it changed nothing, 1 that it brought back the clean behaviour. It usually lies between the two, but does not have to. <span class="source">(Zhang &amp; Nanda, 2023, Sec. 2.1, "Metrics", rewritten in the notation of these notes)</span></p>
+<pre><code>if layer not in patch_spec:
+    return x
+# If this layer is in the patch_spec, restore the uncorrupted hidden state
+# for selected tokens.
+h = untuple(x)
+for t in patch_spec[layer]:
+    h[1:, t] = h[0, t]
+return x</code></pre>
+<p class="source">Source: <a href="https://github.com/kmeng01/rome/blob/0874014cd9837e4365f3e6f3c71400ef11509e04/experiments/causal_trace.py#L201-L208">kmeng01/rome, experiments/causal_trace.py, lines 201 to 208</a>, commit 0874014cd9837e4365f3e6f3c71400ef11509e04 (official implementation of Meng et al., 2022, MIT license).</p>
+<p>The runs sit side by side in one batch: row 0 is the clean run and the other rows are corrupted ones, so <code>h[1:, t] = h[0, t]</code> is the overwriting \(h\leftarrow h^{\text{clean}}\) at token position <code>t</code>. The library calls this function at each chosen layer during the forward pass. The lines just above the excerpt make the corrupted rows, by adding random noise to the embeddings of the chosen words instead of using a second sentence.</p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2202.05262/assets/info-flow-maps-crop.svg" alt="Diagram of a clean run, a corrupted run and a patched state, above three heatmaps of the effect of patching at each token and layer">
+  <figcaption>Patching used to locate where GPT-2 XL recalls that the Space Needle is in Seattle. Top: the clean run (a), the run with the subject corrupted by noise (b), and one clean state copied across (c). Bottom: each cell is one experiment, for a word (row) and a layer (column; in (f) and (g), a window of ten layers); a darker cell means that restoring that place brought back more of the probability of "Seattle". Two places stand out in (e): the last token of the subject in the early and middle layers, and the last word of the sentence in the late layers. The first is mostly due to MLP layers (f), the second to attention (g). <span class="source">(Meng et al., 2022, Fig. 1, <a href="https://ar5iv.labs.arxiv.org/html/2202.05262">source</a>, accessed 2026-12-25)</span></figcaption>
+</figure>
+<p>The experiment can also be run the other way, and the two directions answer different questions. Copying clean values into the corrupted run, as above, is called denoising, and asks which activations are <i>sufficient</i> to restore the behaviour. Copying corrupted values into the clean run is called noising, and asks which are <i>necessary</i> to keep it. They disagree when parts work together. If the output needs both A and B, restoring A alone does nothing, while damaging A alone breaks the behaviour, so only noising finds them. If A and B are backups for each other, restoring either one is enough, while damaging one changes nothing, so only denoising finds them. A circuit with two wires in parallel behaves the same way: cutting one does not stop the current, which does not mean that the wire carried none. <span class="source">(<a href="https://arxiv.org/html/2404.15255">Heimersheim &amp; Nanda, 2024, Sec. 2.3 and 2.4</a>; the wire comparison is this note's own)</span></p>
+<p>Such backups exist in real networks. In GPT-2 small, Wang et al. disabled all the attention heads that they had found to write the answer in one task, and the score separating the right answer from the wrong one fell by only 5%, because other heads took over. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al., 2022, Sec. 3.4</a>)</span></p>
+<p>A simpler intervention, <b>ablation</b>, needs no second input: overwrite the activation with zero, or with its average over many inputs. Zero looks like "removed" but is an arbitrary value. Later parts of the network may rely on the usual average of that activation, so a zero can put them in a state that never occurs in normal use, and the output may then break for that reason alone. Wang et al. found zero ablation noisy and used averages instead. Random noise carries the same risk: with noise as the corruption, Zhang and Nanda found that a clear peak in the MLP layers of GPT-2 XL is far less visible when the corrupted input is an ordinary sentence. They do not claim that the noise results are wrong, but they recommend corrupting by swapping words. <span class="source">(Wang et al., 2022, Sec. 2.1; Zhang &amp; Nanda, 2023, Sec. 3.1 and 3.2)</span></p>
+<p>What this step gives is evidence about cause, which neither probes nor feature labels provide. It has two limits. A result holds only for the difference between the two inputs: with the pair above, patching finds what distinguishes the two landmarks, not the parts that both sentences share. And knowing where information matters does not say how best to change the model. Meng et al. used the map above to choose which layer's weights to edit when rewriting a fact, but Hase et al. later found that the patching effect says almost nothing about where such edits succeed. In their main test, with the editing method of Meng et al. on the model GPT-J, the choice of layer explained 94.7% of the variation in success, and adding the patching effect raised that only to 94.8%. In their reading, patching is not thereby wrong; it answers a different question from editing. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2301.04213">Hase et al., 2023, Sec. 4.3, Table 1, and Sec. 6</a>)</span></p>
+<p>The same operation can be used to control a model rather than study it. In activation steering, a direction such as the difference between the activations for "Love" and "Hate" is added during the forward pass to push the output towards one of them. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2308.10248">Turner et al., 2023, abstract</a>)</span></p>
+<p class="next">Next: 6, which combines this step with the parts found in 2C or 4B. One intervention shows that a part matters; a circuit describes how the parts that matter work together.</p>
+</section>
+
+<section id="s6">
+<h2>6. Circuits</h2>
+<p class="where">Where this sits: it combines earlier steps. The nodes are the components of 2C or the features of 4B, and the interventions of 5 are the tests. To test many nodes quickly, it borrows the gradient idea of 2B. What it adds is the goal: an account of how the parts work together on one task, and a check of that account.</p>
+<p>Step 5 can show that a component matters. That is not yet an explanation, just as knowing which atoms move during a transition does not give the mechanism (a comparison of this note's own). A circuit analysis asks for more: which parts of the network carry out this task, what does each one do, and does the story survive attempts to break it? The work runs in a loop. Choose a task, find the relevant subgraph, propose a function for each part, test the proposal, and go back when a test fails. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.3</a>)</span></p>
+<div class="definition">Write the network as a computational graph \(G\): nodes are parts of the forward pass, such as attention heads, and edges are the ways one part feeds another. A circuit \(C\) is a subgraph of \(G\) responsible for some behaviour. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al., 2022, Sec. 2.1</a>)</span></div>
+<p><b>The task.</b> A well-known example studies GPT-2 small on sentences such as "When Mary and John went to the store, John gave a drink to". The right continuation is Mary, the indirect object. The metric \(M\) is the logit difference: the score of the correct name minus the score of the repeated one. The full model averages 3.56 and prefers the correct name 99.3% of the time. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al., 2022, Sec. 2</a>)</span></p>
+<p><b>The subgraph and the hypothesis.</b> The authors worked backwards from the output. At each stage they patched heads (step 5) to find those that influence what they had already found, then examined what the new heads attend to and write. The result is 26 attention heads in 7 classes, which together carry out a readable procedure: notice that John appears twice, suppress John, and copy the name that remains.</p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2211.00593/assets/circuit_diag_v2.svg" alt="Diagram of the circuit: words of the sentence on the left, seven classes of attention heads connected by arrows, output on the right">
+  <figcaption>Follow the second "John" (S2). Duplicate Token Heads and Induction Heads detect the repetition, S-Inhibition Heads pass this on, and Name Mover Heads then attend to "Mary" (IO) and copy it to the output. Small numbers are layer.head. <span class="source">(Wang et al., 2022, Fig. 2, <a href="https://ar5iv.labs.arxiv.org/html/2211.00593">source</a>, accessed 2026-12-25)</span></figcaption>
+</figure>
+<p><b>Validation.</b> Let \(M(C)\) be the average metric when every node outside \(C\) is knocked out, that is, replaced by its average activation on similar sentences without the repeated name. Let \(R\) be a set of nodes removed as a further test, and \(r\) a single node. The paper sets three criteria:</p>
+$$ \begin{aligned} \text{faithfulness:} \quad & |M(G)-M(C)| \ \text{is small} \\ \text{completeness:} \quad & |M(C\setminus R)-M(G\setminus R)| \ \text{is small for every}\ R\subseteq C \\ \text{minimality:} \quad & |M(C\setminus(R\cup\{r\}))-M(C\setminus R)| \ \text{is large for some}\ R\subseteq C\setminus\{r\}  \end{aligned} $$
+<p>In words: the circuit alone does the task about as well as the model; it keeps behaving like the model when both are damaged in the same way; and every node \(r\) in the circuit makes a difference in some setting. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al., 2022, Sec. 4 to 4.2</a>; the paper writes F for the averaged metric, M for the model and K for the removed set)</span></p>
+<p>The results show why one criterion is not enough. On faithfulness the gap was 0.46, so the circuit reaches 87% of the model's score. On minimality every head passed, though some contribute as little as 1% of the score. On completeness, random removals and removals of whole classes gave small gaps, but a search for the worst case found sets with a gap of up to 3.09, or 87% of the original score. The authors say plainly that the circuit fails the hardest tests. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al., 2022, Sec. 1, 4, 4.1 and 4.2</a>)</span></p>
+<p><b>Revision.</b> The loop also changed the circuit. The surprise reported in section 5, that disabling the Name Mover Heads barely hurt the score, came up at this stage. The heads that had taken over were then added as Backup Name Mover Heads. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al., 2022, Sec. 3.4</a>)</span></p>
+<p><b>Testing many nodes at once.</b> Patching needs a separate forward pass for every node, which becomes too slow when there are thousands. Attribution patching replaces the experiment with a linear estimate. Write \(M(x \mid h \leftarrow h^*)\) for the metric computed from \(f(x \mid h \leftarrow h^*)\). Then</p>
+$$ M(x^{\text{clean}} \mid h \leftarrow h^{\text{corr}}) - M(x^{\text{clean}}) \;\approx\; \big(h^{\text{corr}}-h^{\text{clean}}\big)^{\top} \left.\frac{\partial M}{\partial h}\right|_{h=h^{\text{clean}}} $$
+<p>The left side is the patching experiment of step 5. The right side is the change in the activation times the slope of the metric, a first-order Taylor expansion. Two forward passes and one backward pass give the estimate for every node. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2310.10348">Syed et al., 2023, Eq. 2</a>; the idea is from <a href="https://www.neelnanda.io/mechanistic-interpretability/attribution-patching">Nanda's post</a>)</span></p>
+<p>This has the same form as the attributions of 2B, a difference times a gradient, but the variable is an internal activation, not an input. The input attributions of 2B therefore cannot be reused here: they say how much each input feature counted, not how much a head or a feature inside the network did.</p>
+<pre><code>effects = {}
+deltas = {}
+for submodule in submodules:
+    patch_state, clean_state, grad = hidden_states_patch[submodule], hidden_states_clean[submodule], grads[submodule]
+    delta = patch_state - clean_state.detach() if patch_state is not None else -clean_state.detach()
+    effect = delta @ grad
+    effects[submodule] = effect
+    deltas[submodule] = delta
+    grads[submodule] = grad</code></pre>
+<p class="source">Source: <a href="https://github.com/saprmarks/feature-circuits/blob/7fbd82b895ae16294f4e6fc7bfc675d1d680d659/attribution.py#L61-L69">saprmarks/feature-circuits, attribution.py, lines 61 to 69</a>, commit 7fbd82b895ae16294f4e6fc7bfc675d1d680d659 (official implementation of Marks et al., 2024, MIT license).</p>
+<p>Here <code>clean_state</code> and <code>patch_state</code> are \(h^{\text{clean}}\) and \(h^{\text{corr}}\), <code>grad</code> is the gradient of \(M\) at the clean activation, and <code>effect</code> is the right side of the equation. In this code the nodes are not heads but the features of a sparse autoencoder (4B), together with its reconstruction error, so that nothing the autoencoder misses is silently dropped. The lines before these collect the two sets of activations and the gradient.</p>
+<p>The estimate is fast, but its accuracy varies. In one small model, its scores explained only about a quarter of the variation in the true patching effects (\(R^2=0.27\)), although ranking edges by them still recovered previously published circuits better, averaged over the tasks, than the other methods tested. <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2310.10348">Syed et al., 2023, abstract, Sec. 4.1 and 5.1</a>)</span> Nanda reports that it works reasonably for small activations such as head outputs and badly for large ones such as the whole residual stream, and recommends it for generating hypotheses, not confirming them. <span class="source">(<a href="https://www.neelnanda.io/mechanistic-interpretability/attribution-patching">Nanda's post, TLDR and Why Care?</a>)</span> For autoencoder features, Marks et al. find the estimate accurate except in the earliest layers, and improve it there by averaging gradients along the path between the two activations, which is integrated gradients from 2B applied inside the network. <span class="source">(<a href="https://arxiv.org/html/2403.19647v3">Marks et al., 2024, Eq. 4 and Sec. 3.1</a>)</span></p>
+<p>What this step gives is a mechanism, stated so that it can fail. Its limits are considerable. The task is chosen by people, and a circuit that is accurate on average over a task can be poor for a single input. The result inherits the weaknesses of its nodes, whether heads or autoencoder features. Faithfulness scores depend on how the knockouts are done. And the tasks studied so far were picked because they are simple, which gives a misleading impression of how hard an arbitrary task would be. <span class="source">(<a href="https://arxiv.org/html/2501.16496v1">Sharkey et al., 2025, Sec. 2.3</a>)</span></p>
+<p class="next">This is the last step on the map. The summary compares the routes and shows what real systems add to these ideas.</p>
+</section>
+<!-- ANCHOR: new sections go directly above this line -->
+
+<!-- ============ 4. SUMMARY (always last; the table exists from the first chunk) ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>Explains</th><th>Needs</th><th>Leaves open</th></tr></thead>
+  <tbody>
+    <tr><td>2A. Additive models</td><td>the whole model</td><td>free choice of model</td><td>feature interactions</td></tr>
+    <tr><td>2B. Shapley values</td><td>\(f(x)-\mathbb{E}[f(z)]\), one input</td><td>model calls, data</td><td>internal computation</td></tr>
+    <tr><td>2B. Integrated gradients</td><td>\(f(x)-f(x')\), one input</td><td>gradients, a baseline</td><td>internal computation</td></tr>
+    <tr><td>2C. Looking inside</td><td>where to look</td><td>model internals</td><td>unit of meaning</td></tr>
+    <tr><td>3. Directions, superposition</td><td>why neurons mix</td><td>sparse features</td><td>which directions</td></tr>
+    <tr><td>4A. Concept probes</td><td>where a concept is</td><td>labelled examples</td><td>whether it is used</td></tr>
+    <tr><td>4B. Sparse autoencoders</td><td>unnamed directions</td><td>many activations</td><td>names; actual use</td></tr>
+    <tr><td>5. Causal interventions</td><td>what one part does</td><td>pairs of inputs</td><td>how parts combine</td></tr>
+    <tr><td>6. Circuits</td><td>how one task is done</td><td>a task, interventions</td><td>other tasks</td></tr>
+  </tbody>
+</table>
+</div>
+<h3>What separates the routes</h3>
+<p>The routes do not merge into one theory, because they answer different questions. 2A gives an account of the whole model, on condition that you choose the model. 2B accounts for one prediction of any model, in terms of its inputs. 2C and the steps after it ask how the network computes. Asking which is best is therefore not meaningful without first saying which question is being asked. The rows of the table are not all methods either: step 3 is a pair of hypotheses, and 2C is a place to look.</p>
+<p>One tool does recur across them: the gradient of the output. Integrated gradients use it to divide a prediction among the inputs (2B), TCAV to measure sensitivity to a concept (4A), and attribution patching to estimate the importance of internal parts (6).</p>
+
+<h3>From the basics to real systems</h3>
+<dl class="systems">
+  <dt>InterpretML: Explainable Boosting Machine</dt>
+  <dd>An additive model as in section 2A, with each curve learned by boosted decision trees instead of a small neural network. Training visits one feature at a time, in turn, so that the order of features does not matter. It also detects important pairs of features and adds a term for each, which recovers some of the interactions that a purely additive model misses while keeping every term plottable. <span class="source">(<a href="https://interpret.ml/docs/ebm.html">InterpretML documentation</a>, accessed 2026-12-25)</span></dd>
+  <dt>SHAP</dt>
+  <dd>Makes the Shapley values of section 2B affordable: a fast exact algorithm for tree ensembles, and approximations for neural networks, one of which combines Shapley values with integrated gradients. It also stacks many single-prediction explanations into one plot, which gives a view of the whole dataset, and for tree models it can split credit between pairs of features. <span class="source">(<a href="https://github.com/shap/shap">project README</a>, accessed 2026-12-25)</span></dd>
+  <dt>Gemma Scope 2</dt>
+  <dd>Applies section 4B at scale: sparse autoencoders for every layer of the Gemma 3 models, from 270M to 27B parameters, trained with a refinement (Matryoshka training) that its authors say finds more useful concepts. It adds transcoders, which are built like sparse autoencoders but predict a layer's output from its input instead of copying one activation, so they describe a computation and can serve as parts of a circuit (section 6). <span class="source">(<a href="https://deepmind.google/blog/gemma-scope-2-helping-the-ai-safety-community-deepen-understanding-of-complex-language-model-behavior">DeepMind blog, December 2025</a>; transcoders: <a href="https://ar5iv.labs.arxiv.org/html/2406.11944">Dunefsky et al., 2024</a>; accessed 2026-12-25)</span></dd>
+  <dt>Neuronpedia</dt>
+  <dd>Turns sections 4 to 6 into a website. For section 4B, a language model writes a label for each feature from its strongest examples, and the label can be scored by how well it predicts where the feature is active. For section 5, users can add or remove a feature and compare the model's replies. For section 6, it draws attribution graphs: transcoders replace the model's MLP layers, and the graph shows how much each feature contributes to the next for one prompt. <span class="source">(<a href="https://docs.neuronpedia.org/sparse-autoencoders/auto-interp">auto-interp</a>, <a href="https://docs.neuronpedia.org/steering">steering</a> and <a href="https://docs.neuronpedia.org/circuit-tracing/overview">circuit tracing</a> documentation, accessed 2026-12-25)</span></dd>
+</dl>
+
+<h3>Common confusions</h3>
+<p><b>"A positive attribution means that increasing the feature raises the prediction."</b> It does not. An attribution says how much of the difference from a baseline a feature accounts for, not what happens if you change it from here (section 2B). <span class="source">(<a href="https://christophm.github.io/interpretable-ml-book/shapley.html">Molnar, ch. 17</a>)</span></p>
+<p><b>"Polysemantic neurons and superposition are the same thing."</b> The first is an observation: one neuron responds to unrelated things. The second is one hypothesis that explains it. Neurons would also look polysemantic if features were perpendicular but simply not aligned with the neuron axes, with no superposition at all (sections 2C and 3). <span class="source">(<a href="https://arxiv.org/html/2404.14082v3">Bereska &amp; Gavves, 2024, Sec. 3.2</a>)</span></p>
+<p><b>"An accurate probe shows that the network uses the concept."</b> It shows that the information is present. Probes can recover properties that are useless for the network's own task, so use has to be tested by intervening (sections 4A and 5). <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2102.12452">Belinkov, 2021, Sec. 4.1 and 4.3</a>)</span></p>
+<p><b>"If removing a part changes nothing, the network does not use it."</b> Another part may have taken over, which is why both patching directions are worth checking (section 5). <span class="source">(<a href="https://arxiv.org/html/2404.15255">Heimersheim &amp; Nanda, 2024, Sec. 2.4</a>; <a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al., 2022, Sec. 3.4</a>)</span></p>
+<p><b>"A faithful circuit is a complete explanation."</b> Wang et al. built a smaller, naive circuit whose faithfulness was comparable to that of their full one, and it was easily shown to be incomplete (section 6). <span class="source">(<a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al., 2022, Sec. 4.3</a>)</span></p>
+
+<h3>What to read next</h3>
+<p>In this order:</p>
+<p>1. <a href="https://distill.pub/2020/circuits/zoom-in/">Olah et al. (2020), <i>Zoom In</i></a>: short and visual, and the clearest case for studying features and circuits at all (2C).</p>
+<p>2. <a href="https://transformer-circuits.pub/2022/toy_model/index.html">Elhage et al. (2022), <i>Toy Models of Superposition</i></a>: the full experiment behind section 3, with interactive figures.</p>
+<p>3. <a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">Bricken et al. (2023), <i>Towards Monosemanticity</i></a>: follows individual autoencoder features in detail (4B).</p>
+<p>4. <a href="https://arxiv.org/html/2404.15255">Heimersheim &amp; Nanda (2024), <i>How to use and interpret activation patching</i></a>: practical advice on reading results correctly (5).</p>
+<p>5. <a href="https://ar5iv.labs.arxiv.org/html/2211.00593">Wang et al. (2022), <i>Interpretability in the Wild</i></a>: the whole circuit loop on one task, including where it falls short (6).</p>
+<p>If you mainly need to explain property-prediction models built on descriptors, start instead with <a href="https://christophm.github.io/interpretable-ml-book/">Molnar's book</a>, which covers route 2B and the global methods left out here.</p>
+</section>
+
+<!-- Draws the roadmap map and builds the side contents list from the roadmap list. Keep it as it is. -->
+<script>
+/* Builds two things from what is already on the page, so the notes themselves need no extra markup:
+   1. the roadmap drawn as a map, from the nested list ol.roadmap;
+   2. a side table of contents that follows the reader.
+   The list is in reading order and is never reordered for the drawing. How the map reads it:
+   - a nested list holds the routes that split from its step; an item tagged alt starts a route,
+     and the items after it that are not tagged alt are that route's later steps;
+   - a route whose first item has class "side" stops where it ends;
+   - the steps after the nested list go on under the one route that is not "side";
+     if several routes are not "side" they join, and if all are "side" the steps go on from
+     the step where the routes split. */
+(function () {
+  'use strict';
+  var zh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
+  var road = document.querySelector('ol.roadmap');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function child(parent, sel) {
+    for (var i = 0; i < parent.children.length; i++) if (parent.children[i].matches(sel)) return parent.children[i];
+    return null;
+  }
+  function info(li) {
+    var title = child(li, '.rm-title'), num = child(li, '.rm-num'), relBox = child(li, '.rm-rel');
+    var sentence = '';
+    if (relBox) {
+      var copy = relBox.cloneNode(true), tag = child(copy, '.rel');
+      if (tag) copy.removeChild(tag);
+      sentence = copy.textContent.replace(/\s+/g, ' ').trim();
+    }
+    return {
+      done: li.classList.contains('done'), href: title ? title.getAttribute('href') : null,
+      num: num ? num.textContent.trim() : '', titleHTML: title ? title.innerHTML : '',
+      rel: relBox ? child(relBox, '.rel') : null, sentence: sentence, sub: child(li, 'ol'),
+      side: li.classList.contains('side')
+    };
+  }
+
+  /* ---------- 1. the roadmap as a map ---------- */
+  function makeNode(it) {
+    var linked = it.done && it.href;
+    var n = el(linked ? 'a' : 'div', 'rmap-node ' + (it.done ? 'done' : 'todo'));
+    if (linked) n.setAttribute('href', it.href);
+    if (it.rel) n.appendChild(it.rel.cloneNode(true));
+    n.appendChild(el('span', 'rmap-num', it.num));
+    var t = el('span', 'rmap-title');
+    t.innerHTML = it.titleHTML;
+    n.appendChild(t);
+    n.appendChild(el('span', 'rmap-state', it.done ? '\u25CF' : '\u25CB'));
+    if (it.sentence) n.title = it.sentence;
+    return n;
+  }
+  function newCol() { return { el: el('div', 'rmap-col'), blocks: [], side: false }; }
+  function addSteps(col, lis) { /* a column is a run of steps, top to bottom */
+    var cur = col.cont || col; /* the column the next step goes into */
+    lis.forEach(function (li) {
+      var it = info(li), n = makeNode(it);
+      cur.el.appendChild(n);
+      cur.blocks.push({ node: n });
+      if (it.sub) {
+        var f = makeFork(it.sub);
+        cur.el.appendChild(f.el);
+        cur.blocks.push(f);
+        var live = f.cols.filter(function (c) { return !c.side; });
+        if (live.length === 1) cur = live[0].cont; /* one route goes on: later steps continue under it */
+      }
+    });
+    col.cont = cur;
+    return col;
+  }
+  function makeFork(ol) { /* a fork is a row of columns, one per route */
+    var routes = [], r = null;
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li);
+      if (!r || (it.rel && it.rel.classList.contains('alt'))) { r = { lis: [], side: it.side }; routes.push(r); }
+      r.lis.push(li);
+    });
+    var f = { el: el('div', 'rmap-fork'), cols: [] };
+    routes.forEach(function (route) {
+      var c = addSteps(newCol(), route.lis);
+      c.side = route.side;
+      f.cols.push(c);
+      f.el.appendChild(c.el);
+    });
+    return f;
+  }
+  function liveOf(fork) { return fork.cols.filter(function (c) { return !c.side; }); }
+  function tails(col) { /* the steps a later step continues from */
+    var n = col.blocks.length, last = col.blocks[n - 1];
+    if (last.node) return [last.node];
+    var live = liveOf(last);
+    if (!live.length) return [col.blocks[n - 2].node]; /* every route stops: back to the step they split from */
+    return live.reduce(function (all, c) { return all.concat(tails(c)); }, []);
+  }
+  function edgesOf(col, out) {
+    col.blocks.forEach(function (b, i) {
+      var next = col.blocks[i + 1];
+      if (b.cols) b.cols.forEach(function (c) {
+        edgesOf(c, out);
+        if (c.side) tails(c).forEach(function (t) { out.push({ end: t }); });
+      });
+      if (!next) return;
+      if (b.node && next.node) out.push({ a: b.node, b: next.node });
+      else if (b.node) next.cols.forEach(function (c) { out.push({ a: b.node, b: c.blocks[0].node }); });
+      else if (!liveOf(b).length) out.push({ a: col.blocks[i - 1].node, b: next.node, around: b.el });
+      else liveOf(b).forEach(function (c) { tails(c).forEach(function (t) { out.push({ a: t, b: next.node, drop: b.el }); }); });
+    });
+    return out;
+  }
+  function draw(map, svg, edges) {
+    var box = map.getBoundingClientRect();
+    function at(n) {
+      var q = n.getBoundingClientRect();
+      return { l: q.left - box.left, t: q.top - box.top, b: q.bottom - box.top,
+               x: q.left + q.width / 2 - box.left, y: q.top + q.height / 2 - box.top };
+    }
+    function f(v) { return v.toFixed(1); }
+    var line = '" fill="none" stroke="currentColor" stroke-width="1.3"';
+    svg.setAttribute('width', map.scrollWidth);
+    svg.setAttribute('height', map.scrollHeight);
+    var paths = edges.map(function (e) {
+      if (e.end) { /* a side route stops: a short stem with a bar */
+        var s = at(e.end);
+        return '<path d="M' + f(s.x) + ' ' + f(s.b) + 'v9m-8 0h16' + line + '/>';
+      }
+      var a = at(e.a), b = at(e.b), tag = child(e.b, '.rel');
+      var y2 = (tag ? Math.min(at(tag).t, b.t) : b.t) - 2, d;
+      if (e.around) { /* no route goes on: leave the split step sideways and pass the branches on the left */
+        var g = at(e.around), xl = Math.min(g.l, a.l) - 16, yb = g.b + 14; /* below the bars that end the branches */
+        d = 'M' + f(a.l) + ' ' + f(a.y) + 'H' + f(xl + 10) + 'Q' + f(xl) + ' ' + f(a.y) + ' ' + f(xl) + ' ' + f(a.y + 10) +
+          'V' + f(yb - 10) + 'Q' + f(xl) + ' ' + f(yb) + ' ' + f(xl + 10) + ' ' + f(yb) + 'H' + f(b.x - 10) +
+          'Q' + f(b.x) + ' ' + f(yb) + ' ' + f(b.x) + ' ' + f(Math.min(yb + 10, y2)) + 'V' + f(y2);
+      } else {
+        var y1 = e.drop ? at(e.drop).b : a.b; /* a joining route first drops to the bottom of the fork */
+        d = 'M' + f(a.x) + ' ' + f(a.b) + 'L' + f(a.x) + ' ' + f(y1) +
+          'C' + f(a.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f(y2);
+      }
+      return '<path d="' + d + line + ' marker-end="url(#rmap-arrow)"/>';
+    });
+    svg.innerHTML = '<defs><marker id="rmap-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+      '<path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>' + paths.join('');
+  }
+  if (road && road.children.length) {
+    var trunk = addSteps(newCol(), Array.prototype.slice.call(road.children));
+    var fig = el('div', 'rmap-fig'), scroll = el('div', 'rmap-scroll'), map = el('div', 'rmap');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rmap-edges');
+    svg.setAttribute('aria-hidden', 'true');
+    map.setAttribute('role', 'group');
+    map.setAttribute('aria-label', zh ? '路线图' : 'Roadmap');
+    map.appendChild(svg);
+    map.appendChild(trunk.el);
+    scroll.appendChild(map);
+    fig.appendChild(scroll);
+    fig.appendChild(el('p', 'source rmap-legend', zh
+      ? '\u25CF 已写　\u25CB 未写　箭头末端的标签是这一步与上一步的关系；末端带短横线的路线到此为止。完整说明见下面的列表。'
+      : '\u25CF written  \u25CB upcoming. The tag at the end of each arrow is the relation to the step before; a route that ends in a short bar stops there. The list below has the full sentences.'));
+    road.parentNode.insertBefore(fig, road);
+    var edges = edgesOf(trunk, []);
+    var redraw = function () { draw(map, svg, edges); };
+    redraw();
+    if (window.ResizeObserver) { /* fonts and math change the box sizes after load */
+      var ro = new ResizeObserver(redraw);
+      ro.observe(map);
+      Array.prototype.forEach.call(map.querySelectorAll('.rmap-node'), function (n) { ro.observe(n); });
+    }
+    window.addEventListener('resize', redraw);
+    window.addEventListener('load', redraw);
+  }
+
+  /* ---------- 2. the side table of contents ---------- */
+  var nav = el('nav', 'toc'), top = el('ol'), targets = [];
+  nav.setAttribute('aria-label', zh ? '目录' : 'Contents');
+  nav.appendChild(el('p', 'toc-head', zh ? '目录' : 'Contents'));
+  nav.appendChild(top);
+  function entry(href, num, html, linked) {
+    var li = el('li'), a = el(linked ? 'a' : 'span', linked ? '' : 'todo');
+    if (linked) { a.setAttribute('href', href); targets.push(a); }
+    if (num) a.appendChild(el('span', 'toc-num', num));
+    var t = el('span');
+    t.innerHTML = html;
+    a.appendChild(t);
+    li.appendChild(a);
+    return li;
+  }
+  function heading(id) {
+    var h = document.querySelector('#' + id + ' > h2');
+    if (h) top.appendChild(entry('#' + id, '', h.innerHTML, true));
+  }
+  function steps(ol, into) {
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li), e = entry(it.href, it.num, it.titleHTML, it.done && !!it.href);
+      into.appendChild(e);
+      if (it.sub) { var sub = el('ol'); e.appendChild(sub); steps(it.sub, sub); }
+    });
+  }
+  heading('roadmap');
+  heading('notation');
+  if (road) steps(road, top);
+  heading('summary');
+  document.body.appendChild(nav);
+
+  var btn = el('button', 'toc-toggle', zh ? '目录' : 'Contents');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  function setOpen(open) {
+    document.body.classList.toggle('toc-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function () { setOpen(!document.body.classList.contains('toc-open')); });
+  var clicked = null; /* the entry just clicked: near the end of the page the scroll cannot bring its section to the top */
+  nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { clicked = a; setOpen(false); } });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { clicked = null; }, { passive: true }); });
+  document.body.appendChild(btn);
+
+  var waiting = false;
+  function spy() { /* mark the entry of the section being read */
+    waiting = false;
+    if (!targets.length) return;
+    var line = Math.min(160, window.innerHeight * 0.3), current = null, best = -Infinity;
+    var first = null, firstTop = Infinity, last = null, lastTop = -Infinity;
+    targets.forEach(function (a) { /* by position on the page, so the order of the list does not matter */
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (!t) return;
+      var y = t.getBoundingClientRect().top;
+      if (y <= line && y > best) { best = y; current = a; }
+      if (y < firstTop) { firstTop = y; first = a; }
+      if (y > lastTop) { lastTop = y; last = a; }
+    });
+    if (!current) current = first;
+    if (!current) return;
+    if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) {
+      var c = clicked && document.getElementById(clicked.getAttribute('href').slice(1));
+      current = c && c.getBoundingClientRect().top < window.innerHeight ? clicked : last;
+    }
+    targets.forEach(function (a) { a.classList.toggle('active', a === current); });
+    var r = current.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top) nav.scrollTop -= n.top - r.top + 16;
+    else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 16;
+  }
+  window.addEventListener('scroll', function () {
+    if (!waiting) { waiting = true; window.requestAnimationFrame(spy); }
+  }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>
