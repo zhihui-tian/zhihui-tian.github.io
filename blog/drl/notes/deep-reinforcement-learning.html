@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep reinforcement learning</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+pre code { font-size: 88%; } /* quoted real code has long lines: about 95 characters fit */
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre { break-inside: avoid; } }
+:root { color-scheme: light; }
+
+/* ---- side table of contents (built by the script at the end of the page) ---- */
+nav.toc {
+  position: fixed; top: 2rem; left: max(1rem, calc(50% - 23rem - 15rem));
+  width: 12.5rem; max-height: calc(100vh - 4rem); overflow-y: auto;
+  font-size: 0.85rem; line-height: 1.45; color: #555;
+}
+nav.toc .toc-head { margin: 0 0 0.5em 0.6rem; font-weight: bold; color: #222; letter-spacing: 0.06em; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc ol ol { margin-left: 1.1rem; border-left: 1px solid #d0d0d0; }
+nav.toc li { margin: 0; }
+nav.toc li::before { content: none; }
+nav.toc a, nav.toc span.todo {
+  display: block; padding: 0.24em 0.3em 0.24em 0.6rem; border-left: 2px solid transparent;
+  color: inherit; text-decoration: none;
+}
+nav.toc a:hover { color: #000; text-decoration: underline; }
+nav.toc a.active { color: #000; font-weight: bold; border-left-color: #333; }
+nav.toc span.todo { color: #aaa; }
+nav.toc .toc-num { display: inline-block; min-width: 1.9em; }
+.toc-toggle { display: none; }
+/* the list stays on the left at every width; only its size changes */
+@media (max-width: 78rem) { /* no room in the margin: the text moves right to make space */
+  body { margin-left: 14.5rem; margin-right: 1rem; }
+  nav.toc { left: 1rem; }
+}
+@media (max-width: 50rem) { /* a narrow window, such as half a screen: a slimmer list */
+  body { margin-left: 10.6rem; margin-right: 0.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+  nav.toc { left: 0.5rem; width: 9.8rem; font-size: 0.8rem; }
+  nav.toc ol ol { margin-left: 0.8rem; }
+}
+@media (max-width: 40rem) { /* too narrow for both: the list opens from a button, still on the left */
+  body { margin-left: auto; margin-right: auto; }
+  nav.toc {
+    display: none; left: 0.8rem; top: 3.2rem; width: min(18rem, 80vw); padding: 0.8rem 0.6rem; font-size: 0.85rem;
+    background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); z-index: 20;
+  }
+  body.toc-open nav.toc { display: block; }
+  .toc-toggle {
+    display: block; position: fixed; top: 0.7rem; left: 0.8rem; z-index: 21; font: inherit; font-size: 0.85rem;
+    padding: 0.25em 0.8em; color: #222; background: #fff; border: 1px solid #999; border-radius: 3px; cursor: pointer;
+  }
+}
+
+/* ---- roadmap drawn as a map (built by the script from ol.roadmap) ---- */
+.rmap-fig { margin: 1.6em 0 1.4em; }
+.rmap-scroll { overflow-x: auto; padding: 1rem 0 0.5rem; }
+.rmap { position: relative; display: flex; justify-content: center; min-width: min-content; padding: 0 1.6rem; }
+.rmap svg.rmap-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: #777; }
+.rmap-col { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+.rmap-fork { display: flex; align-items: flex-start; justify-content: center; gap: 1.5rem; }
+.rmap-node {
+  position: relative; z-index: 1; display: block; box-sizing: border-box; width: 12.5rem;
+  padding: 0.8em 0.7em 0.6em; text-align: center; font-size: 0.95rem; line-height: 1.4;
+  color: #111; background: #fff; border: 1.5px solid #333; border-radius: 4px; text-decoration: none;
+}
+a.rmap-node:hover { background: #f1f1ec; }
+.rmap-node.todo { color: #999; background: #fcfcfb; border: 1.5px dashed #aaa; }
+.rmap-node .rmap-num { font-weight: bold; margin-right: 0.45em; }
+.rmap-node .rmap-state { margin-left: 0.35em; }
+.rmap-node.done .rmap-state { color: #2a6f4e; }
+.rmap-node .rel { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); margin: 0; background: #fff; }
+p.rmap-legend { margin: 0.2em 0 0; text-align: center; }
+@media (max-width: 50rem) { .rmap-node { width: 10.4rem; font-size: 0.9rem; } .rmap-fork { gap: 1rem; } }
+
+@media print {
+  nav.toc, .toc-toggle { display: none !important; }
+  body { margin-left: auto; margin-right: auto; }
+  .rmap-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<h1>Deep reinforcement learning</h1>
+<p class="author">Started 2026-12-24</p>
+
+<!-- ============ 1. ROADMAP (always first; update with every chunk) ============ -->
+<section id="roadmap">
+<h2>Roadmap</h2>
+<p>The field is after one thing: learning from experience a rule for choosing actions, a policy, that makes the expected total reward over time as large as possible. “Deep” means that neural networks represent whatever is being learned. These notes mainly treat the online case, where the agent gathers its own experience by acting.</p>
+
+<ol class="roadmap">
+<li class="done"><span class="rm-num">1</span><a class="rm-title" href="#s1">The problem: states, actions, rewards, policy</a>
+  <span class="rm-rel"><span class="rel">prereq</span>It defines what the later steps optimize: the expected return in a Markov decision process. <span class="source">(Sutton &amp; Barto 2018, Ch. 3; François-Lavet et al. 2018, Sec. 3.1)</span></span></li>
+<li class="done"><span class="rm-num">2</span><a class="rm-title" href="#s2">Value functions and the Bellman equation</a>
+  <span class="rm-rel"><span class="rel">prereq</span>It turns “total future reward” into a recursion between neighbouring states, solvable when the environment’s rules are known, and separates evaluating a policy from improving it. <span class="source">(Sutton &amp; Barto 2018, Ch. 3–4; Murphy 2025, Sec. 2.1–2.2)</span></span></li>
+<li class="done"><span class="rm-num">3</span><a class="rm-title" href="#s3">Learning values from experience: Monte Carlo and temporal difference (TD)</a>
+  <span class="rm-rel"><span class="rel fix">fix</span>Step 2 needs the environment’s rules; here sampled experience takes their place. This step also introduces exploration and the distinction between on-policy and off-policy learning. The routes split after it, over what the agent learns. 4A and 4B are both model-free; 4C uses a model and can be combined with either. 4A is read before 4B as a teaching choice: Murphy, François-Lavet et al. and Arulkumaran et al. all take value-based methods first. 4C comes last because one way of using a model is to train a model-free agent on simulated data. <span class="source">(Sutton &amp; Barto 2018, Ch. 5–6; Murphy 2025, Sec. 2.3 and 1.3.5; François-Lavet et al. 2018, Sec. 3.3.2)</span></span>
+<ol>
+<li class="done"><span class="rm-num">4A-1</span><a class="rm-title" href="#s4A-1">Q-learning</a>
+  <span class="rm-rel"><span class="rel alt">alt</span>The value-based route: learn how good each action is, then pick the best. Shared goal with 4B and 4C: a policy with the highest expected return. Built directly on step 3: it is TD learning applied to finding the best policy, off-policy. It bets on being able to reuse old data and gives up direct optimization of the policy. <span class="source">(Sutton &amp; Barto 2018, Sec. 6.5; Murphy 2025, Sec. 2.5.1; François-Lavet et al. 2018, Sec. 4.1)</span></span></li>
+<li class="done"><span class="rm-num">4A-2</span><a class="rm-title" href="#s4A-2">Deep Q-networks (DQN)</a>
+  <span class="rm-rel"><span class="rel fix">fix</span>The instability that appears when a neural network replaces the Q-learning table. <span class="source">(Murphy 2025, Sec. 2.5.2; François-Lavet et al. 2018, Sec. 4.3)</span></span></li>
+<li class="done"><span class="rm-num">4B-1</span><a class="rm-title" href="#s4B-1">Policy gradient (REINFORCE, with a baseline)</a>
+  <span class="rm-rel"><span class="rel alt">alt</span>The policy-based route: same goal, but the policy itself is adjusted. It optimizes the return directly and handles continuous actions. The price is noisy gradients, which a baseline reduces, and fresh data for each update, because plain REINFORCE is on-policy. <span class="source">(Murphy 2025, Sec. 3.1; Sutton &amp; Barto 2018, Sec. 13.1–13.4)</span></span></li>
+<li class="done"><span class="rm-num">4B-2</span><a class="rm-title" href="#s4B-2">Actor-critic</a>
+  <span class="rm-rel"><span class="rel">combine</span>4B-1 with the TD learning of step 3: a learned value function, the critic, replaces the full sampled return, so the gradient is usually less noisy and updates need not wait for the end of an episode. The price is bias. <span class="source">(Murphy 2025, Sec. 3.2; Sutton &amp; Barto 2018, Sec. 13.5; François-Lavet et al. 2018, Sec. 5.3)</span></span>
+<ol>
+<li class="done side"><span class="rm-num">4B-3</span><a class="rm-title" href="#s4B-3">Trust regions: TRPO and PPO</a>
+  <span class="rm-rel"><span class="rel fix">fix</span>One too-large policy update can make performance collapse in 4B-1 and 4B-2; these methods limit how far one update moves the policy, TRPO with an approximate constraint and PPO with a clipped objective. In practice neither guarantees that every update is an improvement. A side branch of 4B-2: step 5 does not build on it. <span class="source">(Murphy 2025, Sec. 3.3; François-Lavet et al. 2018, Sec. 5.5)</span></span></li>
+</ol>
+</li>
+<li class="done side"><span class="rm-num">4C</span><a class="rm-title" href="#s4C">Model-based reinforcement learning</a>
+  <span class="rm-rel"><span class="rel alt">alt</span>Same goal, using a model of the environment, learned or given, to plan. It bets on needing fewer real interactions and risks exploiting the model’s errors. Experience generated by the model can also train a method from 4A or 4B. A side route here. <span class="source">(Murphy 2025, Ch. 4; François-Lavet et al. 2018, Ch. 6)</span></span></li>
+</ol>
+</li>
+<li class="done"><span class="rm-num">5</span><a class="rm-title" href="#s5">Off-policy actor-critic: DDPG and SAC (maximum entropy)</a>
+  <span class="rm-rel"><span class="rel">combine</span>4A-2 and 4B-2: a Q-function trained on replayed data, as in DQN, together with an explicit policy, which handles continuous actions. DDPG uses a deterministic policy. SAC uses a stochastic one and adds a reward for entropy to the objective of step 1. <span class="source">(Achiam 2018, Part 2; Murphy 2025, Sec. 3.2.6 and 3.6.8)</span></span></li>
+</ol>
+<p class="source">Built from (all read 2026-12-24): <a href="https://arxiv.org/abs/2412.05265">Murphy 2025, <em>Reinforcement Learning: An Overview</em></a> (first version 2024); <a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, <em>Reinforcement Learning: An Introduction</em>, 2nd ed.; <a href="https://arxiv.org/abs/1811.12560">François-Lavet et al. 2018, <em>An Introduction to Deep Reinforcement Learning</em></a>; <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro2.html">Achiam 2018, <em>Spinning Up in Deep RL</em>, Part 2</a>. Compared with: <a href="https://arxiv.org/abs/1708.05866">Arulkumaran et al. 2017</a> and <a href="https://rail.eecs.berkeley.edu/deeprlcourse/">Berkeley CS 185/285</a>. They divide the field differently. Murphy and François-Lavet et al. give value-based, policy-based and model-based methods a chapter each and allow combinations; François-Lavet et al. also group the first two as model-free, and Achiam makes model-free versus model-based the first split. Murphy files DDPG and SAC under policy-based methods; Achiam places them between the two families, as step 5 does. “Actor-critic” is used here as Sutton &amp; Barto and Murphy use it, for a critic that also estimates the return; Arulkumaran et al. use it more widely. Sutton &amp; Barto organize by tabular versus approximate methods, and CS 185/285 teaches policy gradients before value-based methods. Left out: reinforcement learning for language models, covered in the notes on large language models, and offline reinforcement learning, which learns from a fixed dataset.</p>
+
+<h3>Where this is used</h3>
+<dl class="systems">
+  <dt>AlphaZero</dt>
+  <dd>DeepMind’s program that learned chess, shogi and Go by playing against itself, given only the rules, and beat a world-champion program in each. Route 4C: the rules serve as the model. <span class="source">(<a href="https://arxiv.org/abs/1712.01815">Silver et al. 2017</a>, abstract)</span></dd>
+  <dt>Loon balloon controller</dt>
+  <dd>Kept Loon’s stratospheric balloons (an Alphabet project for internet access) near a target location by choosing when to rise or sink into a different wind, including a 39-day experiment over the Pacific. Route 4A. The Loon project ended in 2021. <span class="source">(<a href="https://www.nature.com/articles/s41586-020-2939-8">Bellemare et al. 2020</a>; <a href="https://x.company/blog/posts/drifting-efficiently-through-the-stratosphere-using-deep-reinforcement-learning/">Candido 2020, X blog</a>, read 2026-12-24)</span></dd>
+  <dt>OpenAI Five</dt>
+  <dd>A team of agents that defeated the world champions of the video game Dota 2 in April 2019. Route 4B, with PPO (step 4B-3). <span class="source">(<a href="https://arxiv.org/abs/1912.06680">Berner et al. 2019</a>, Sec. 1 and 3)</span></dd>
+  <dt>Gran Turismo Sophy</dt>
+  <dd>Sony’s racing agent, which won against four of the world’s best Gran Turismo drivers. It uses a variant of SAC (step 5). <span class="source">(<a href="https://www.nature.com/articles/s41586-021-04357-7">Wurman et al. 2022</a>, abstract)</span></dd>
+</dl>
+</section>
+
+<!-- ============ 2. NOTATION ============ -->
+<section id="notation">
+<h2>Notation</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>\(t\)</td><td>time step: one round of observing a state, acting, and receiving a reward</td></tr>
+    <tr><td>\(s, s', s_t\)</td><td>a state; the next state; the state at step \(t\)</td></tr>
+    <tr><td>\(a, a', a_t\)</td><td>an action; the next action; the action at step \(t\)</td></tr>
+    <tr><td>\(r_t\)</td><td>the reward for taking \(a_t\) in \(s_t\) (Sutton &amp; Barto write \(R_{t+1}\))</td></tr>
+    <tr><td>\(P(s' \mid s,a)\)</td><td>transition probability: how likely the environment moves to \(s'\) after action \(a\) in \(s\)</td></tr>
+    <tr><td>\(R(s,a)\)</td><td>expected reward for action \(a\) in state \(s\)</td></tr>
+    <tr><td>\(\gamma\)</td><td>discount factor, between 0 and 1</td></tr>
+    <tr><td>\(G_t\)</td><td>return: the discounted sum of rewards from step \(t\) on</td></tr>
+    <tr><td>\(p_0(s)\), \(T\)</td><td>distribution of the start state; number of steps in a run</td></tr>
+    <tr><td>\(\pi(a \mid s)\)</td><td>policy: probability of choosing \(a\) in \(s\); \(\pi(s)\) when the policy is deterministic</td></tr>
+    <tr><td>\(J(\pi)\)</td><td>expected return over a whole run, the quantity to maximize</td></tr>
+    <tr><td>\(\mathbb{E}_\pi\)</td><td>average over everything that can happen when \(\pi\) chooses the actions</td></tr>
+    <tr><td>\(V^\pi(s)\), \(Q^\pi(s,a)\)</td><td>expected return from \(s\) when following \(\pi\); the same after first taking \(a\)</td></tr>
+    <tr><td>\(V^*, Q^*, \pi^*\)</td><td>the optimal value functions and an optimal policy</td></tr>
+    <tr><td>\(V, Q\)</td><td>without a superscript: a current estimate, stored in a table or a network</td></tr>
+    <tr><td>\(\eta\)</td><td>step size (learning rate) of an update (Sutton &amp; Barto write \(\alpha\))</td></tr>
+    <tr><td>\(\delta_t\)</td><td>temporal-difference (TD) error at step \(t\)</td></tr>
+    <tr><td>\(\varepsilon\)</td><td>probability of a random action in an \(\varepsilon\)-greedy policy</td></tr>
+    <tr><td>\(b(a \mid s)\)</td><td>behavior policy: collects the data when it is not \(\pi\) itself</td></tr>
+    <tr><td>\(\theta\), \(\pi_\theta\)</td><td>parameters of a policy network; the policy they define</td></tr>
+    <tr><td>\(\mu_\theta(s)\)</td><td>a deterministic policy network that outputs the action itself</td></tr>
+    <tr><td>\(w\), \(V_w\), \(Q_w\)</td><td>parameters of a value network; the estimates it gives</td></tr>
+    <tr><td>\(w^-\), \(\theta^-\)</td><td>parameters of a target network, a slowly updated copy</td></tr>
+    <tr><td>\(y_t\)</td><td>the target that a value estimate is regressed toward</td></tr>
+    <tr><td>\(\mathcal{L}(w)\)</td><td>loss of a value network, to minimize</td></tr>
+    <tr><td>\(\mathcal{D}\)</td><td>replay buffer: stored transitions \((s, a, r, s')\)</td></tr>
+    <tr><td>\(A^\pi(s,a)\), \(\hat A_t\)</td><td>advantage \(Q^\pi(s,a) - V^\pi(s)\); its estimate at step \(t\)</td></tr>
+    <tr><td>\(\lambda\)</td><td>in generalized advantage estimation (GAE), the dial between TD (0) and Monte Carlo (1)</td></tr>
+    <tr><td>\(\rho_t(\theta)\)</td><td>probability ratio of the new to the old policy for \(a_t\) in \(s_t\)</td></tr>
+    <tr><td>\(\theta_{\mathrm{old}}\), \(\epsilon_{\mathrm{clip}}\)</td><td>policy parameters that collected the data; PPO's clipping range</td></tr>
+    <tr><td>\(\hat P\), \(\hat R\)</td><td>learned models of \(P\) and \(R\)</td></tr>
+    <tr><td>\(\mathcal{H}(\pi(\cdot \mid s))\), \(\alpha\)</td><td>entropy of the policy in \(s\); the weight of the entropy reward in SAC</td></tr>
+    <tr><td>\(J_{\mathrm{soft}}(\pi)\)</td><td>\(J(\pi)\) with the entropy reward added, the objective of SAC</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ============ 3. SECTIONS (one per map step, in map order) ============ -->
+<section id="s1">
+<h2>1. The problem: states, actions, rewards, policy</h2>
+<p class="where">This is the first step and a prerequisite for all the others: it defines what every later method optimizes, the expected return in a Markov decision process.</p>
+<p>Supervised learning needs the correct output for every input. Reinforcement learning (RL) is for problems where nobody can supply it. A learner, the <em>agent</em>, repeatedly acts on something outside itself, the <em>environment</em>, and gets back a new situation and a number that scores it. A standard example is a pole hinged to a cart: the agent pushes the cart left or right and must keep the pole from falling <span class="source">(<a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Example 3.4)</span>. Nobody can say which push was correct at a given moment, but it is easy to give one point for every step the pole stays up, and to look for the rule of pushing that collects the most points.</p>
+<div class="definition">At each time step \(t\) the agent observes the <em>state</em> \(s_t\) of the environment and chooses an <em>action</em> \(a_t\). The environment answers with a <em>reward</em> \(r_t\), a single number, and a next state \(s_{t+1}\).</div>
+<p>Two functions describe the environment:</p>
+$$ P(s' \mid s, a) = \Pr\{s_{t+1} = s' \mid s_t = s,\ a_t = a\}, \qquad R(s,a) = \mathbb{E}\,[\,r_t \mid s_t = s,\ a_t = a\,] $$
+<p>The first says where an action is likely to lead, the second what it earns on average right away <span class="source">(Sutton &amp; Barto 2018, Eq. 3.4 and 3.5)</span>. Both depend only on the present state and action, which is an assumption:</p>
+<div class="definition">A state has the <em>Markov property</em> if, given \(s_t\) and \(a_t\), the probabilities of \(s_{t+1}\) and \(r_t\) do not depend on any earlier states and actions <span class="source">(<a href="https://arxiv.org/abs/1811.12560">François-Lavet et al. 2018</a>, Def. 3.1)</span>. A decision problem with such states, given by its states, its actions, \(P\), \(R\) and a discount factor \(\gamma\) (explained below), is a <em>Markov decision process</em> (MDP) <span class="source">(Def. 3.2)</span>.</div>
+<p>You know this property from molecular dynamics (the comparison with RL is not from the cited sources). In Newtonian dynamics, or Langevin dynamics with white noise, the positions and velocities of all atoms determine the next integration step or its probability distribution; how the atoms got there is irrelevant <span class="source">(<a href="https://arxiv.org/abs/1703.05498">Donati et al. 2017</a>, p. 5, for the Langevin case)</span>. A thermostat with a variable of its own, such as Nosé–Hoover, adds that variable to the state. Positions alone would not do, because the velocities would have to be inferred from earlier frames. The property is thus a requirement on what is included in the state, not on the world <span class="source">(Sutton &amp; Barto 2018, Sec. 3.1)</span>. The analogy stops at the action. A simulation runs by itself from its initial condition, whereas \(P(s' \mid s,a)\) leaves a slot open at every step, and the agent fills it.</p>
+<div class="definition">The rule that fills the slot is the <em>policy</em>. A stochastic policy \(\pi(a \mid s)\) gives the probability of choosing \(a\) in state \(s\); a deterministic policy \(a = \pi(s)\) always chooses the same action in the same state <span class="source">(Sutton &amp; Barto 2018, Sec. 3.5; François-Lavet et al. 2018, Sec. 3.1)</span>.</div>
+<p>In deep RL a policy can be a neural network that takes the state and, for a finite set of actions, outputs a softmax over them. It then looks like a classifier without labels <span class="source">(<a href="https://karpathy.github.io/2016/05/31/rl/">Karpathy 2016</a>)</span>.</p>
+<p>What replaces the label is a score. The reward \(r_t\) alone would be a short-sighted one, because an action also changes which states, and so which rewards, can come later. The score is therefore the <em>return</em>, the sum of all rewards from step \(t\) on, each weighted by how far away it is:</p>
+$$ G_t = r_t + \gamma\, r_{t+1} + \gamma^2 r_{t+2} + \cdots = \sum_{k=0}^{\infty} \gamma^k\, r_{t+k}, \qquad 0 \le \gamma \le 1 $$
+<p>A reward \(k\) steps ahead counts \(\gamma^k\) times as much as the same reward now <span class="source">(Sutton &amp; Barto 2018, Eq. 3.8; <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Eq. 1.6)</span>. There are two reasons to discount. With \(\gamma &lt; 1\) and bounded rewards, the sum stays finite even if the interaction never ends. And nearer rewards count more, so reaching a goal sooner scores higher; this amounts to assuming that the interaction ends at each step with probability \(1-\gamma\), which gives the agent a horizon of about \(1/(1-\gamma)\) steps <span class="source">(Murphy 2025, Sec. 1.1.2)</span>. Tasks that break into separate runs with an end, such as games, are <em>episodic</em>; each run is an <em>episode</em> and ends in a <em>terminal state</em>; tasks that go on without limit are <em>continuing</em>. One formula covers both if all rewards after the end of an episode are counted as zero, and \(\gamma = 1\) is allowed when every episode ends <span class="source">(Sutton &amp; Barto 2018, Sec. 3.3 and 3.4)</span>.</p>
+<p>Policy and environment may both be random, so the return is too, and the objective is its average:</p>
+$$ J(\pi) = \mathbb{E}_{\pi}\,[\,G_0\,], \qquad \pi^* = \arg\max_{\pi} J(\pi) $$
+<p>\(J(\pi)\) is the average score of a policy over many runs from the start, and solving the problem means finding a policy \(\pi^*\) with the highest one <span class="source">(Achiam 2018, <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro.html">Part 1</a>, &ldquo;The RL Problem&rdquo;; Murphy 2025, Eq. 1.1 and 1.5, without discounting)</span>. The subscript \(\pi\) on \(\mathbb{E}\) means that the actions are drawn from \(\pi\). Written out, the first \(T\) steps of a run occur with probability</p>
+$$ p_0(s_0) \prod_{t=0}^{T-1} \pi(a_t \mid s_t)\, P(s_{t+1} \mid s_t, a_t) $$
+<p>where \(p_0\) is the distribution of start states <span class="source">(Achiam 2018, same section; Murphy 2025, Eq. 1.21, which also includes the rewards)</span>. The agent controls only the factors \(\pi\); the factors \(P\) belong to the environment and are usually unknown to it.</p>
+<p>Three differences from supervised learning follow. First, there is no labelled correct action: a reward evaluates what was done and does not say what would have been better. Second, rewards arrive late. When the pole falls, the mistake may lie many steps back, and the return alone does not say which action was responsible; this is the <em>credit assignment</em> problem <span class="source">(Sutton &amp; Barto 2018, Sec. 1.7)</span>. Third, the data depend on the policy. A supervised loss is an average over a fixed data set, whereas \(\pi\) appears inside the probability above, so changing the policy changes which states are visited and which rewards are seen <span class="source">(Achiam 2018, <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html">Part 3</a>, on the loss function)</span>.</p>
+<pre><code>while not episode_over:
+    # Choose an action: 0 = push cart left, 1 = push cart right
+    action = env.action_space.sample()  # Random action for now - real agents will be smarter!
+
+    # Take the action and see what happens
+    observation, reward, terminated, truncated, info = env.step(action)
+
+    # reward: +1 for each step the pole stays upright
+    # terminated: True if pole falls too far (agent failed)
+    # truncated: True if we hit the time limit (500 steps)
+
+    total_reward += reward
+    episode_over = terminated or truncated</code></pre>
+<p class="source">Source: <a href="https://github.com/Farama-Foundation/Gymnasium/blob/7a5e350f56be9d090851afff4814e34ec8e86c3a/docs/introduction/basic_usage.md#L112-L124">Farama-Foundation/Gymnasium, docs/introduction/basic_usage.md, lines 112 to 124</a>, commit 7a5e350f56be9d090851afff4814e34ec8e86c3a (official documentation of a widely used library, MIT license).</p>
+<p>This is one episode of the pole task, and <code>total_reward</code> ends up as one sample of \(G_0\) with \(\gamma = 1\); \(J(\pi)\) is its average over many episodes. <code>action</code> is \(a_t\), <code>reward</code> is \(r_t\), and the returned <code>observation</code> is \(s_{t+1}\), because in this task the agent sees the full state. <code>env.step</code> draws from \(P\) without revealing it. <code>env.action_space.sample()</code> stands where the policy belongs: it picks left or right with equal probability and ignores the state. Before these lines the environment is created and <code>env.reset()</code> supplies \(s_0\). The loop contains no learning; a training program would choose <code>action</code> with its policy and use the results to change it.</p>
+<figure>
+  <img src="https://spinningup.openai.com/en/latest/_images/rl_diagram_transparent_bg.png" alt="A loop between two boxes: the agent sends an action to the environment, and the environment sends a state and a reward back to the agent">
+  <figcaption>Follow the loop once: the action goes from the agent to the environment, and a state and a reward come back. The figure labels the returning arrow \(s_t, r_t\); in the notation here, what comes back in answer to \(a_t\) is \(r_t\) and \(s_{t+1}\). <span class="source">(Achiam 2018, Spinning Up in Deep RL, Part 1, figure &ldquo;Agent-environment interaction loop&rdquo;, <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro.html">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>This step gives a single number by which to judge a policy. The price is two assumptions. The goal must be expressible as a reward, and the agent maximizes the reward as written, not as intended: a chess program rewarded for taking pieces may do so and lose the game <span class="source">(Sutton &amp; Barto 2018, Sec. 3.2)</span>. The agent must also see a Markov state, which these notes assume; real sensors often show only part of it <span class="source">(Murphy 2025, Sec. 1.1.3)</span>.</p>
+<p class="next">\(J(\pi)\) grades a whole policy with one number, from the start. It does not say in which states the policy does well. Comparing and improving policies needs a way to say how good a single state is, and <a href="#s2">section 2</a> builds it on the return defined here.</p>
+</section>
+
+<section id="s2">
+<h2>2. Value functions and the Bellman equation</h2>
+<p class="where"><a href="#s1">Section 1</a> set the objective, the expected return, but the return is a sum over the whole future, which is awkward to compute and gives no direct advice on what to do in a particular state. This section is the prerequisite that turns the sum into a relation between neighbouring states, on which every later step that learns values builds.</p>
+<p>Suppose we knew, for every state, how much return to expect from there on, its value. Then the future would not have to be summed again each time: the value of a state is the reward of the next step plus the discounted value of the state it leads to, because that next value already contains everything that follows. The long sum becomes a self-consistency condition between states one step apart.</p>
+<div class="definition">The <em>state-value function</em> \(V^\pi(s)\) is the expected return when starting in \(s\) and following policy \(\pi\). The <em>action-value function</em> \(Q^\pi(s,a)\) is the expected return when first taking \(a\) in \(s\), whatever \(\pi\) would have chosen, and following \(\pi\) from then on.</div>
+$$ V^\pi(s) = \mathbb{E}_\pi\big[G_t \mid s_t = s\big], \qquad Q^\pi(s,a) = \mathbb{E}_\pi\big[G_t \mid s_t = s,\, a_t = a\big] $$
+<p>Here \(\mathbb{E}_\pi\) is the average over everything that can happen when \(\pi\) chooses the actions; a terminal state has value zero <span class="source">(<a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Eq. 3.12 and 3.13)</span>. The recursion enters in one step: the return itself satisfies \(G_t = r_t + \gamma G_{t+1}\) <span class="source">(Eq. 3.9)</span>, and by the Markov property the expected \(G_{t+1}\) depends only on the state reached. Taking the average gives</p>
+$$ Q^\pi(s,a) = R(s,a) + \gamma \sum_{s'} P(s' \mid s,a)\, V^\pi(s'), \qquad V^\pi(s) = \sum_a \pi(a \mid s)\, Q^\pi(s,a) $$
+<p>An action is worth its immediate reward plus the discounted value of where it leads, and a state is worth the average of its actions, weighted by how often \(\pi\) picks them. Inserting the first equation into the second gives the <em>Bellman equation</em> for \(V^\pi\) <span class="source">(Sutton &amp; Barto 2018, Eq. 3.14 and 4.6, with the reward already averaged into \(R(s,a)\) as in <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Eq. 2.6)</span>.</p>
+<p>Two different questions follow. <em>Policy evaluation</em> asks how good a given policy is: \(\pi\) is fixed, and \(V^\pi\) is the unknown. The Bellman equation is then a set of linear equations, one per state. <em>Policy improvement</em> asks for a better policy. It uses the values of the old one: in every state, choose the action with the largest \(Q^\pi(s,a)\).</p>
+<div class="definition">A policy is <em>greedy</em> with respect to a value function when it always picks the action that this value function rates highest: \(\pi'(s) = \arg\max_a Q^\pi(s,a)\).</div>
+<p>The greedy policy \(\pi'\) is at least as good as \(\pi\) in every state, and if it is no better anywhere, \(\pi\) was already optimal <span class="source">(Sutton &amp; Barto 2018, Eq. 4.7 to 4.9)</span>. Its actions were rated by the values of the old policy, though, so \(\pi'\) has values of its own, and they need a new evaluation.</p>
+<p>At the point where being greedy changes nothing any more, the values are those of the best possible behaviour, \(V^*(s) = \max_\pi V^\pi(s)\) and \(Q^*(s,a) = \max_\pi Q^\pi(s,a)\) <span class="source">(Eq. 3.15 and 3.16)</span>. They satisfy the <em>Bellman optimality equation</em>:</p>
+$$ V^*(s) = \max_a \Big[ R(s,a) + \gamma \sum_{s'} P(s' \mid s,a)\, V^*(s') \Big] $$
+$$ Q^*(s,a) = R(s,a) + \gamma \sum_{s'} P(s' \mid s,a)\, \max_{a'} Q^*(s',a') $$
+<p>The average over the policy's actions has become a maximum over all actions, so no policy appears in the equation <span class="source">(Sutton &amp; Barto 2018, Eq. 3.19 and 3.20; Murphy 2025, Eq. 2.4 and 2.5)</span>. Knowing \(Q^*\) is enough to act optimally: \(\pi^*(s) = \arg\max_a Q^*(s,a)\) <span class="source">(Murphy 2025, Eq. 2.7)</span>. Looking at one state is enough, because the long run is already inside \(Q^*\). With \(V^*\) alone, one would still need \(P\) and \(R\) to work out where each action leads <span class="source">(Sutton &amp; Barto 2018, Sec. 3.6)</span>.</p>
+<p>When \(P\) and \(R\) are known, these equations can be solved by <em>dynamic programming</em>: turn the equation into an assignment and repeat it. For the optimality equation this is <em>value iteration</em>. Start from any table \(V_0\) and compute, for every state,</p>
+$$ V_{k+1}(s) = \max_a \Big[ R(s,a) + \gamma \sum_{s'} P(s' \mid s,a)\, V_k(s') \Big] $$
+<p>Each pass over all states, called a <em>sweep</em>, replaces every value by what its neighbours currently imply <span class="source">(Sutton &amp; Barto 2018, Eq. 4.10; Murphy 2025, Eq. 2.9)</span>. It converges because the update is a <em>contraction</em>: for \(\gamma &lt; 1\) it shrinks the largest error by at least the factor \(\gamma\) each time.</p>
+$$ \max_s \big| V_{k+1}(s) - V^*(s) \big| \;\le\; \gamma \, \max_s \big| V_k(s) - V^*(s) \big| $$
+<p>The reason is that errors enter the update only through \(V_k(s')\), which is multiplied by \(\gamma\), and neither averaging over \(s'\) nor taking a maximum can enlarge the largest error <span class="source">(inequality: Murphy 2025, Eq. 2.10; reason: <a href="https://sites.ualberta.ca/~szepesva/papers/RLAlgsInMDPs.pdf">Szepesvári 2010</a>, linked draft of 2009, Appendix A.2)</span>. The alternative, <em>policy iteration</em>, alternates a full policy evaluation with a greedy improvement until the policy stops changing; value iteration is the case where each evaluation is cut short after one sweep <span class="source">(Sutton &amp; Barto 2018, Sec. 4.3 and 4.4)</span>.</p>
+<p>A comparison, our own except where a source is given: to find a steady temperature field on a grid with fixed boundary temperatures, one can repeatedly replace each interior value by the average of its four neighbours until nothing changes. Evaluating a policy that moves at random on a grid is almost the same computation, with rewards as sources and \(\gamma\) as a loss at every step. The averaging condition itself is the discrete mean-value property, which also describes random walks <span class="source">(<a href="https://math.uchicago.edu/~may/REU2016/REUPapers/Gorstein.pdf">Gorstein 2016</a>, Def. 3.2)</span>. The comparison fails in two places. In value iteration a maximum replaces the average over actions, so the problem is nonlinear: which neighbour counts can change from sweep to sweep. And heat spreads both ways between neighbours, whereas in general a move may be possible in one direction only, and value then travels only backward along it, from a state to the states that can lead to it. In the random walk on a grid, where every move can be undone, this second difference disappears.</p>
+<pre><code>while True:
+    # keep iteration until convergence
+    new_value = np.zeros_like(value)
+    for i in range(WORLD_SIZE):
+        for j in range(WORLD_SIZE):
+            values = []
+            for action in ACTIONS:
+                (next_i, next_j), reward = step([i, j], action)
+                # value iteration
+                values.append(reward + DISCOUNT * value[next_i, next_j])
+            new_value[i, j] = np.max(values)
+    if np.sum(np.abs(new_value - value)) &lt; 1e-4:
+        # ...
+        break
+    value = new_value</code></pre>
+<p class="source">Source: <a href="https://github.com/ShangtongZhang/reinforcement-learning-an-introduction/blob/96bc203617a70eba6b7784a8f876aaf218b2c914/chapter03/grid_world.py#L170-L189">ShangtongZhang/reinforcement-learning-an-introduction, chapter03/grid_world.py, lines 170 to 189</a>, commit 96bc203617a70eba6b7784a8f876aaf218b2c914 (well-known reimplementation of the examples in Sutton &amp; Barto, MIT license).</p>
+<p>This is value iteration on a 5 by 5 grid. <code>[i, j]</code> is the state \(s\), <code>value</code> is \(V_k\), <code>new_value</code> is \(V_{k+1}\), <code>DISCOUNT</code> is \(\gamma = 0.9\), and <code>values</code> collects the bracket of the update for each action. There is no sum over \(s'\) because every move here has exactly one outcome, which <code>step</code> returns together with the reward. That call is where the known rules enter: the program can ask what any action does in any state without the agent ever going there. The loop stops when a sweep barely changes the table; the skipped lines draw the result. Policy evaluation in the same file (<code>figure_3_2</code>) is the same loop with the maximum replaced by an average over the four actions.</p>
+<figure class="narrow">
+  <img src="https://raw.githubusercontent.com/ShangtongZhang/reinforcement-learning-an-introduction/96bc203617a70eba6b7784a8f876aaf218b2c914/images/figure_3_5.png" alt="A 5 by 5 table of optimal state values, highest at 24.42 in row 1, column 2">
+  <figcaption>The table \(V^*\) these lines produce. Every action in the cell in row 1, column 2 pays 10 and moves the agent to row 5, column 2, so its value is \(10 + 0.9 \times 16.02 = 24.42\). The cell to its left earns nothing on the way there and is worth \(0.9 \times 24.42 = 21.98\). <span class="source">(ShangtongZhang/reinforcement-learning-an-introduction, images/figure_3_5.png, <a href="https://github.com/ShangtongZhang/reinforcement-learning-an-introduction/blob/96bc203617a70eba6b7784a8f876aaf218b2c914/images/figure_3_5.png">source</a>, accessed 2026-12-24; it reproduces the middle panel of Sutton &amp; Barto 2018, Fig. 3.5)</span></figcaption>
+</figure>
+<p>See <a href="http://incompleteideas.net/book/RLbook2020.pdf">Fig. 3.2 and Fig. 3.5 of Sutton &amp; Barto (2018)</a>, book pages 60 and 65, for evaluation and optimality side by side: the same grid under a policy that moves at random, where that best cell is worth only 8.8, and under the optimal policy, drawn as arrows. The book writes \(v_\pi\) and \(v_*\) for \(V^\pi\) and \(V^*\).</p>
+<p>This step gives a precise target, \(Q^*\), and a method guaranteed to reach it. It has two limits. The update needs \(P\) and \(R\), which an agent facing a real environment usually does not have. And it must sweep every state, while the number of states often grows exponentially with the number of variables that describe them: backgammon has over \(10^{20}\), which puts even one sweep out of reach <span class="source">(Sutton &amp; Barto 2018, Sec. 4.5 and 4.7)</span>. Neural networks address the second limit, by estimating values for states never visited; that is step 4A-2.</p>
+<p class="next">Next, <a href="#s3">section 3</a> removes the first limit. It learns the same values from sampled experience, for the case where the rules are not known.</p>
+</section>
+
+<section id="s3">
+<h2>3. Learning values from experience: Monte Carlo and temporal difference (TD)</h2>
+<p class="where">The dynamic programming of <a href="#s2">section 2</a> computes values only when \(P\) and \(R\) are known. This section fixes that limitation: it estimates the same values from sampled experience.</p>
+<p>The value \(V^\pi(s)\) is an expectation, and an expectation can be estimated by averaging samples. The two methods of this section differ in what they use as a sample. Monte Carlo waits until the episode is over and averages the returns that followed \(s\). Temporal-difference learning does not wait: after a single step it has one real reward and already holds an estimate for the state it landed in, so it uses the two together in place of the full return. They sample two ways of writing the same value <span class="source">(<a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Eq. 6.3 and 6.4)</span>:</p>
+$$ V^\pi(s) = \mathbb{E}_\pi\big[\, G_t \mid s_t = s \,\big] = \mathbb{E}_\pi\big[\, r_t + \gamma V^\pi(s_{t+1}) \mid s_t = s \,\big] $$
+<p>The expected return equals the expected first reward plus the discounted value of the state the agent lands in. Monte Carlo samples the first form, TD the second.</p>
+<div class="definition"><em>Monte Carlo</em> (MC) estimation learns values by averaging complete returns over sampled episodes. It is not Metropolis sampling as in statistical physics: the episodes come from running the policy, not from a chain built to sample a chosen distribution <span class="source">(Sutton &amp; Barto 2018, Ch. 5, introduction; on Metropolis sampling: Murphy 2023, <em>Probabilistic Machine Learning: Advanced Topics</em>, Sec. 12.2.1)</span>.</div>
+<p>In practice the estimate \(V(s_t)\) is moved a fraction \(\eta\) of the way towards each new return, which gives a running average that favors recent returns when \(\eta\) is constant <span class="source">(Sutton &amp; Barto 2018, Eq. 6.1 and, on the constant step size, Sec. 2.5; <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Eq. 2.16)</span>:</p>
+$$ V(s_t) \leftarrow V(s_t) + \eta\,\big[\, G_t - V(s_t) \,\big] $$
+<p>The bracket is the gap between what happened and what was predicted. The simplest TD method, TD(0), keeps this form and replaces \(G_t\) by a target available one step later <span class="source">(Sutton &amp; Barto 2018, Eq. 6.2 and 6.5; Murphy 2025, Eq. 2.17)</span>:</p>
+$$ V(s_t) \leftarrow V(s_t) + \eta\,\delta_t, \qquad \delta_t = r_t + \gamma V(s_{t+1}) - V(s_t) $$
+<p>The estimate moves towards one observed reward plus the current estimate for the next state, where a terminal state has value 0.</p>
+<div class="definition">\(\delta_t\) is the <em>TD error</em>: the difference between two predictions of the same return, one made in \(s_t\) and one made a step later, when \(r_t\) and \(s_{t+1}\) are known. Updating an estimate towards a target that itself contains an estimate is called <em>bootstrapping</em>.</div>
+<p>The TD error measures surprise. If it is positive, the step went better than \(V(s_t)\) predicted, and the prediction is raised. A single nonzero \(\delta_t\) does not prove the estimate wrong, because rewards and transitions are random. But if \(V = V^\pi\) and the agent follows \(\pi\), the Bellman equation says that \(\delta_t\) averages to zero in every state, so a nonzero average signals an error in \(V\). Two later steps build on this quantity: Q-learning (step 4A-1) uses a TD error for \(Q\), and the critic (step 4B-2) uses \(\delta_t\) to tell the policy whether an action turned out better than expected.</p>
+<pre><code>        # Assume all rewards are 0
+        reward = 0
+        trajectory.append(state)
+        # TD update
+        if not batch:
+            values[old_state] += alpha * (reward + values[state] - values[old_state])
+# ...
+    if not batch:
+        for state_ in trajectory[:-1]:
+            # MC update
+            values[state_] += alpha * (returns - values[state_])</code></pre>
+<p class="source">Source: <a href="https://github.com/ShangtongZhang/reinforcement-learning-an-introduction/blob/96bc203617a70eba6b7784a8f876aaf218b2c914/chapter06/random_walk.py#L46-L82">ShangtongZhang/reinforcement-learning-an-introduction, chapter06/random_walk.py, lines 46 to 82</a>, commit 96bc203617a70eba6b7784a8f876aaf218b2c914 (well-known reimplementation of the examples in Sutton &amp; Barto 2018, MIT license).</p>
+<p>The first part is the TD update, the second the MC update. <code>values</code> is the table \(V\), <code>alpha</code> is \(\eta\), <code>old_state</code> and <code>state</code> are \(s_t\) and \(s_{t+1}\), <code>reward</code> is \(r_t\), and <code>returns</code> is \(G_t\); \(\gamma\) is missing because it is 1 here. The parenthesis in the TD line is \(\delta_t\). The surrounding code simulates a random walk over five states; the TD line sits inside the loop over steps, the MC lines run after it, when the walk has ended. The book's example gives reward 1 for leaving at the right; the code gives the right terminal state the value 1 instead, which leaves the targets unchanged. <code>batch</code> turns the updates off for another experiment.</p>
+<p>See <a href="http://incompleteideas.net/book/RLbook2020.pdf">Fig. 6.1 of Sutton &amp; Barto (2018)</a>, book page 123: a driver repeatedly predicts the total time of the trip home, and the red arrows show how each prediction should change, towards the actual outcome on the left (MC) and towards the next prediction on the right (TD). At &ldquo;exiting highway&rdquo; the driver expects 15 more minutes. The next leg takes 10 and leaves an estimated 10 to go, so \(\delta_t = 10 + 10 - 15 = 5\), known at once. The trip really takes another 23 minutes, so the MC error is 8, known only at home. Rewards here are elapsed minutes, so a positive error means a slower trip, not a better one.</p>
+<p>The choice between the two targets is a trade. The return \(G_t\) is an unbiased sample of \(V^\pi(s_t)\), but it sums many random rewards, so it has high variance, and it exists only once the episode has ended. The TD target contains the randomness of a single step, so its variance is usually lower, and it also works in tasks that never end; but it is biased as long as \(V(s_{t+1})\) is wrong <span class="source">(Murphy 2025, Sec. 2.3.2 and 3.2.2; Sutton &amp; Barto 2018, Sec. 5.1 and 6.2)</span>. With \(V\) stored as a table and a suitably decreasing \(\eta\), TD(0) still converges to \(V^\pi\) for a fixed policy. Neither has been proved to learn faster; Sutton and Barto report that in practice TD has usually been faster than constant-step MC on stochastic tasks <span class="source">(Sec. 6.2)</span>. Methods called <em>n-step</em> lie in between: they sum \(n\) real rewards before using the estimate <span class="source">(Sutton &amp; Barto 2018, Sec. 7.1)</span>.</p>
+<p>So far the policy was given, and estimating its \(V^\pi\) needs no exploration: following \(\pi\) produces the right data. Improving it needs more. Acting greedily on \(V\) requires \(P\) and \(R\), now unknown, to look one step ahead, so the agent learns \(Q\) instead, with the same updates applied to state-action pairs. But if \(\pi\) always picks the same action in a state, the other actions are never tried and their \(Q\) values never improve <span class="source">(Sutton &amp; Barto 2018, Sec. 5.2)</span>. The agent must therefore <em>explore</em>: sometimes take actions that do not look best. A simple rule is the <em>\(\varepsilon\)-greedy</em> policy: with probability \(1-\varepsilon\) take the action with the highest \(Q(s,a)\), and with probability \(\varepsilon\) a random one <span class="source">(Sutton &amp; Barto 2018, Sec. 5.4; Murphy 2025, Sec. 1.3.5)</span>.</p>
+<p>The agent then wants to learn about the best policy while not behaving like it. One answer is to separate the two roles.</p>
+<div class="definition">The <em>behavior policy</em> \(b\) chooses the actions and so collects the data; the <em>target policy</em> \(\pi\) is the one being learned about. Learning is <em>on-policy</em> when they are the same and <em>off-policy</em> when they differ <span class="source">(Sutton &amp; Barto 2018, Sec. 5.4 and 5.5)</span>.</div>
+<p>This matters later because an off-policy method can reuse old data, collected by earlier versions of the agent, whereas an on-policy method that reuses such data without a correction becomes biased <span class="source">(<a href="https://arxiv.org/abs/1811.12560">Fran&ccedil;ois-Lavet et al. 2018</a>, Sec. 3.3.2)</span>. The price is that off-policy methods often have higher variance and converge more slowly, and \(b\) must at least occasionally take every action that \(\pi\) would take <span class="source">(Sutton &amp; Barto 2018, Sec. 5.5)</span>. On-policy versus off-policy is a separate question from what the agent learns. Learning the \(Q\) of the \(\varepsilon\)-greedy policy that is also acting is value-based and on-policy; step 4A-1 is value-based and off-policy; and methods that learn a policy directly also come in both kinds (steps 4B-1 and 5).</p>
+<p class="next">The map splits after this section, over what the agent learns: values (4A), the policy itself (4B), or a model of the environment (4C). Next is step 4A-1, Q-learning, the first step of the value-based route. It applies the TD update of this section to finding the best policy instead of evaluating a given one.</p>
+</section>
+
+<section id="s4A-1">
+<h2>4A-1. Q-learning</h2>
+<p class="where">This opens the value-based route. It leaves the split after <a href="#s3">section 3</a> together with two alternative routes, the policy-based one (<a href="#s4B-1">section 4B-1</a>) and the model-based one (<a href="#s4C">section 4C</a>). All three look for a policy with the highest expected return; they differ in what the agent learns. This route learns how good each action is and then picks the best one. It builds directly on the TD update of section 3.</p>
+<p>The TD update of section 3 evaluates the policy that is acting. But an agent that explores does not act in the best way it knows, so it would learn the values of its own partly random behaviour. Q-learning changes one thing: in the target it does not ask what the agent will do next, but what the best next action is worth according to the current table. The agent can then behave in one way and learn about another.</p>
+<p>After each observed transition \((s_t, a_t, r_t, s_{t+1})\), one entry of the table \(Q\) is updated <span class="source">(<a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Eq. 6.8; <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Eq. 2.32)</span>:</p>
+$$ Q(s_t,a_t) \leftarrow Q(s_t,a_t) + \eta\,\Big[\, r_t + \gamma \max_{a'} Q(s_{t+1},a') - Q(s_t,a_t) \,\Big] $$
+<p>The estimate moves towards the observed reward plus the discounted value of the best action in the state reached; if that state is terminal, its value is 0. The bracket is again a TD error, now for \(Q\).</p>
+<p>To see where this leads, compare the target with the Bellman optimality equation of <a href="#s2">section 2</a>. Written as an expectation, that equation reads <span class="source">(Sutton &amp; Barto 2018, Eq. 3.20)</span></p>
+$$ Q^*(s,a) = \mathbb{E}\Big[\, r_t + \gamma \max_{a'} Q^*(s_{t+1},a') \;\Big|\; s_t = s,\ a_t = a \,\Big] $$
+<p>The optimal value of an action is the average of exactly the target that Q-learning uses, with \(Q^*\) in place of the current table. Where TD samples the Bellman equation of a given policy, Q-learning samples the optimality equation, so it needs neither \(P\) nor \(R\).</p>
+<p>The same equation shows why the method is off-policy. Once \(s\) and \(a\) are given, the average runs only over \(r_t\) and \(s_{t+1}\), and these are produced by the environment. Why the agent chose \(a\) does not matter, and the next action in the target comes from the maximum, not from the agent. So the behavior policy \(b\) decides which entries are updated, but not what they are updated towards <span class="source">(Achiam 2018, <a href="https://spinningup.openai.com/en/latest/algorithms/ddpg.html">DDPG</a>, on replay buffers; Sutton &amp; Barto 2018, Sec. 7.4)</span>. The transitions can come from an \(\varepsilon\)-greedy agent, from older versions of the agent, or from the logs of another system <span class="source">(Murphy 2025, Sec. 2.5.1)</span>.</p>
+<p>The on-policy counterpart, SARSA, uses \(r_t + \gamma\, Q(s_{t+1}, a_{t+1})\) as its target, where \(a_{t+1}\) is the action the agent actually takes next <span class="source">(Sutton &amp; Barto 2018, Eq. 6.7)</span>. That action comes from the behavior policy, so SARSA learns the values of this policy, exploration included. It reaches \(Q^*\) only if the exploration also fades out, for example with \(\varepsilon\) going to 0 <span class="source">(Sec. 6.4; Murphy 2025, Sec. 2.4.1)</span>.</p>
+<p>With a table, Q-learning converges to \(Q^*\) with probability 1 under two conditions <span class="source">(Sutton &amp; Barto 2018, Sec. 6.5; Murphy 2025, Sec. 2.5.1)</span>. First, every state-action pair must keep being visited, because an entry that is never updated can stay wrong forever. So any behavior policy will do, as long as it keeps trying everything. Second, the step sizes must shrink at the right rate: their sum must be infinite, so that any initial error can be overcome, and the sum of their squares finite, so that the noise averages out <span class="source">(the usual form of this condition, Eq. 2.7; the proof uses a variant of it)</span>.</p>
+<pre><code>while state != GOAL:
+    action = choose_action(state, q_value)
+    next_state, reward = step(state, action)
+    rewards += reward
+    # Q-Learning update
+    q_value[state[0], state[1], action] += step_size * (
+            reward + GAMMA * np.max(q_value[next_state[0], next_state[1], :]) -
+            q_value[state[0], state[1], action])
+    state = next_state</code></pre>
+<p class="source">Source: <a href="https://github.com/ShangtongZhang/reinforcement-learning-an-introduction/blob/96bc203617a70eba6b7784a8f876aaf218b2c914/chapter06/cliff_walking.py#L131-L139">ShangtongZhang/reinforcement-learning-an-introduction, chapter06/cliff_walking.py, lines 131 to 139</a>, commit 96bc203617a70eba6b7784a8f876aaf218b2c914 (well-known reimplementation of the examples in Sutton &amp; Barto 2018, MIT license).</p>
+<p><code>q_value</code> is the table \(Q\), indexed by row, column and action; <code>step_size</code> is \(\eta\), <code>GAMMA</code> is \(\gamma\) (1 here), and <code>state</code> and <code>next_state</code> are \(s_t\) and \(s_{t+1}\). <code>choose_action</code> is the \(\varepsilon\)-greedy behavior policy, and <code>np.max</code> is the greedy target policy. The function <code>sarsa</code> in the same file uses <code>choose_action</code> for the next action in the target too. The surrounding code repeats this episode 500 times. Its step size is constant, against the second condition above; here every move has a fixed outcome, so there is no sampling noise to average out (our remark).</p>
+<p>See <a href="http://incompleteideas.net/book/RLbook2020.pdf">Example 6.6 of Sutton &amp; Barto (2018)</a>, book page 132, which this code reproduces: a walk from S to G beside a cliff, where falling costs 100 and every step costs 1. Q-learning learns the values of the shortest path, right along the edge. SARSA learns a longer path away from it, because its values include the random steps that would sometimes lead over the edge. During training Q-learning collects less reward, because it still explores while walking on the edge. The example shows what each method learns about, not which is better; with \(\varepsilon\) gradually reduced, both reach the optimal policy.</p>
+<p>This step gives a way to learn optimal behaviour from data collected by other behaviour, without a model. It has four costs. A table cannot hold large or continuous state spaces. The maximum needs a small, discrete set of actions, since every action must be compared at every step; <a href="#s4B-1">section 4B-1</a> and <a href="#s5">section 5</a> return to this limit. The update makes \(Q\) consistent with the Bellman equation, which is not the same as maximizing the return of the resulting policy directly <span class="source">(Murphy 2025, Ch. 3, introduction)</span>. And the maximum over noisy estimates tends to be too high, because it favors actions whose value happens to be overestimated; this is called <em>maximization bias</em> <span class="source">(Sutton &amp; Barto 2018, Sec. 6.7)</span>.</p>
+<p class="next">Next, <a href="#s4A-2">section 4A-2</a> stays on this route and removes the first limit by replacing the table with a neural network. That breaks the convergence guarantee, and the deep Q-network is built to cope with the resulting instability.</p>
+</section>
+
+<section id="s4A-2">
+<h2>4A-2. Deep Q-networks (DQN)</h2>
+<p class="where">The table of <a href="#s4A-1">section 4A-1</a> cannot hold large state spaces, so a neural network \(Q_w\) takes its place. Training then tends to become unstable, and DQN fixes this in practice, though not in theory.</p>
+<p>The network takes a state and returns one value per action. The obvious way to train it is regression: treat the Q-learning target as a label and minimize the squared error. But two things that supervised learning relies on are missing.</p>
+<p>The first is independent data from a fixed distribution. Consecutive states of one run are strongly correlated, and the distribution shifts whenever the policy changes <span class="source">(<a href="https://arxiv.org/abs/1312.5602">Mnih et al. 2013</a>, Sec. 4)</span>. The second is fixed labels. The target \(r + \gamma \max_{a'} Q_w(s',a')\) is computed by the network being trained, so each update also moves the labels.</p>
+<p>A table update changes one entry. In a network, raising \(Q_w(s,a)\) usually raises the values of similar states too, and \(s'\) is often similar to \(s\). Sutton and Barto show the effect with one parameter: let two neighbouring states have the estimated values \(w\) and \(2w\), with reward 0 for moving from the first to the second. With \(w = 10\) and \(\gamma\) close to 1, the first state looks undervalued by about 10. With \(\eta = 0.1\) the update raises \(w\) to about 11, which raises the target from 20 to 22, so the error grows to 11. If only this transition is repeated, \(w\) grows without limit <span class="source">(<a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Sec. 11.2)</span>.</p>
+<div class="definition">The <em>deadly triad</em> is the combination of <em>function approximation</em> (a parametrized estimate instead of a table), <em>bootstrapping</em> (targets that contain estimates) and <em>off-policy</em> training. With all three, values may diverge; with only two, this can be avoided <span class="source">(Sutton &amp; Barto 2018, Sec. 11.3; <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Sec. 2.5.2.5)</span>.</div>
+<p>In the example, function approximation ties the two values together, bootstrapping turns the second value into the target of the first, and off-policy data can repeat this transition without the later ones that would correct the second value (our reading of the example). Q-learning with a network has all three. The contraction that made value iteration converge in <a href="#s2">section 2</a> may no longer hold <span class="source">(Murphy 2025, Sec. 2.5.2.5)</span>.</p>
+<p>DQN keeps all three and adds two devices, roughly one for each missing property.</p>
+<div class="definition"><em>Experience replay</em> stores transitions \((s,a,r,s')\) in a <em>replay buffer</em> \(\mathcal{D}\) and trains on minibatches drawn from it at random. A <em>target network</em> is a copy of the network with older parameters \(w^-\), used only to compute targets. Every \(C\) updates it is reset to \(w^- = w\); in between it stays frozen.</div>
+<p>Replay breaks the correlation between consecutive samples, averages the data over many past policies, and uses each transition more than once. Only an off-policy method may do this, since the stored data come from older policies. The target network fixes the labels for \(C\) updates, so an increase in \(Q_w\) no longer feeds back into the target at once. The 2013 paper used replay but no separate target network, which came with the 2015 version <span class="source">(Mnih et al. 2013, Algorithm 1; <a href="https://doi.org/10.1038/nature14236">Mnih et al. 2015</a>, Methods and Algorithm 1)</span>. The loss is</p>
+$$ \mathcal{L}(w) = \mathbb{E}_{(s,a,r,s') \sim \mathcal{D}} \Big[ \big( y - Q_w(s,a) \big)^2 \Big], \qquad y = r + \gamma \max_{a'} Q_{w^-}(s',a') $$
+<p>This is a mean squared error over random samples, with labels made by the frozen copy; for a terminal \(s'\), \(y = r\) <span class="source">(Mnih et al. 2015, p. 529; Murphy 2025, Eq. 2.39 to 2.41)</span>. One gradient step on a sample is, with the factor 2 absorbed into \(\eta\),</p>
+$$ w \leftarrow w + \eta\, \big[\, y - Q_w(s,a) \,\big]\, \nabla_w Q_w(s,a) $$
+<p>The bracket is the TD error of Q-learning, and backpropagation supplies \(\nabla_w Q_w\) <span class="source">(Mnih et al. 2015, Methods; with \(w\) in place of \(w^-\): Sutton &amp; Barto 2018, Eq. 16.3)</span>. The target \(y\) is treated as a constant: no gradient flows through it, although \(w^-\) follows \(w\) at every reset. An update that ignores the effect of the weights on the target is called a <em>semi-gradient</em> update <span class="source">(Sutton &amp; Barto 2018, Sec. 9.3)</span>.</p>
+<pre><code>    data = rb.sample(args.batch_size)
+    with torch.no_grad():
+        target_max, _ = target_network(data.next_observations).max(dim=1)
+        td_target = data.rewards.flatten() + args.gamma * target_max * (1 - data.dones.flatten())
+    old_val = q_network(data.observations).gather(1, data.actions).squeeze()
+    loss = F.mse_loss(td_target, old_val)
+# ...
+# update target network
+if global_step % args.target_network_frequency == 0:
+    for target_network_param, q_network_param in zip(target_network.parameters(), q_network.parameters()):
+        target_network_param.data.copy_(
+            args.tau * q_network_param.data + (1.0 - args.tau) * target_network_param.data
+        )</code></pre>
+<p class="source">Source: <a href="https://github.com/vwxyzjn/cleanrl/blob/fe8d8a03c41a7ef5b523e2e354bd01c363e786bb/cleanrl/dqn.py#L196-L219">vwxyzjn/cleanrl, cleanrl/dqn.py, lines 196 to 219</a>, commit fe8d8a03c41a7ef5b523e2e354bd01c363e786bb (well-known single-file reimplementation, MIT license).</p>
+<p><code>rb</code> is \(\mathcal{D}\), <code>q_network</code> is \(Q_w\), <code>target_network</code> is \(Q_{w^-}\), <code>td_target</code> is \(y\), <code>dones</code> marks terminal \(s'\), and <code>target_network_frequency</code> plays the role of \(C\), counted in environment steps. <code>torch.no_grad()</code> makes the target a constant. <code>tau</code> is 1 by default, a full copy. The skipped lines log values and take the optimizer step; around the excerpt, an \(\varepsilon\)-greedy loop fills the buffer.</p>
+<p>See <a href="https://arxiv.org/abs/1811.12560">Fig. 4.1 of Fran&ccedil;ois-Lavet et al. (2018)</a>, page 29: the gray boxes are the replay buffer, the green box is the target, and the trained weights enter it only through the circle &ldquo;Every C&rdquo;. The figure writes \(\theta_k\) and \(\theta_k^-\) for \(w\) and \(w^-\).</p>
+<p>In a test on five Atari games, using both devices scored highest on every game; on Breakout the scores were 317 with both, 241 with replay alone, 10 with the target network alone and 3 with neither <span class="source">(Mnih et al. 2015, Extended Data Table 3)</span>. This is evidence, not a proof of convergence: there are examples where values diverge even when each frozen target is fitted as well as possible before the next one is computed <span class="source">(Sutton &amp; Barto 2018, Example 11.1)</span>. The maximization bias of section 4A-1 also remains. Double DQN reduces it by letting \(Q_w\) choose the best next action and \(Q_{w^-}\) supply its value <span class="source">(<a href="https://arxiv.org/abs/1509.06461">van Hasselt et al. 2015</a>, section &ldquo;Double DQN&rdquo;)</span>.</p>
+<p>The maximum over actions still requires a small discrete set; with continuous actions it would be an optimization problem at every step <span class="source">(<a href="https://arxiv.org/abs/1509.02971">Lillicrap et al. 2016</a>, Sec. 1)</span>. And there is no explicit policy, only the greedy choice read off \(Q_w\). <a href="#s5">Section 5</a> returns to both and keeps replay and target networks.</p>
+<p class="next">Next, <a href="#s4B-1">section 4B-1</a> goes back to the split after <a href="#s3">section 3</a> and starts the policy-based route, an alternative to this one that adjusts the policy directly and needs no maximum over actions.</p>
+</section>
+
+<section id="s4B-1">
+<h2>4B-1. Policy gradient (REINFORCE, with a baseline)</h2>
+<p class="where">This section starts the second route from the split after <a href="#s3">section 3</a>: its goal, a policy with the highest expected return, is the same as that of the value-based route (4A) and the model-based route (4C), and it does not build on Q-learning or DQN. Here the policy itself is the network being trained.</p>
+<p>The policy \(\pi_\theta(a \mid s)\) is a network with parameters \(\theta\), and its score is \(J(\pi_\theta)\) from <a href="#s1">section 1</a>. The plan is plain gradient ascent, \(\theta \leftarrow \theta + \eta\, \nabla_\theta J(\pi_\theta)\). The difficulty is that \(J\) is an average over runs, and \(\theta\) acts on it by changing how likely each run is, through an environment whose rules are unknown. The way out is to run the policy, see which runs scored well, and make the actions in them more probable.</p>
+<p>To make this precise, write \(p_\theta(\tau)\) for the probability of a whole run \(\tau = (s_0, a_0, s_1, \dots)\), the product given in section 1, and \(G_0(\tau)\) for its return. Then \(J(\pi_\theta) = \sum_\tau p_\theta(\tau)\, G_0(\tau)\). Its gradient contains \(\nabla_\theta p_\theta(\tau)\), which is no longer a probability, so the sum cannot be estimated by sampling runs. The <em>log-derivative trick</em> repairs this. Since \(\nabla \log x = \nabla x / x\), we may replace \(\nabla_\theta p_\theta\) by \(p_\theta \nabla_\theta \log p_\theta\):</p>
+$$ \nabla_\theta J(\pi_\theta) = \sum_\tau p_\theta(\tau)\, \nabla_\theta \log p_\theta(\tau)\; G_0(\tau) = \mathbb{E}_{\pi_\theta}\big[\, \nabla_\theta \log p_\theta(\tau)\; G_0(\tau) \,\big] $$
+<p>The gradient of an average is again an average, which sampled runs can estimate. The logarithm also turns the product in \(p_\theta(\tau)\) into a sum, \(\log p_0(s_0) + \sum_t \log \pi_\theta(a_t \mid s_t) + \sum_t \log P(s_{t+1} \mid s_t, a_t)\). Only the middle term contains \(\theta\), so the unknown \(P\) drops out:</p>
+$$ \nabla_\theta \log p_\theta(\tau) = \sum_{t=0}^{T-1} \nabla_\theta \log \pi_\theta(a_t \mid s_t) $$
+<p>The effect of \(\theta\) on the probability of a run can be computed from the policy network alone, by ordinary backpropagation <span class="source">(<a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Eq. 3.2 to 3.6; Achiam 2018, <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html">Part 3</a>, &ldquo;Deriving the Simplest Policy Gradient&rdquo;)</span>.</p>
+<p>An action cannot influence rewards received before it, and the terms that pair them average to zero. Each action therefore needs to be weighted only by the rewards that come after it, the <em>reward-to-go</em>, which is the return \(G_t\):</p>
+$$ \nabla_\theta J(\pi_\theta) = \mathbb{E}_{\pi_\theta}\Big[ \sum_{t=0}^{T-1} \gamma^t\, G_t\, \nabla_\theta \log \pi_\theta(a_t \mid s_t) \Big] $$
+<p>Each action is made more likely in proportion to the return that followed it <span class="source">(Murphy 2025, Eq. 3.16; <a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Eq. 13.8 for \(\gamma = 1\), and the box on book p. 328 with \(\gamma^t\))</span>. The exact gradient of the discounted objective has the factor \(\gamma^t\); implementations often leave it out <span class="source">(<a href="https://arxiv.org/abs/1906.07073">Nota &amp; Thomas 2020</a>, abstract and Sec. 6)</span>, as the code below does.</p>
+<div class="definition"><em>REINFORCE</em> runs the current policy for one episode, computes \(G_t\) for every step, takes one gradient step with the sum inside the brackets, and repeats with a new episode. Since it uses complete returns, it is a Monte Carlo method.</div>
+<p>This is close to training a classifier. \(-\log \pi_\theta(a_t \mid s_t)\) is the cross-entropy loss with the action as the label, so REINFORCE trains the network on its own sampled actions, each example weighted by its return <span class="source">(<a href="https://karpathy.github.io/2016/05/31/rl/">Karpathy 2016</a>)</span>. Two things differ. The data come from the network itself, so they must be sampled anew whenever it changes. And the loss does not measure performance: it can fall while the return gets worse <span class="source">(Achiam 2018, Part 3, &ldquo;Implementing the Simplest Policy Gradient&rdquo;)</span>.</p>
+<p>The weights have a weakness. If all returns are positive, every sampled action is pushed up, good or bad, and the better ones win only on average over many samples. What matters is whether the return was higher than usual for that state. So one subtracts a <em>baseline</em>, a reference that depends on the state but not on the action. A natural choice is a second network \(V_w(s)\), trained to predict the return from \(s\):</p>
+$$ \theta \leftarrow \theta + \eta\, \big( G_t - V_w(s_t) \big)\, \nabla_\theta \log \pi_\theta(a_t \mid s_t) $$
+<p>An action that did better than predicted becomes more likely, one that did worse less likely <span class="source">(Sutton &amp; Barto 2018, Eq. 13.11 with \(\hat v\) as baseline; Murphy 2025, Eq. 3.31, which keeps \(\gamma^t\))</span>. The average gradient is unchanged, because the action probabilities always sum to one:</p>
+$$ \sum_a \pi_\theta(a \mid s)\, V_w(s)\, \nabla_\theta \log \pi_\theta(a \mid s) = V_w(s)\, \nabla_\theta \sum_a \pi_\theta(a \mid s) = V_w(s)\, \nabla_\theta 1 = 0 $$
+<p>What is subtracted contributes nothing on average, even if \(V_w\) is a poor prediction <span class="source">(Sutton &amp; Barto 2018, Sec. 13.4)</span>. A good one makes the weights smaller and so reduces the variance <span class="source">(Murphy 2025, Sec. 3.1.5)</span>.</p>
+<pre><code>def finish_episode():
+    R = 0
+    policy_loss = []
+    returns = deque()
+    for r in policy.rewards[::-1]:
+        R = r + args.gamma * R
+        returns.appendleft(R)
+    returns = torch.tensor(returns)
+    returns = (returns - returns.mean()) / (returns.std() + eps)
+    for log_prob, R in zip(policy.saved_log_probs, returns):
+        policy_loss.append(-log_prob * R)
+    optimizer.zero_grad()
+    policy_loss = torch.cat(policy_loss).sum()
+    policy_loss.backward()
+    optimizer.step()</code></pre>
+<p class="source">Source: <a href="https://github.com/pytorch/examples/blob/acc295dc7b90714f1bf47f06004fc19a7fe235c4/reinforcement_learning/reinforce.py#L63-L77">pytorch/examples, reinforcement_learning/reinforce.py, lines 63 to 77</a>, commit acc295dc7b90714f1bf47f06004fc19a7fe235c4 (official example of a widely used library, BSD 3-Clause license).</p>
+<p>The function runs after each episode of the pole task from section 1. The first loop goes backward through the rewards and builds \(G_t = r_t + \gamma G_{t+1}\) in <code>R</code>; <code>log_prob</code> is \(\log \pi_\theta(a_t \mid s_t)\), stored when the action was sampled, and the minus sign turns ascent into the descent an optimizer performs. There is no \(V_w\). Instead, <code>returns</code> is shifted by its mean over the episode and scaled by its standard deviation, a crude baseline that is the same for every state. Standardizing returns is common practice, though often over many episodes instead of one <span class="source">(<a href="https://karpathy.github.io/2016/05/31/rl/">Karpathy 2016</a>)</span>. Because that mean contains the very returns it is subtracted from, the zero-bias argument above does not cover it exactly (a remark not from the cited sources). The lines that follow delete the episode: its data are used once.</p>
+<p>This route optimizes the return itself, and it handles continuous actions easily: the network outputs the mean and standard deviation of a Gaussian, the action is drawn from it, and \(\log \pi_\theta\) is the log-density <span class="source">(Sutton &amp; Barto 2018, Sec. 13.7, Eq. 13.19)</span>. No maximum over actions is needed. The first price is noise: \(G_t\) sums many random rewards, so even with a baseline the gradient varies strongly from episode to episode. The second is data: the average is over runs of the current policy, so the method is on-policy and needs fresh episodes for each update. And gradient ascent can be expected to reach only a local optimum <span class="source">(Sutton &amp; Barto 2018, Sec. 13.3)</span>.</p>
+<p class="next">Next on this route is <a href="#s4B-2">section 4B-2</a>, actor-critic. It keeps this update but replaces the full return \(G_t\) by an estimate built with the TD learning of section 3, which usually lowers the noise further and removes the wait for the end of the episode.</p>
+</section>
+
+<section id="s4B-2">
+<h2>4B-2. Actor-critic</h2>
+<p class="where">This section combines the policy gradient of <a href="#s4B-1">section 4B-1</a> with the TD learning of <a href="#s3">section 3</a>. REINFORCE weights each action by a complete sampled return, which is noisy and known only when the episode ends. TD learning supplies a substitute.</p>
+<p>In 4B-1 the value network \(V_w\) had one job: it said what to expect in \(s_t\), before the action. But \(V_w\) can also judge the state the action led to. After a single step, \(r_t + \gamma V_w(s_{t+1})\) is an estimate of the return, and subtracting \(V_w(s_t)\) gives the TD error of section 3:</p>
+$$ \delta_t = r_t + \gamma V_w(s_{t+1}) - V_w(s_t) $$
+<p>It compares what the action appears to have led to with what was expected before it. The policy network is called the <em>actor</em>, because it chooses the actions, and the value network the <em>critic</em>, because it judges them. What \(\delta_t\) estimates has a name.</p>
+<div class="definition">The <em>advantage</em> of action \(a\) in state \(s\) is \(A^\pi(s,a) = Q^\pi(s,a) - V^\pi(s)\): how much more return to expect from taking \(a\) once and then following \(\pi\) than from following \(\pi\) right away <span class="source">(<a href="https://arxiv.org/abs/1506.02438">Schulman et al. 2016</a>, Eq. 5)</span>.</div>
+<p>To see the connection, suppose the critic were exact, \(V_w = V^\pi\). Averaged over what the environment may do after \(a_t\), the first two terms of \(\delta_t\) give \(Q^\pi(s_t, a_t)\), by the first equation of <a href="#s2">section 2</a>. Therefore</p>
+$$ \mathbb{E}\big[\, \delta_t \mid s_t, a_t \,\big] = Q^\pi(s_t,a_t) - V^\pi(s_t) = A^\pi(s_t, a_t) \qquad \text{if } V_w = V^\pi $$
+<p>A single \(\delta_t\) is then a noisy but unbiased sample of the advantage <span class="source">(Schulman et al. 2016, Eq. 10)</span>. Both networks learn from it:</p>
+$$ \theta \leftarrow \theta + \eta\, \delta_t\, \nabla_\theta \log \pi_\theta(a_t \mid s_t), \qquad w \leftarrow w + \eta\, \delta_t\, \nabla_w V_w(s_t) $$
+<p>If the step went better than expected, the actor makes the action more likely and the critic raises its prediction; if worse, the reverse. The actor's rule is that of 4B-1 with \(G_t\) replaced by the one-step estimate. The critic's is the TD(0) update for a network, one gradient step on \(\tfrac12 (y_t - V_w(s_t))^2\) with the target \(y_t = r_t + \gamma V_w(s_{t+1})\) held fixed. The two step sizes usually differ, and \(\gamma^t\) is again left out <span class="source">(<a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Eq. 13.12 to 13.14 and the box on book p. 332; <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Eq. 3.33 and Algorithm 5)</span>.</p>
+<p>See <a href="https://arxiv.org/pdf/1708.05866">Fig. 4 of Arulkumaran et al. (2017)</a>, page 5, for this loop: state and reward reach the critic, and the dashed arrows carry the TD error from the critic to the actor and back to the critic itself.</p>
+<p>The gain is that \(\delta_t\) contains the randomness of one step instead of a whole episode, so its variance is usually lower, provided the critic is roughly right (a badly wrong critic can add variance), and an update is possible after every step, even in tasks that never end. The price is bias in the actor's gradient. An error in \(V_w(s_t)\) causes none, since that term is only a baseline <span class="source">(Schulman et al. 2016, Sec. 3)</span>. An error in \(V_w(s_{t+1})\) can, because the next state depends on the action. If the error differs between the states that different actions lead to, actions leading to overrated states are favored; an error that is on average the same for all actions cancels, as a baseline does (our own argument). Sutton and Barto note that this is not due to bootstrapping as such; the actor would be biased even if the critic had been trained on Monte Carlo returns <span class="source">(Sec. 13.5, book p. 331)</span>. On our reading, what matters is that a learned, imperfect value stands in for the rewards that really followed.</p>
+<p>How much weight rests on the critic can be adjusted. One can sum \(n\) real rewards before using the critic, as in the <em>n-step</em> methods of section 3; with \(V_w(s_t)\) subtracted, this equals \(\delta_t + \gamma \delta_{t+1} + \cdots + \gamma^{n-1}\delta_{t+n-1}\), because the values in between cancel. <em>Generalized advantage estimation</em> (GAE) averages over all \(n\), giving longer sums a weight that shrinks by a factor \(\lambda\) per step, with \(0 \le \lambda \le 1\):</p>
+$$ \hat A_t = \sum_{l=0}^{\infty} (\gamma\lambda)^l\, \delta_{t+l} = \delta_t + \gamma\lambda\, \hat A_{t+1} $$
+<p>The estimate adds up later surprises, fading them out at the rate \(\gamma\lambda\) <span class="source">(Schulman et al. 2016, Eq. 14 and 16; recursion: Murphy 2025, Eq. 3.47)</span>. With \(\lambda = 0\) it is \(\delta_t\), and with \(\lambda = 1\) it is \(G_t - V_w(s_t)\), the REINFORCE weight with a baseline. So \(\lambda\) is a dial from TD (low variance, more bias) to Monte Carlo (high variance, no bias from the critic) <span class="source">(Schulman et al. 2016, Eq. 17 and 18)</span>.</p>
+<pre><code>last_gae_lam = 0
+for step in reversed(range(self.buffer_size)):
+    if step == self.buffer_size - 1:
+        next_non_terminal = 1.0 - dones.astype(np.float32)
+        next_values = last_values
+    else:
+        next_non_terminal = 1.0 - self.episode_starts[step + 1]
+        next_values = self.values[step + 1]
+    delta = self.rewards[step] + self.gamma * next_values * next_non_terminal - self.values[step]
+    last_gae_lam = delta + self.gamma * self.gae_lambda * next_non_terminal * last_gae_lam
+    self.advantages[step] = last_gae_lam
+# ...
+self.returns = self.advantages + self.values</code></pre>
+<p class="source">Source: <a href="https://github.com/DLR-RM/stable-baselines3/blob/928637704bac7a3334a82c5f01b5f022d514384c/stable_baselines3/common/buffers.py#L425-L438">DLR-RM/stable-baselines3, stable_baselines3/common/buffers.py, lines 425 to 438</a>, commit 928637704bac7a3334a82c5f01b5f022d514384c (widely used library, MIT license).</p>
+<p>This is the recursion for \(\hat A_t\), run backward over a short stretch of experience. <code>delta</code> is \(\delta_t\), <code>self.values</code> holds \(V_w(s_t)\), <code>self.gae_lambda</code> is \(\lambda\), and <code>last_gae_lam</code> is \(\hat A_{t+1}\) before its line runs and \(\hat A_t\) after it. <code>next_non_terminal</code> is 0 when the episode ended at this step, which gives the terminal state the value 0. <code>self.returns</code> is the critic's target \(y_t\). The library's actor-critic (<a href="https://github.com/DLR-RM/stable-baselines3/blob/928637704bac7a3334a82c5f01b5f022d514384c/stable_baselines3/a2c/a2c.py#L158-L171">a2c.py</a>) then minimizes <code>-(advantages * log_prob).mean()</code> plus the critic's squared error. By default it does so after every 5 steps, with \(\lambda = 1\), so the sum of real rewards stops at the end of the stretch and <code>last_values</code>, the critic's value there, replaces the rest. This follows A3C, which also uses up to \(n\) real rewards and then the critic <span class="source">(<a href="https://arxiv.org/abs/1602.01783">Mnih et al. 2016</a>, Sec. 4)</span>.</p>
+<p>The name is not used uniformly. Sutton and Barto (Sec. 13.5) and Murphy (Sec. 3.2) reserve &ldquo;actor-critic&rdquo; for methods in which the critic also estimates the return, as here. <a href="https://arxiv.org/abs/1708.05866">Arulkumaran et al. 2017</a> (Sec. III-C) apply it to any policy gradient with a learned value function as baseline, which would include 4B-1 with \(V_w\).</p>
+<p>Two limits remain. The method is still on-policy, so old data cannot simply be reused. And nothing in it limits how far one update moves the policy.</p>
+<p class="next">Next is <a href="#s4B-3">section 4B-3</a>, trust regions, a side branch that fixes the second limit. <a href="#s5">Section 5</a> addresses the first and builds directly on this section.</p>
+</section>
+
+<section id="s4B-3">
+<h2>4B-3. Trust regions: TRPO and PPO</h2>
+<p class="where">This section fixes a weakness that <a href="#s4B-1">sections 4B-1</a> and <a href="#s4B-2">4B-2</a> share: one policy update that is too large can suddenly ruin the performance reached so far. It is a side branch of 4B-2; <a href="#s5">section 5</a> does not build on it.</p>
+<p>The states, actions and advantages in a batch were collected under the old policy, with parameters \(\theta_{\mathrm{old}}\). A policy that behaves very differently visits other states, and its actions have other advantages, so the batch is reliable only near the old policy. The learning rate does not control this: it limits the step in parameters, and a small step there can be a large change of behaviour <span class="source">(<a href="https://spinningup.openai.com/en/latest/algorithms/trpo.html">Spinning Up, TRPO</a>, Background)</span>. In supervised learning a bad step is usually repaired by the next batches, since the data stay the same. Here the next batch is collected by the damaged policy, which may no longer reach the states it needs <span class="source">(<a href="https://web.stanford.edu/class/archive/cs/cs234/cs234.1184/slides/2017/cs234_guest_lecture_policy_gradients.pdf">Schulman &amp; Abbeel 2017</a>, slide 66)</span>. The remedy is to limit how far the policy's behaviour moves in one update.</p>
+<p>To judge a new policy on old data, both methods use the probability ratio</p>
+$$ \rho_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_{\mathrm{old}}}(a_t \mid s_t)} $$
+<p>It is 1 before the update and above 1 when the sampled action has become more likely. The average \(\hat{\mathbb{E}}_t[\rho_t(\theta)\hat A_t]\) over the batch is the <em>surrogate objective</em>: each advantage is weighted by how much more or less likely its action has become. At \(\theta_{\mathrm{old}}\) its gradient is the policy gradient of 4B-2. Further away it becomes wrong, because it corrects the action probabilities but keeps the old policy's states and advantages <span class="source">(<a href="https://arxiv.org/abs/1502.05477">Schulman et al. 2015</a>, Eq. 3 and 4)</span>.</p>
+<p>Trust region policy optimization (TRPO) adds an explicit limit:</p>
+$$ \max_\theta \ \hat{\mathbb{E}}_t\big[\rho_t(\theta)\,\hat A_t\big] \quad \text{subject to} $$
+$$ \hat{\mathbb{E}}_t\Big[ D_{\mathrm{KL}}\big(\pi_{\theta_{\mathrm{old}}}(\cdot \mid s_t) \,\|\, \pi_\theta(\cdot \mid s_t)\big) \Big] \le \delta_{\mathrm{KL}} $$
+<div class="definition">The <em>KL divergence</em> \(D_{\mathrm{KL}}(p\,\|\,q)\) is the average of \(\log\big(p(a)/q(a)\big)\) over actions drawn from \(p\). It is zero when the two distributions are equal and positive otherwise <span class="source">(Murphy 2022, <em>Probabilistic Machine Learning: An Introduction</em>, Sec. 6.2)</span>.</div>
+<p>The update is the best one within a <em>trust region</em>, the policies that differ from the old one by at most \(\delta_{\mathrm{KL}}\) on average over the visited states <span class="source">(Schulman et al. 2015, Eq. 12 and 14; <a href="https://arxiv.org/abs/1707.06347">Schulman et al. 2017</a>, Eq. 3 and 4)</span>. TRPO solves this approximately, with second-order information about the KL divergence and a line search <span class="source">(Schulman et al. 2015, Appendix C)</span>.</p>
+<p>Proximal policy optimization (PPO) seeks a similar effect with ordinary gradient steps. It has no constraint; it changes the objective so that moving far stops paying off:</p>
+$$ \mathcal{J}_{\mathrm{PPO}}(\theta) = \hat{\mathbb{E}}_t\Big[ \min\big( \rho_t \hat A_t,\ \mathrm{clip}(\rho_t,\, 1-\epsilon_{\mathrm{clip}},\, 1+\epsilon_{\mathrm{clip}})\, \hat A_t \big) \Big] $$
+<p>Here \(\mathrm{clip}\) confines \(\rho_t = \rho_t(\theta)\) to the given interval, with \(\epsilon_{\mathrm{clip}} = 0.2\) as a typical value <span class="source">(Schulman et al. 2017, Eq. 7)</span>. Consider one sample. If \(\hat A_t &gt; 0\), the action was better than expected, and the gradient raises its probability. Once \(\rho_t\) exceeds \(1+\epsilon_{\mathrm{clip}}\), the term is constant and this sample's gradient is zero. If \(\hat A_t &lt; 0\), the gradient lowers the probability, until \(\rho_t\) falls below \(1-\epsilon_{\mathrm{clip}}\) and the gradient again vanishes. The minimum matters when the ratio has moved the wrong way, for example \(\rho_t &gt; 1+\epsilon_{\mathrm{clip}}\) with \(\hat A_t &lt; 0\). Clipping alone would remove the gradient there too; the minimum selects the unclipped term, so the sample still pulls the policy back.</p>
+<p>This is why PPO can take several gradient steps on one batch. The first step equals a plain policy gradient step, since all ratios are 1. In later steps, samples whose probability has already moved far enough stop pushing. Without the clipping, nothing in the objective stops a sample from being pushed further, and repeated steps on one batch, whose advantages are less and less valid, can change the policy too much <span class="source">(Schulman et al. 2017, Sec. 2.1, on the plain policy gradient objective, and Sec. 6.1)</span>.</p>
+<pre><code>logratio = newlogprob - b_logprobs[mb_inds]
+ratio = logratio.exp()
+# ...
+# Policy loss
+pg_loss1 = -mb_advantages * ratio
+pg_loss2 = -mb_advantages * torch.clamp(ratio, 1 - args.clip_coef, 1 + args.clip_coef)
+pg_loss = torch.max(pg_loss1, pg_loss2).mean()</code></pre>
+<p class="source">Source: <a href="https://github.com/vwxyzjn/cleanrl/blob/fe8d8a03c41a7ef5b523e2e354bd01c363e786bb/cleanrl/ppo.py#L251-L267">vwxyzjn/cleanrl, cleanrl/ppo.py, lines 251 to 267</a>, commit fe8d8a03c41a7ef5b523e2e354bd01c363e786bb (well-known single-file reimplementation, MIT license).</p>
+<p><code>ratio</code> is \(\rho_t\), computed from log-probabilities; <code>b_logprobs</code> was stored when the batch was collected, <code>mb_advantages</code> is \(\hat A_t\), and <code>clip_coef</code> is \(\epsilon_{\mathrm{clip}}\). <code>pg_loss</code> is \(-\mathcal{J}_{\mathrm{PPO}}\), so the minimum becomes a maximum of negated terms. The skipped lines normalize the advantages and estimate the KL divergence, which an optional check uses to stop early. By default the surrounding loops take 16 gradient steps on each batch (four passes, four minibatches) before discarding it.</p>
+<p>See <a href="https://arxiv.org/pdf/1707.06347#page=3">Fig. 1 of Schulman et al. (2017)</a>, page 3: one sample's term plotted against the ratio, for positive advantage (left) and negative (right). The gradient is zero on the flat parts. The paper writes \(r\) for the ratio, which is not the reward, and \(L^{CLIP}\) for the objective.</p>
+<p>Neither method guarantees that every update improves the policy. The theory's guarantee belongs to an idealized version, with exact advantages and a penalty on the largest KL divergence over all states <span class="source">(Schulman et al. 2015, Eq. 9 and 10)</span>; TRPO replaces these by estimates and an average. PPO is looser still: clipping bounds neither the ratio nor the KL divergence. A zero gradient does not pull a sample back, and the gradients of other samples, which act on the same parameters, can carry its ratio further out <span class="source">(<a href="https://arxiv.org/abs/1903.07940">Wang et al. 2019</a>, Theorems 2 and 3)</span>. In one study on a simulated humanoid the largest ratios stayed above \(1+\epsilon_{\mathrm{clip}}\), although the average KL divergence remained small <span class="source">(<a href="https://arxiv.org/abs/2005.12729">Engstrom et al. 2020</a>, Fig. 2)</span>.</p>
+<p>The gain is more learning from each batch at a lower risk of collapse. The cost of 4B-1 remains: both methods are on-policy (only approximately, after the first step) and need fresh data for every round. The same clipped objective is used to train language models from human feedback, in <a href="../../llm/notes/llm.html#s10A">section 10A of the LLM notes</a>, where the ratio is written \(\lambda_t\).</p>
+<p class="next">This ends the policy-based route. Next, <a href="#s4C">section 4C</a> returns to the split after <a href="#s3">section 3</a> and starts a new route, an alternative to 4A and 4B: learning or using a model of the environment.</p>
+</section>
+
+<section id="s4C">
+<h2>4C. Model-based reinforcement learning</h2>
+<p class="where">This route starts again from the split after <a href="#s3">section 3</a>. It is an alternative to 4A and 4B with the same goal, a policy with the highest expected return, but it learns or is given the environment's rules and plans with them. No later section builds on it, but it can be combined with the other two: experience generated by a model can train a method from 4A or 4B.</p>
+<p>The methods of 4A and 4B need no model: their updates use transitions, usually real ones, though simulated ones serve as well <span class="source">(Sutton &amp; Barto 2018, Sec. 8.1)</span>. An agent that has \(P\) and \(R\), or an approximation of them, can also ask what would happen, and try actions in its head.</p>
+<div class="definition">A <em>model</em> is anything the agent can use to predict the next state and reward for a given state and action. Computing or improving a policy from a model is called <em>planning</em>. Methods that rely on it are <em>model-based</em>; 4A and 4B, which do without, are <em>model-free</em> <span class="source">(<a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Sec. 8.1)</span>.</div>
+<p>The value iteration of <a href="#s2">section 2</a> was therefore already planning, with a given model. The rules of a board game are such a model too, and so is a molecular dynamics code (this remark is not from the cited sources): given the complete state of the simulation, an action, say a change of temperature, and a rule for the reward, it returns the next state. When no model is given, it can be learned by ordinary supervised learning: every observed transition is a labelled example with input \((s,a)\) and target \((r,s')\) <span class="source">(<a href="https://arxiv.org/abs/1906.08253">Janner et al. 2019</a>, Sec. 3 and Algorithm 1)</span>. The learned model is written \(\hat P\), \(\hat R\).</p>
+<p>A model can be used in two ways. <em>Background planning</em> gradually improves a value function or policy for many states; <em>decision-time planning</em> chooses the one action needed now <span class="source">(Sutton &amp; Barto 2018, Sec. 8.8; <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Sec. 4.1)</span>. The classic form of the first is <em>Dyna</em>. After each real step, its simplest version, Dyna-Q, makes the update of <a href="#s4A-1">Q-learning</a>, adds the transition to the model, and then, \(n\) times, picks a state \(s\) seen before and an action \(a\) already tried there, asks the model for the outcome, and learns from it as if it had happened:</p>
+$$ \hat s' \sim \hat P(\cdot \mid s,a), \qquad \hat r = \hat R(s,a) $$
+$$ Q(s,a) \leftarrow Q(s,a) + \eta\,\Big[\, \hat r + \gamma \max_{a'} Q(\hat s', a') - Q(s,a) \,\Big] $$
+<p>The second line is the Q-learning update; only the source of the transition has changed, from the environment to the model <span class="source">(Sutton &amp; Barto 2018, Sec. 8.1, box &ldquo;Q-planning&rdquo;, and Sec. 8.2, box &ldquo;Tabular Dyna-Q&rdquo;, step (f), where the model is deterministic; Murphy 2025, Algorithm 17)</span>. Each real step thus pays for \(n+1\) updates instead of one. Under the convergence conditions of Q-learning, the simulated updates lead to the best policy for the model <span class="source">(Sutton &amp; Barto 2018, Sec. 8.1)</span>, which is the best policy for the environment only as far as the model is right.</p>
+<pre><code># Q-Learning update
+q_value[state[0], state[1], action] += \
+    dyna_params.alpha * (reward + dyna_params.gamma * np.max(q_value[next_state[0], next_state[1], :]) -
+                         q_value[state[0], state[1], action])
+
+# feed the model with experience
+model.feed(state, action, next_state, reward)
+
+# sample experience from the model
+for t in range(0, dyna_params.planning_steps):
+    state_, action_, next_state_, reward_ = model.sample()
+    q_value[state_[0], state_[1], action_] += \
+        dyna_params.alpha * (reward_ + dyna_params.gamma * np.max(q_value[next_state_[0], next_state_[1], :]) -
+                             q_value[state_[0], state_[1], action_])</code></pre>
+<p class="source">Source: <a href="https://github.com/ShangtongZhang/reinforcement-learning-an-introduction/blob/96bc203617a70eba6b7784a8f876aaf218b2c914/chapter08/maze.py#L311-L324">ShangtongZhang/reinforcement-learning-an-introduction, chapter08/maze.py, lines 311 to 324</a>, commit 96bc203617a70eba6b7784a8f876aaf218b2c914 (well-known reimplementation of the examples in Sutton &amp; Barto, MIT license).</p>
+<p>The update from the real transition and the simulated one inside the loop are the same formula. <code>q_value</code> is \(Q\), <code>alpha</code> is \(\eta\), <code>planning_steps</code> is \(n\), <code>next_state_</code> is \(\hat s'\), and <code>reward_</code> is \(\hat r\). Before these lines the agent takes one \(\varepsilon\)-greedy step in a deterministic maze, so <code>model.feed</code> only stores the last outcome of each state-action pair. Such a model can only repeat what was seen, so Dyna-Q amounts to the experience replay of <a href="#s4A-2">DQN</a> <span class="source">(Murphy 2025, Sec. 4.3.2.1)</span>. A neural network model also predicts actions never tried in a state, and there it can be wrong.</p>
+<p>See <a href="http://incompleteideas.net/book/RLbook2020.pdf">Fig. 8.1 of Sutton &amp; Barto (2018)</a>, book page 163: real experience improves the policy and value functions directly (left) and through the model (right).</p>
+<p>Decision-time planning searches ahead in the model from the current state, carries out the best first action, and searches again from the state it reaches. <em>Model predictive control</em> does this by optimizing a sequence of actions over a fixed number of steps <span class="source">(Murphy 2025, Sec. 4.2.4)</span>. <em>Monte Carlo tree search</em> simulates many continuations and spends more of them on the moves that have looked good so far <span class="source">(Sutton &amp; Barto 2018, Sec. 8.11)</span>. AlphaZero uses it with the rules of chess, shogi or Go as the given model, and a network trained on its own games steers the search <span class="source">(<a href="https://arxiv.org/abs/1712.01815">Silver et al. 2017</a>, pp. 2 and 3)</span>.</p>
+<p>The bet of this route is on needing fewer real interactions. MBPO, a Dyna-type method with neural networks, trains the model-free method SAC (<a href="#s5">section 5</a>) on simulated transitions. On the benchmark task Ant, its authors report the same performance after 300 thousand environment steps as SAC alone after 3 million <span class="source">(Janner et al. 2019, Sec. 6.1 and Fig. 2)</span>. The gain is in interactions, not in computation: planning is often computationally demanding <span class="source">(<a href="https://arxiv.org/abs/1811.12560">Fran&ccedil;ois-Lavet et al. 2018</a>, Sec. 6.2)</span>.</p>
+<p>The risk is the model's error, which hurts in two ways. Over an imagined sequence of steps, a <em>rollout</em>, each prediction is the input of the next, so errors compound. And optimization exploits errors: maximizing the predicted return favors actions and sequences that the model overrates, through a wrong reward or a wrong next state, so the policy can do well only in the model <span class="source">(Janner et al. 2019, Sec. 4 and 4.2; <a href="https://arxiv.org/abs/2005.01643">Levine et al. 2020</a>, Sec. 5.1; <a href="https://arxiv.org/abs/1802.10592">Kurutach et al. 2018</a>, Sec. 1)</span>. Acting for real can expose such an error; if the model wrongly rates an action as poor, the agent may never find out <span class="source">(Sutton &amp; Barto 2018, Sec. 8.3)</span>. Two usual mitigations are short rollouts that start from states really visited, as in MBPO <span class="source">(Murphy 2025, Sec. 4.4.4.1)</span>, and planning again after every few real actions, as in model predictive control <span class="source">(<a href="https://arxiv.org/abs/1708.05866">Arulkumaran et al. 2017</a>, Sec. III-D)</span>.</p>
+<p>The <a href="../../world-model/notes/world-model.html">world model notes</a> go on from here, with <a href="../../world-model/notes/world-model.html#s2">planning</a> and with models that predict in a learned latent space: <a href="../../world-model/notes/world-model.html#s4A1">PlaNet</a>, <a href="../../world-model/notes/world-model.html#s4A2">Dreamer</a>, and <a href="../../world-model/notes/world-model.html#s4B">MuZero and TD-MPC2</a>.</p>
+<p class="next">The side route ends here. <a href="#s5">Section 5</a> goes back to the two model-free routes and joins the replayed Q-function of <a href="#s4A-2">4A-2</a> with the explicit policy of <a href="#s4B-2">4B-2</a>.</p>
+</section>
+
+<section id="s5">
+<h2>5. Off-policy actor-critic: DDPG and SAC (maximum entropy)</h2>
+<p class="where">This section combines two branches of the map: the Q-network trained on replayed data from <a href="#s4A-2">section 4A-2</a> and the actor with a critic from <a href="#s4B-2">section 4B-2</a>. It does not build on trust regions (<a href="#s4B-3">4B-3</a>) or on models of the environment (<a href="#s4C">4C</a>).</p>
+<p>DQN reuses old data, but it needs \(\max_a Q(s,a)\) for every target and every decision. When the action is a vector of joint torques, that means solving an optimization problem at every step, which is too slow <span class="source">(<a href="https://arxiv.org/abs/1509.02971">Lillicrap et al. 2016</a>, Sec. 3)</span>. The actor-critic of section 4B-2 handles continuous actions, but discards its data after use. The combination trains a Q-network on replayed data and lets a second network, the actor, learn to output the action that the Q-network rates highest.</p>
+<p><em>DDPG</em> (deep deterministic policy gradient) does this with a deterministic actor \(\mu_\theta(s)\). The critic \(Q_w\) keeps the loss \(\mathcal{L}(w)\) of DQN, and in its target the actor's action stands where the maximum was:</p>
+$$ y_t = r_t + \gamma\, Q_{w^-}\big(s_{t+1},\, \mu_{\theta^-}(s_{t+1})\big) $$
+<p>The next state is worth the critic's rating of what the actor would do there. Both networks have slowly updated copies, \(w^-\) and \(\theta^-\) <span class="source">(Lillicrap et al. 2016, Algorithm 1)</span>. The actor is trained by going uphill on the critic:</p>
+$$ \nabla_\theta J \approx \mathbb{E}_{s \sim \mathcal{D}}\Big[ \nabla_\theta\, \mu_\theta(s)\; \nabla_a Q_w(s,a)\big|_{a = \mu_\theta(s)} \Big] $$
+<p>This is the chain rule. \(\nabla_a Q_w\) says how to change the action to raise its rating, and backpropagation through \(\mu_\theta\) turns that into a change of the weights, while \(w\) is held fixed <span class="source">(Lillicrap et al. 2016, Eq. 6; <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a>, Eq. 3.73)</span>. The policy gradient of <a href="#s4B-1">section 4B-1</a> learns from a score for the action taken; here the critic gives a direction, which requires continuous actions.</p>
+<p>Why may the data come from an older policy? The critic learns from a stored \((s,a,r,s')\), but what happens after taking \(a\) in \(s\) depends only on the environment, not on who chose \(a\); the next action is supplied by the actor. The actor's update ignores the stored action and inserts the actor's own into \(Q_w\). So no correction by the ratio of new to old action probabilities is needed <span class="source">(Lillicrap et al. 2016, Eq. 3; Murphy 2025, Sec. 3.2.6.1)</span>. The states still come from the buffer rather than from the current policy, one reason for the \(\approx\). To explore, DDPG adds random noise to its actions while collecting data <span class="source">(Lillicrap et al. 2016, Eq. 7)</span>.</p>
+<p><em>SAC</em> (soft actor-critic) returns to a stochastic actor \(\pi_\theta(a \mid s)\) and makes randomness part of the goal.</p>
+<div class="definition">The <em>entropy</em> of a policy in state \(s\), \(\mathcal{H}(\pi(\cdot \mid s)) = \mathbb{E}_{a \sim \pi}[-\log \pi(a \mid s)]\), measures how random its choice is: low when one action is nearly certain, high when many are about equally likely <span class="source">(Achiam 2018, <a href="https://spinningup.openai.com/en/latest/algorithms/sac.html">Soft Actor-Critic</a>)</span>.</div>
+<p>The objective of <a href="#s1">section 1</a> gains an entropy reward at every step; call the result \(J_{\mathrm{soft}}\):</p>
+$$ J_{\mathrm{soft}}(\pi) = \mathbb{E}_\pi\Big[ \sum_{t=0}^{\infty} \gamma^t \big( r_t + \alpha\, \mathcal{H}(\pi(\cdot \mid s_t)) \big) \Big] $$
+<p>The agent should earn reward while acting as randomly as it can afford. \(\alpha\) sets the exchange rate; \(\alpha \to 0\) gives back the old objective <span class="source">(Achiam 2018, same page; <a href="https://arxiv.org/abs/1812.05905">Haarnoja et al. 2018b</a>, Eq. 1, without discounting)</span>. The policy thus keeps exploring but gives up on clearly poor actions <span class="source">(Haarnoja et al. 2018b, Sec. 3.2)</span>.</p>
+<p>The authors call \(\alpha\) a temperature, and the physics fits: maximizing reward plus entropy corresponds to minimizing a free energy <span class="source">(<a href="https://arxiv.org/abs/2106.03931">Arriojas et al. 2021</a>, Eq. 19 and 20; <a href="https://arxiv.org/abs/1702.08165">Haarnoja et al. 2017</a>, Eq. 3, on energy-based policies)</span>. The one-state version that follows is our own. At fixed temperature a system minimizes \(F = U - TS\). In one state, SAC's actor maximizes the average of \(Q\) plus \(\alpha \mathcal{H}\), which is minimizing \(F\) with energy \(-Q\), temperature \(\alpha\) and \(k_B = 1\). The minimizer is the Boltzmann distribution, \(\pi(a \mid s) \propto \exp(Q(s,a)/\alpha)\), and SAC indeed moves its actor towards it <span class="source">(Haarnoja et al. 2018b, Eq. 4)</span>. The analogy stops at the energy: \(Q\) is not given, but depends on the policy and contains the entropy of all later steps.</p>
+<p>Critic and actor change accordingly. The version here is that of Haarnoja et al. (2018b); the <a href="https://arxiv.org/abs/1801.01290">first SAC paper</a> (2018a) also trained a separate network for \(V\).</p>
+$$ y_t = r_t + \gamma \big( Q_{w^-}(s_{t+1}, a') - \alpha \log \pi_\theta(a' \mid s_{t+1}) \big), \qquad a' \sim \pi_\theta(\cdot \mid s_{t+1}) $$
+<p>The next action is drawn fresh from the current actor, and \(-\alpha \log \pi_\theta\) is a one-sample estimate of the entropy reward <span class="source">(Haarnoja et al. 2018b, Eq. 6)</span>. The actor maximizes, on replayed states,</p>
+$$ \mathbb{E}_{s \sim \mathcal{D},\; a \sim \pi_\theta(\cdot \mid s)}\big[ Q_w(s,a) - \alpha \log \pi_\theta(a \mid s) \big] $$
+<p>so it favors high ratings and avoids certainty <span class="source">(Eq. 7, with the sign reversed)</span>. To send the gradient of \(Q_w\) through a random action, SAC <em>reparameterizes</em> it: the action is computed from a mean and a width, which the network outputs, and separately drawn noise. For fixed noise it is differentiable <span class="source">(Eq. 8 to 10)</span>.</p>
+<pre><code>with torch.no_grad():
+    next_state_actions, next_state_log_pi, _ = actor.get_action(data.next_observations)
+    qf1_next_target = qf1_target(data.next_observations, next_state_actions)
+    qf2_next_target = qf2_target(data.next_observations, next_state_actions)
+    min_qf_next_target = torch.min(qf1_next_target, qf2_next_target) - alpha * next_state_log_pi
+    next_q_value = data.rewards.flatten() + (1 - data.dones.flatten()) * args.gamma * (min_qf_next_target).view(-1)
+# ...
+        pi, log_pi, _ = actor.get_action(data.observations)
+        qf1_pi = qf1(data.observations, pi)
+        qf2_pi = qf2(data.observations, pi)
+        min_qf_pi = torch.min(qf1_pi, qf2_pi)
+        actor_loss = ((alpha * log_pi) - min_qf_pi).mean()</code></pre>
+<p class="source">Source: <a href="https://github.com/vwxyzjn/cleanrl/blob/fe8d8a03c41a7ef5b523e2e354bd01c363e786bb/cleanrl/sac_continuous_action.py#L257-L283">vwxyzjn/cleanrl, cleanrl/sac_continuous_action.py, lines 257 to 283</a>, commit fe8d8a03c41a7ef5b523e2e354bd01c363e786bb (well-known single-file reimplementation, MIT license).</p>
+<p>The first part computes \(y_t\) (<code>next_q_value</code>), the second the actor's objective, negated to make a loss. <code>data</code> is a batch from \(\mathcal{D}\), <code>next_state_actions</code> is \(a'\), <code>pi</code> is \(a\), and <code>qf1_target</code> has the weights \(w^-\). There are two critics, and the smaller rating is used, a remedy for overestimation taken from TD3 <span class="source">(<a href="https://arxiv.org/abs/1802.09477">Fujimoto et al. 2018</a>, Eq. 10)</span>. The skipped lines regress both critics to <code>next_q_value</code>; later ones adjust \(\alpha\) to hold the entropy near a set value and update the target networks.</p>
+<p>The gain is continuous control with data reuse. PPO (section 4B-3) takes a few passes over a fresh batch, then collects a new one <span class="source">(<a href="https://arxiv.org/abs/1707.06347">Schulman et al. 2017</a>, Algorithm 1)</span>; these methods can reuse a transition long after the policy that produced it is gone. The price is dependence on a bootstrapped, hence biased, critic. The actor seeks out whatever the critic overrates, and the error can feed back <span class="source">(Fujimoto et al. 2018, Sec. 4.1)</span>. DDPG is described as brittle to hyperparameter settings <span class="source">(Haarnoja et al. 2018b, Sec. 2)</span>, although its authors used one setting for all their low-dimensional tasks <span class="source">(Lillicrap et al. 2016, Sec. 1)</span>. SAC with fixed \(\alpha\) is sensitive to the scale of the rewards, the reason for adjusting \(\alpha\) automatically <span class="source">(Haarnoja et al. 2018b, Sec. 1)</span>. There are also more networks: four in DDPG, counting target copies, and five in the SAC code above.</p>
+<p class="next">The map ends here. The <a href="#summary">Summary</a> puts all routes side by side.</p>
+</section>
+
+<!-- ANCHOR: new sections go directly above this line -->
+
+<!-- ============ 4. SUMMARY (always last; the table exists from the first chunk) ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>What it learns</th><th>Training target or objective</th><th>What it needs</th><th>Relation to the others</th></tr></thead>
+  <tbody>
+    <tr><td>Dynamic programming (<a href="#s2">2</a>)</td><td>\(V^\pi\), or \(V^*\) directly</td><td>The expectation, over all next states, of the reward plus \(\gamma V(s')\) <span class="source">(Sutton &amp; Barto 2018, Eq. 4.5 and 4.10)</span></td><td>\(P\) and \(R\) known, and sweeps over every state; no experience</td><td>The exact computation that the methods of section 3 approximate from samples</td></tr>
+    <tr><td>Monte Carlo (<a href="#s3">3</a>)</td><td>\(V^\pi\) or \(Q^\pi\)</td><td>The sampled return \(G_t\) <span class="source">(Sutton &amp; Barto 2018, Eq. 6.1)</span></td><td>Complete episodes; no \(P\) or \(R\)</td><td>Samples like TD, but uses no estimate of later states</td></tr>
+    <tr><td>TD(0) (<a href="#s3">3</a>)</td><td>\(V^\pi\)</td><td>\(r_t + \gamma V(s_{t+1})\) <span class="source">(Sutton &amp; Barto 2018, Eq. 6.2)</span></td><td>Single transitions; no \(P\) or \(R\)</td><td>Samples like Monte Carlo and, like dynamic programming, builds on the estimate of the next state; step 4A-1 and the critic of 4B-2 go on from it</td></tr>
+    <tr><td>Q-learning (<a href="#s4A-1">4A-1</a>)</td><td>\(Q^*\), in a table; the policy is read off as the best action</td><td>\(r_t + \gamma \max_{a'} Q(s_{t+1}, a')\)</td><td>Single transitions, from any behavior policy that keeps trying all actions</td><td>TD applied to the optimality equation of section 2</td></tr>
+    <tr><td>DQN (<a href="#s4A-2">4A-2</a>)</td><td>\(Q^*\), in a network \(Q_w\)</td><td>The Q-learning target, computed with the frozen copy \(w^-\)</td><td>Transitions replayed from \(\mathcal{D}\); a small set of discrete actions</td><td>Q-learning with a network, made stable enough to train</td></tr>
+    <tr><td>REINFORCE (<a href="#s4B-1">4B-1</a>)</td><td>The policy \(\pi_\theta\); optionally a baseline \(V_w\)</td><td>Ascent on \(J(\pi_\theta)\): \(\log \pi_\theta(a_t \mid s_t)\) weighted by the return minus the baseline</td><td>Complete episodes from the current policy; discrete or continuous actions</td><td>Same goal as Q-learning by a different route. Its use of returns is Monte Carlo</td></tr>
+    <tr><td>Actor-critic (<a href="#s4B-2">4B-2</a>)</td><td>\(\pi_\theta\) and \(V_w\)</td><td>As REINFORCE, with an advantage estimate built from \(\delta_t\) in place of the return</td><td>Short stretches of experience from the current policy</td><td>REINFORCE combined with TD</td></tr>
+    <tr><td>TRPO, PPO (<a href="#s4B-3">4B-3</a>)</td><td>\(\pi_\theta\) and \(V_w\)</td><td>Advantage weighted by the ratio \(\rho_t(\theta)\), with the change of policy limited by a KL constraint (TRPO) or by clipping (PPO)</td><td>Batches from the latest policy; PPO makes several passes over each</td><td>Actor-critic with limited updates; not used by step 5</td></tr>
+    <tr><td>Model-based RL (<a href="#s4C">4C</a>)</td><td>\(\hat P\) and \(\hat R\), unless the rules are given; often values or a policy as well</td><td>For the model, the observed next state and reward. For acting, not comparable: it depends on the planner or on the method trained inside the model</td><td>Transitions from any policy, or the rules themselves</td><td>Replaces real experience by simulated experience or search; can contain any of the methods above</td></tr>
+    <tr><td>DDPG, SAC (<a href="#s5">5</a>)</td><td>\(Q_w\) and a policy network, \(\mu_\theta\) or \(\pi_\theta\)</td><td>Critic: a DQN-like target with the policy’s action in place of the maximum. Policy: the action that \(Q_w\) rates highest; SAC adds the entropy reward</td><td>Transitions replayed from \(\mathcal{D}\); continuous actions</td><td>DQN’s data reuse combined with an actor</td></tr>
+  </tbody>
+</table>
+</div>
+<!-- ANCHOR: wrap-up goes below this line when the map is finished:
+     h3 Unified view, or what separates the routes / h3 From the basics to real systems (dl.systems) /
+     h3 Common confusions / h3 What to read next -->
+<h3>Unified view</h3>
+<p>Almost all of these methods can be described as <em>generalized policy iteration</em>: a value estimate is pushed toward the values of the current policy, and the policy is pushed toward what the value estimate rates highest, the two halves of <a href="#s2">section 2</a> running at the same time <span class="source">(<a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, Sec. 4.6)</span>. The value-based route keeps only the value and takes its maximum as the policy, actor-critic methods keep both, and the model-based route changes where the experience comes from. REINFORCE without a baseline is the exception, since it keeps no value estimate at all; this placing of the routes is a reading for these notes, not taken from the book. The value estimates themselves differ along two axes: how many real rewards they sum before trusting an estimate, from TD to Monte Carlo, and whether they average over all outcomes or sample one.</p>
+<p>See <a href="http://incompleteideas.net/book/RLbook2020.pdf">Fig. 8.11 of Sutton &amp; Barto (2018)</a>, book page 190: the two axes drawn as a square, with dynamic programming, TD and Monte Carlo at three corners. Exhaustive search, the fourth corner, is what the planning of <a href="#s4C">section 4C</a> approximates when it looks many steps ahead.</p>
+
+<h3>From the basics to real systems</h3>
+<dl class="systems">
+  <dt>AlphaZero</dt>
+  <dd>Plans with the known rules of the game, as in <a href="#s4C">section 4C</a>, by Monte Carlo tree search. One network proposes moves and estimates the outcome, which guides the search. The search returns better move probabilities than the network gave, and the network is trained to reproduce them and to predict the final result, so no policy gradient (<a href="#s4B-1">section 4B-1</a>) is used. All games are played against itself. <span class="source">(<a href="https://arxiv.org/abs/1712.01815">Silver et al. 2017</a>, p. 2–3 and Eq. 1)</span></dd>
+  <dt>Loon balloon controller</dt>
+  <dd>A Q-network over three actions (rise, sink, stay) with a target network, as in <a href="#s4A-2">section 4A-2</a>. It adds a distributional loss (QR-DQN): the network predicts 51 quantiles of the return instead of its mean. It was trained in simulation, on past wind data with added noise, and it receives the uncertainty of the wind estimate as an input. <span class="source">(<a href="https://www.nature.com/articles/s41586-020-2939-8">Bellemare et al. 2020</a>, Methods)</span></dd>
+  <dt>OpenAI Five</dt>
+  <dd>PPO with generalized advantage estimation, as in <a href="#s4B-2">sections 4B-2</a> and <a href="#s4B-3">4B-3</a>. It adds a recurrent network (LSTM), whose memory suits a game that is only partly visible, unlike the full state that <a href="#s1">section 1</a> assumes; self-play against current and older versions of itself; and scale: up to about 2.9 million time steps per batch. <span class="source">(<a href="https://arxiv.org/abs/1912.06680">Berner et al. 2019</a>, Sec. 2 and 3)</span></dd>
+  <dt>Gran Turismo Sophy</dt>
+  <dd>SAC, as in <a href="#s5">section 5</a>, with two changes to the critic: \(n\)-step returns (<a href="#s3">section 3</a>) and a prediction of the distribution of the return instead of its mean. It also relies on training over a mixture of racing scenarios and on a reward designed to respect racing etiquette. <span class="source">(<a href="https://www.nature.com/articles/s41586-021-04357-7">Wurman et al. 2022</a>, abstract and main text)</span></dd>
+</dl>
+<p class="source">Read 2026-12-24. The papers describe the systems as published; later versions were not checked.</p>
+
+<h3>Common confusions</h3>
+<p><strong>Is value-based the same as off-policy, and policy-based the same as on-policy?</strong> No. What is learned and whose data may be used are separate questions (<a href="#s3">section 3</a>). DDPG and SAC learn a policy off-policy (<a href="#s5">section 5</a>).</p>
+<p><strong>Is a replay buffer a model of the environment?</strong> Not as it is normally used. A buffer serves to redraw past transitions; a model, in the sense of <a href="#s4C">section 4C</a>, answers the question of what follows a given state and action. A table of past outcomes can already serve as a simple model, as in Dyna-Q; predicting actions never tried is an ability of some models, not part of the definition. So the line is not sharp: Arulkumaran et al. remark that replay “could actually be considered a simple model” <span class="source">(<a href="https://arxiv.org/abs/1708.05866">2017</a>, Sec. IV-A)</span>.</p>
+<p><strong>Does a falling loss mean that the agent improves?</strong> Not necessarily. In DQN the target moves with the network (<a href="#s4A-2">section 4A-2</a>), and in policy gradient methods the loss is only a device whose gradient is the right one for the current data (<a href="#s4B-1">section 4B-1</a>) <span class="source">(Achiam 2018, <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html">Part 3</a>)</span>. The quantity to watch is the average return.</p>
+<p><strong>Does a baseline make a method actor-critic?</strong> Not in the usage of these notes. A baseline is subtracted from a sampled return; a critic also replaces part of that return by its own estimate (<a href="#s4B-2">section 4B-2</a>). Some authors use the name for both.</p>
+<p><strong>Does PPO guarantee that the policy improves?</strong> No. Clipping removes the incentive to move far from the old policy, and it neither bounds the change nor promises an improvement (<a href="#s4B-3">section 4B-3</a>).</p>
+
+<h3>What to read next</h3>
+<p>In this order. First, chapters 3, 4 and 6 of <a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto 2018</a>, for the foundations with worked examples. Second, <a href="https://arxiv.org/abs/1312.5602">Mnih et al. 2013</a>, the short first DQN paper. Third, <a href="https://arxiv.org/abs/1707.06347">Schulman et al. 2017</a>, the PPO paper, with <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html">Achiam 2018, Part 3</a> as preparation. Fourth, <a href="https://arxiv.org/abs/1812.05905">Haarnoja et al. 2018b</a>, the later SAC paper. For everything else, including offline and multi-agent RL, <a href="https://arxiv.org/abs/2412.05265">Murphy 2025</a> serves as a reference.</p>
+</section>
+
+<!-- Draws the roadmap map and builds the side contents list from the roadmap list. Keep it as it is. -->
+<script>
+/* Builds two things from what is already on the page, so the notes themselves need no extra markup:
+   1. the roadmap drawn as a map, from the nested list ol.roadmap;
+   2. a side table of contents that follows the reader.
+   The list is in reading order and is never reordered for the drawing. How the map reads it:
+   - a nested list holds the routes that split from its step; an item tagged alt starts a route,
+     and the items after it that are not tagged alt are that route's later steps;
+   - a route whose first item has class "side" stops where it ends;
+   - the steps after the nested list go on under the one route that is not "side";
+     if several routes are not "side" they join, and if all are "side" the steps go on from
+     the step where the routes split. */
+(function () {
+  'use strict';
+  var zh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
+  var road = document.querySelector('ol.roadmap');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function child(parent, sel) {
+    for (var i = 0; i < parent.children.length; i++) if (parent.children[i].matches(sel)) return parent.children[i];
+    return null;
+  }
+  function info(li) {
+    var title = child(li, '.rm-title'), num = child(li, '.rm-num'), relBox = child(li, '.rm-rel');
+    var sentence = '';
+    if (relBox) {
+      var copy = relBox.cloneNode(true), tag = child(copy, '.rel');
+      if (tag) copy.removeChild(tag);
+      sentence = copy.textContent.replace(/\s+/g, ' ').trim();
+    }
+    return {
+      done: li.classList.contains('done'), href: title ? title.getAttribute('href') : null,
+      num: num ? num.textContent.trim() : '', titleHTML: title ? title.innerHTML : '',
+      rel: relBox ? child(relBox, '.rel') : null, sentence: sentence, sub: child(li, 'ol'),
+      side: li.classList.contains('side')
+    };
+  }
+
+  /* ---------- 1. the roadmap as a map ---------- */
+  function makeNode(it) {
+    var linked = it.done && it.href;
+    var n = el(linked ? 'a' : 'div', 'rmap-node ' + (it.done ? 'done' : 'todo'));
+    if (linked) n.setAttribute('href', it.href);
+    if (it.rel) n.appendChild(it.rel.cloneNode(true));
+    n.appendChild(el('span', 'rmap-num', it.num));
+    var t = el('span', 'rmap-title');
+    t.innerHTML = it.titleHTML;
+    n.appendChild(t);
+    n.appendChild(el('span', 'rmap-state', it.done ? '\u25CF' : '\u25CB'));
+    if (it.sentence) n.title = it.sentence;
+    return n;
+  }
+  function newCol() { return { el: el('div', 'rmap-col'), blocks: [], side: false }; }
+  function addSteps(col, lis) { /* a column is a run of steps, top to bottom */
+    var cur = col.cont || col; /* the column the next step goes into */
+    lis.forEach(function (li) {
+      var it = info(li), n = makeNode(it);
+      cur.el.appendChild(n);
+      cur.blocks.push({ node: n });
+      if (it.sub) {
+        var f = makeFork(it.sub);
+        cur.el.appendChild(f.el);
+        cur.blocks.push(f);
+        var live = f.cols.filter(function (c) { return !c.side; });
+        if (live.length === 1) cur = live[0].cont; /* one route goes on: later steps continue under it */
+      }
+    });
+    col.cont = cur;
+    return col;
+  }
+  function makeFork(ol) { /* a fork is a row of columns, one per route */
+    var routes = [], r = null;
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li);
+      if (!r || (it.rel && it.rel.classList.contains('alt'))) { r = { lis: [], side: it.side }; routes.push(r); }
+      r.lis.push(li);
+    });
+    var f = { el: el('div', 'rmap-fork'), cols: [] };
+    routes.forEach(function (route) {
+      var c = addSteps(newCol(), route.lis);
+      c.side = route.side;
+      f.cols.push(c);
+      f.el.appendChild(c.el);
+    });
+    return f;
+  }
+  function liveOf(fork) { return fork.cols.filter(function (c) { return !c.side; }); }
+  function tails(col) { /* the steps a later step continues from */
+    var n = col.blocks.length, last = col.blocks[n - 1];
+    if (last.node) return [last.node];
+    var live = liveOf(last);
+    if (!live.length) return [col.blocks[n - 2].node]; /* every route stops: back to the step they split from */
+    return live.reduce(function (all, c) { return all.concat(tails(c)); }, []);
+  }
+  function edgesOf(col, out) {
+    col.blocks.forEach(function (b, i) {
+      var next = col.blocks[i + 1];
+      if (b.cols) b.cols.forEach(function (c) {
+        edgesOf(c, out);
+        if (c.side) tails(c).forEach(function (t) { out.push({ end: t }); });
+      });
+      if (!next) return;
+      if (b.node && next.node) out.push({ a: b.node, b: next.node });
+      else if (b.node) next.cols.forEach(function (c) { out.push({ a: b.node, b: c.blocks[0].node }); });
+      else if (!liveOf(b).length) out.push({ a: col.blocks[i - 1].node, b: next.node, around: b.el });
+      else liveOf(b).forEach(function (c) { tails(c).forEach(function (t) { out.push({ a: t, b: next.node, drop: b.el }); }); });
+    });
+    return out;
+  }
+  function draw(map, svg, edges) {
+    var box = map.getBoundingClientRect();
+    function at(n) {
+      var q = n.getBoundingClientRect();
+      return { l: q.left - box.left, t: q.top - box.top, b: q.bottom - box.top,
+               x: q.left + q.width / 2 - box.left, y: q.top + q.height / 2 - box.top };
+    }
+    function f(v) { return v.toFixed(1); }
+    var line = '" fill="none" stroke="currentColor" stroke-width="1.3"';
+    svg.setAttribute('width', map.scrollWidth);
+    svg.setAttribute('height', map.scrollHeight);
+    var paths = edges.map(function (e) {
+      if (e.end) { /* a side route stops: a short stem with a bar */
+        var s = at(e.end);
+        return '<path d="M' + f(s.x) + ' ' + f(s.b) + 'v9m-8 0h16' + line + '/>';
+      }
+      var a = at(e.a), b = at(e.b), tag = child(e.b, '.rel');
+      var y2 = (tag ? Math.min(at(tag).t, b.t) : b.t) - 2, d;
+      if (e.around) { /* no route goes on: leave the split step sideways and pass the branches on the left */
+        var g = at(e.around), xl = Math.min(g.l, a.l) - 16, yb = g.b + 14; /* below the bars that end the branches */
+        d = 'M' + f(a.l) + ' ' + f(a.y) + 'H' + f(xl + 10) + 'Q' + f(xl) + ' ' + f(a.y) + ' ' + f(xl) + ' ' + f(a.y + 10) +
+          'V' + f(yb - 10) + 'Q' + f(xl) + ' ' + f(yb) + ' ' + f(xl + 10) + ' ' + f(yb) + 'H' + f(b.x - 10) +
+          'Q' + f(b.x) + ' ' + f(yb) + ' ' + f(b.x) + ' ' + f(Math.min(yb + 10, y2)) + 'V' + f(y2);
+      } else {
+        var y1 = e.drop ? at(e.drop).b : a.b; /* a joining route first drops to the bottom of the fork */
+        d = 'M' + f(a.x) + ' ' + f(a.b) + 'L' + f(a.x) + ' ' + f(y1) +
+          'C' + f(a.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f(y2);
+      }
+      return '<path d="' + d + line + ' marker-end="url(#rmap-arrow)"/>';
+    });
+    svg.innerHTML = '<defs><marker id="rmap-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+      '<path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>' + paths.join('');
+  }
+  if (road && road.children.length) {
+    var trunk = addSteps(newCol(), Array.prototype.slice.call(road.children));
+    var fig = el('div', 'rmap-fig'), scroll = el('div', 'rmap-scroll'), map = el('div', 'rmap');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rmap-edges');
+    svg.setAttribute('aria-hidden', 'true');
+    map.setAttribute('role', 'group');
+    map.setAttribute('aria-label', zh ? '路线图' : 'Roadmap');
+    map.appendChild(svg);
+    map.appendChild(trunk.el);
+    scroll.appendChild(map);
+    fig.appendChild(scroll);
+    fig.appendChild(el('p', 'source rmap-legend', zh
+      ? '\u25CF 已写　\u25CB 未写　箭头末端的标签是这一步与上一步的关系；末端带短横线的路线到此为止。完整说明见下面的列表。'
+      : '\u25CF written  \u25CB upcoming. The tag at the end of each arrow is the relation to the step before; a route that ends in a short bar stops there. The list below has the full sentences.'));
+    road.parentNode.insertBefore(fig, road);
+    var edges = edgesOf(trunk, []);
+    var redraw = function () { draw(map, svg, edges); };
+    redraw();
+    if (window.ResizeObserver) { /* fonts and math change the box sizes after load */
+      var ro = new ResizeObserver(redraw);
+      ro.observe(map);
+      Array.prototype.forEach.call(map.querySelectorAll('.rmap-node'), function (n) { ro.observe(n); });
+    }
+    window.addEventListener('resize', redraw);
+    window.addEventListener('load', redraw);
+  }
+
+  /* ---------- 2. the side table of contents ---------- */
+  var nav = el('nav', 'toc'), top = el('ol'), targets = [];
+  nav.setAttribute('aria-label', zh ? '目录' : 'Contents');
+  nav.appendChild(el('p', 'toc-head', zh ? '目录' : 'Contents'));
+  nav.appendChild(top);
+  function entry(href, num, html, linked) {
+    var li = el('li'), a = el(linked ? 'a' : 'span', linked ? '' : 'todo');
+    if (linked) { a.setAttribute('href', href); targets.push(a); }
+    if (num) a.appendChild(el('span', 'toc-num', num));
+    var t = el('span');
+    t.innerHTML = html;
+    a.appendChild(t);
+    li.appendChild(a);
+    return li;
+  }
+  function heading(id) {
+    var h = document.querySelector('#' + id + ' > h2');
+    if (h) top.appendChild(entry('#' + id, '', h.innerHTML, true));
+  }
+  function steps(ol, into) {
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li), e = entry(it.href, it.num, it.titleHTML, it.done && !!it.href);
+      into.appendChild(e);
+      if (it.sub) { var sub = el('ol'); e.appendChild(sub); steps(it.sub, sub); }
+    });
+  }
+  heading('roadmap');
+  heading('notation');
+  if (road) steps(road, top);
+  heading('summary');
+  document.body.appendChild(nav);
+
+  var btn = el('button', 'toc-toggle', zh ? '目录' : 'Contents');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  function setOpen(open) {
+    document.body.classList.toggle('toc-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function () { setOpen(!document.body.classList.contains('toc-open')); });
+  var clicked = null; /* the entry just clicked: near the end of the page the scroll cannot bring its section to the top */
+  nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { clicked = a; setOpen(false); } });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { clicked = null; }, { passive: true }); });
+  document.body.appendChild(btn);
+
+  var waiting = false;
+  function spy() { /* mark the entry of the section being read */
+    waiting = false;
+    if (!targets.length) return;
+    var line = Math.min(160, window.innerHeight * 0.3), current = null, best = -Infinity;
+    var first = null, firstTop = Infinity, last = null, lastTop = -Infinity;
+    targets.forEach(function (a) { /* by position on the page, so the order of the list does not matter */
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (!t) return;
+      var y = t.getBoundingClientRect().top;
+      if (y <= line && y > best) { best = y; current = a; }
+      if (y < firstTop) { firstTop = y; first = a; }
+      if (y > lastTop) { lastTop = y; last = a; }
+    });
+    if (!current) current = first;
+    if (!current) return;
+    if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) {
+      var c = clicked && document.getElementById(clicked.getAttribute('href').slice(1));
+      current = c && c.getBoundingClientRect().top < window.innerHeight ? clicked : last;
+    }
+    targets.forEach(function (a) { a.classList.toggle('active', a === current); });
+    var r = current.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top) nav.scrollTop -= n.top - r.top + 16;
+    else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 16;
+  }
+  window.addEventListener('scroll', function () {
+    if (!waiting) { waiting = true; window.requestAnimationFrame(spy); }
+  }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>

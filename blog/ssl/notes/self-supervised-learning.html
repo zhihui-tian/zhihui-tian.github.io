@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-supervised learning</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+pre code { font-size: 88%; } /* quoted real code has long lines: about 95 characters fit */
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre { break-inside: avoid; } }
+:root { color-scheme: light; }
+
+/* ---- side table of contents (built by the script at the end of the page) ---- */
+nav.toc {
+  position: fixed; top: 2rem; left: max(1rem, calc(50% - 23rem - 15rem));
+  width: 12.5rem; max-height: calc(100vh - 4rem); overflow-y: auto;
+  font-size: 0.85rem; line-height: 1.45; color: #555;
+}
+nav.toc .toc-head { margin: 0 0 0.5em 0.6rem; font-weight: bold; color: #222; letter-spacing: 0.06em; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc ol ol { margin-left: 1.1rem; border-left: 1px solid #d0d0d0; }
+nav.toc li { margin: 0; }
+nav.toc li::before { content: none; }
+nav.toc a, nav.toc span.todo {
+  display: block; padding: 0.24em 0.3em 0.24em 0.6rem; border-left: 2px solid transparent;
+  color: inherit; text-decoration: none;
+}
+nav.toc a:hover { color: #000; text-decoration: underline; }
+nav.toc a.active { color: #000; font-weight: bold; border-left-color: #333; }
+nav.toc span.todo { color: #aaa; }
+nav.toc .toc-num { display: inline-block; min-width: 1.9em; }
+.toc-toggle { display: none; }
+/* the list stays on the left at every width; only its size changes */
+@media (max-width: 78rem) { /* no room in the margin: the text moves right to make space */
+  body { margin-left: 14.5rem; margin-right: 1rem; }
+  nav.toc { left: 1rem; }
+}
+@media (max-width: 50rem) { /* a narrow window, such as half a screen: a slimmer list */
+  body { margin-left: 10.6rem; margin-right: 0.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+  nav.toc { left: 0.5rem; width: 9.8rem; font-size: 0.8rem; }
+  nav.toc ol ol { margin-left: 0.8rem; }
+}
+@media (max-width: 40rem) { /* too narrow for both: the list opens from a button, still on the left */
+  body { margin-left: auto; margin-right: auto; }
+  nav.toc {
+    display: none; left: 0.8rem; top: 3.2rem; width: min(18rem, 80vw); padding: 0.8rem 0.6rem; font-size: 0.85rem;
+    background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); z-index: 20;
+  }
+  body.toc-open nav.toc { display: block; }
+  .toc-toggle {
+    display: block; position: fixed; top: 0.7rem; left: 0.8rem; z-index: 21; font: inherit; font-size: 0.85rem;
+    padding: 0.25em 0.8em; color: #222; background: #fff; border: 1px solid #999; border-radius: 3px; cursor: pointer;
+  }
+}
+
+/* ---- roadmap drawn as a map (built by the script from ol.roadmap) ---- */
+.rmap-fig { margin: 1.6em 0 1.4em; }
+.rmap-scroll { overflow-x: auto; padding: 1rem 0 0.5rem; }
+.rmap { position: relative; display: flex; justify-content: center; min-width: min-content; padding: 0 1.6rem; }
+.rmap svg.rmap-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: #777; }
+.rmap-col { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+.rmap-fork { display: flex; align-items: flex-start; justify-content: center; gap: 1.5rem; }
+.rmap-node {
+  position: relative; z-index: 1; display: block; box-sizing: border-box; width: 12.5rem;
+  padding: 0.8em 0.7em 0.6em; text-align: center; font-size: 0.95rem; line-height: 1.4;
+  color: #111; background: #fff; border: 1.5px solid #333; border-radius: 4px; text-decoration: none;
+}
+a.rmap-node:hover { background: #f1f1ec; }
+.rmap-node.todo { color: #999; background: #fcfcfb; border: 1.5px dashed #aaa; }
+.rmap-node .rmap-num { font-weight: bold; margin-right: 0.45em; }
+.rmap-node .rmap-state { margin-left: 0.35em; }
+.rmap-node.done .rmap-state { color: #2a6f4e; }
+.rmap-node .rel { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); margin: 0; background: #fff; }
+p.rmap-legend { margin: 0.2em 0 0; text-align: center; }
+@media (max-width: 50rem) { .rmap-node { width: 10.4rem; font-size: 0.9rem; } .rmap-fork { gap: 1rem; } }
+
+@media print {
+  nav.toc, .toc-toggle { display: none !important; }
+  body { margin-left: auto; margin-right: auto; }
+  .rmap-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<h1>Self-supervised learning</h1>
+<p class="author">2026-12-24</p>
+
+<!-- ============ 1. ROADMAP (always first; update with every chunk) ============ -->
+<section id="roadmap">
+<h2>Roadmap</h2>
+<p>The goal of the whole field: learn a network whose features are useful for many tasks, from data that nobody has labelled. These notes cover images. The map below is wider than the page: scroll it sideways to see route B (step 3B) on the right.</p>
+
+<ol class="roadmap">
+  <li class="done"><span class="rm-num">1</span><a class="rm-title" href="#s1">Learning without labels: pretext and downstream tasks</a>
+    <span class="rm-rel"><span class="rel">prereq</span>Every later step needs its two ideas: a training signal made from the data itself, and the ways to judge the features that result. <span class="source">(Survey §2.1; Cookbook §1, §3.7; CS231n slides 11-17)</span></span></li>
+  <li class="done"><span class="rm-num">2</span><a class="rm-title" href="#s2">Hand-designed pretext tasks</a>
+    <span class="rm-rel"><span class="rel">general</span>Special case of step 1: its early concrete versions. The routes split here for different reasons: 3A answers a limitation of these tasks (features may be tied to one task), 3B continues one of them, inpainting. Rotation and jigsaw are not technical prerequisites of either route. <span class="source">(Cookbook §2.1; Survey §2.2.1; CS231n slides 20-62)</span></span>
+    <ol>
+      <li class="done"><span class="rm-num">3A</span><a class="rm-title" href="#s3A">View invariance and the collapse problem</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Alternative to 3B: bets that two altered versions of an image should get the same features. It depends on well-chosen augmentations and allows a trivial solution, collapse. Three routes prevent it. <span class="source">(Cookbook §2.1 item 6, §2.3; Survey §2.2.2)</span></span>
+        <ol>
+          <li class="done side"><span class="rm-num">4A</span><a class="rm-title" href="#s4A">Contrastive learning: InfoNCE, MoCo, SimCLR</a>
+            <span class="rm-rel"><span class="rel alt">alt</span>Alternative to 4B and 4C: discourages collapse by telling positive pairs from negative ones. Many negatives usually help the classic recipes but are not strictly required. <span class="source">(Cookbook §2.2, §3.5.1; Survey §2.2.2.1; CS231n slides 62-87)</span></span></li>
+          <li class="done"><span class="rm-num">5A</span><a class="rm-title" href="#s5A">CLIP: an image and its caption as the two views</a>
+            <span class="rm-rel"><span class="rel">general</span>Generalizes 4A: the same contrastive idea, with a naturally occurring image and caption as the pair, so it goes beyond two views of the same image. The relation is these notes' own reading. <span class="source">(Cookbook §4.2; Survey §2.3.4.2)</span></span></li>
+          <li class="done side"><span class="rm-num">4B</span><a class="rm-title" href="#s4B">Feature decorrelation: Barlow Twins and VICReg</a>
+            <span class="rm-rel"><span class="rel alt">alt</span>Alternative to 4A and 4C: prevents collapse by constraining the statistics of the features, with no negatives. <span class="source">(Cookbook §2.4; Survey §2.2.2.3)</span></span></li>
+          <li class="done"><span class="rm-num">4C</span><a class="rm-title" href="#s4C">Self-distillation: BYOL</a>
+            <span class="rm-rel"><span class="rel alt">alt</span>Alternative to 4A and 4B: a student predicts a teacher's output. The loss allows a constant solution; the training is made asymmetric instead (predictor, stop-gradient, moving-average teacher). Why it works is still studied. <span class="source">(Cookbook §2.3; Survey §2.2.2.2; BYOL §3.1-3.2)</span></span></li>
+          <li class="done"><span class="rm-num">5C</span><a class="rm-title" href="#s5C">DINO: matching a teacher's distribution</a>
+            <span class="rm-rel"><span class="rel">combine</span>Combines 4C's teacher-student setup with soft classification targets; centering and sharpening of the teacher output help avoid collapse. The relation is these notes' own reading. <span class="source">(Cookbook §2.3, Fig. 5; CS231n slides 96-98; DINO §3.1)</span></span></li>
+        </ol>
+      </li>
+      <li class="done"><span class="rm-num">3B</span><a class="rm-title" href="#s3B">Masked image modeling: BEiT and MAE</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Alternative to 3A: bets that filling in hidden patches requires understanding the image. MAE predicts pixels, BEiT predicts discrete tokens. It relies much less on augmentation, but its features tend to need fine-tuning to show their strength. <span class="source">(Cookbook §2.5; Survey §2.2.3; CS231n slides 48-56)</span></span></li>
+    </ol>
+  </li>
+  <li class="done"><span class="rm-num">6</span><a class="rm-title" href="#s6">iBOT and DINOv2: masked prediction in feature space</a>
+    <span class="rm-rel"><span class="rel">combine</span>Combines 5C and 3B: keeps DINO's whole-image objective across views, and adds masked prediction whose target is the teacher's distribution for the same patch of the unmasked image. <span class="source">(Cookbook §2.3, §2.5; iBOT §3.1)</span></span></li>
+</ol>
+<p>Reading order: route A comes before route B because step 6 is built on 5C. Within route A, 4A and 4B come before 4C because their protection against collapse is written into the loss, which makes its absence in BYOL's loss easier to see. Both surveys present self-distillation before decorrelation.</p>
+<p class="source">Overviews: <a href="https://arxiv.org/abs/2304.12210">Balestriero et al., 2023, A Cookbook of Self-Supervised Learning</a> (Cookbook); <a href="https://arxiv.org/abs/2301.05712">Gui et al., A Survey on Self-supervised Learning, v4, 2024</a> (Survey); <a href="https://cs231n.stanford.edu/slides/2026/lecture_12.pdf">Stanford CS231n, Lecture 12, May 2026</a> (CS231n). Accessed 2026-12-24.</p>
+<p class="source">Where they differ: the Cookbook has four parallel families (contrastive, self-distillation, decorrelation, masked modeling). The Survey puts the first three under "contrastive learning", while noting that calling BYOL contrastive is debated; the map keeps that grouping but names it by its shared idea, two views. CS231n teaches MAE as a pretext task next to inpainting, and files DINO under contrastive learning. The Cookbook lists MoCo under both contrastive learning and self-distillation, because it also uses a slowly updated encoder; it is placed in 4A here because of its loss.</p>
+
+<h3>Where this is used</h3>
+<dl class="systems">
+  <dt>Stable Diffusion (route A, step 5A)</dt>
+  <dd>Generates images from a text prompt; it reads the prompt with a frozen CLIP text encoder. <span class="source">(<a href="https://github.com/CompVis/stable-diffusion">CompVis/stable-diffusion README</a>, the original release, accessed 2026-12-24)</span></dd>
+  <dt>Segment Anything, SAM (route B, step 3B)</dt>
+  <dd>Outlines any object in an image from a click or a box; its image encoder starts from weights pre-trained with MAE. <span class="source">(<a href="https://arxiv.org/abs/2304.02643">Kirillov et al., 2023</a>, §3, accessed 2026-12-24)</span></dd>
+  <dt>Depth Anything (step 6)</dt>
+  <dd>Estimates depth from a single photo; its encoder starts from DINOv2 weights. <span class="source">(<a href="https://arxiv.org/abs/2401.10891">Yang et al., 2024</a>, §3, accessed 2026-12-24)</span></dd>
+  <dt>DINOv3 (step 6)</dt>
+  <dd>Meta's general-purpose image feature extractor, the successor of DINOv2, meant to be used without fine-tuning. <span class="source">(<a href="https://arxiv.org/abs/2508.10104">Siméoni et al., 2025</a>, abstract, accessed 2026-12-24)</span></dd>
+</dl>
+</section>
+
+<!-- ============ 2. NOTATION ============ -->
+<section id="notation">
+<h2>Notation</h2>
+<p>These symbols are used throughout, whatever the original papers use. Quoted code and borrowed figures keep their own names, with the mapping given next to them. Each symbol is explained in the section where it first matters.</p>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>\(x\)</td><td>an image</td></tr>
+    <tr><td>\(\mathcal{T};\ t, t^\prime\)</td><td>a set of random augmentations, and two sampled from it</td></tr>
+    <tr><td>\(v = t(x),\ v^\prime = t^\prime(x)\)</td><td>two views of the same image; a prime always marks the second<br>view</td></tr>
+    <tr><td>\(f_\theta;\ y = f_\theta(v)\)</td><td>the encoder (backbone), and the representation it gives,<br>which is kept after training</td></tr>
+    <tr><td>\(g_\theta;\ z = g_\theta(y)\)</td><td>the projector, and the embedding it gives, where the loss<br>acts; \(z\) has dimension \(d\)</td></tr>
+    <tr><td>\(\operatorname{sim}(a,b)\)</td><td>cosine similarity, \(a^\top b/(\|a\|\,\|b\|)\)</td></tr>
+    <tr><td>\(\tau\)</td><td>temperature</td></tr>
+    <tr><td>\(N,\ K\)</td><td>number of images in a batch; number of negatives</td></tr>
+    <tr><td>\(z^+,\ z^-_j\)</td><td>embedding of the positive, and of the \(j\)-th negative</td></tr>
+    <tr><td>\(z^I_i,\ z^T_i\)</td><td>CLIP embeddings of the \(i\)-th image and of its caption</td></tr>
+    <tr><td>\(Z, Z^\prime \in \mathbb{R}^{N\times d}\)</td><td>the embeddings of a batch, one row per image, for each view</td></tr>
+    <tr><td>\(C;\ S(Z)\)</td><td>cross-correlation matrix between the two views (Barlow<br>Twins); covariance matrix of one view (VICReg)</td></tr>
+    <tr><td>\(\lambda;\ \lambda_{\mathrm{inv}}, \lambda_{\mathrm{var}}, \lambda_{\mathrm{cov}}\)</td><td>weights of the terms in a loss</td></tr>
+    <tr><td>\(\theta,\ \xi\)</td><td>weights trained by gradient (the student); weights of the<br>teacher or momentum encoder</td></tr>
+    <tr><td>\(\alpha\)</td><td>momentum of the moving average, \(\xi \leftarrow \alpha\xi + (1-\alpha)\theta\)</td></tr>
+    <tr><td>\(q_\theta;\ \operatorname{sg}(\cdot)\)</td><td>predictor; stop-gradient (its argument is treated as a<br>constant)</td></tr>
+    <tr><td>\(p_s,\ p_t;\ M\)</td><td>output distributions of student and teacher; their number of<br>entries</td></tr>
+    <tr><td>\(c;\ \tau_s, \tau_t\)</td><td>center subtracted from the teacher output; temperatures of<br>student and teacher</td></tr>
+    <tr><td>\(\beta;\ V\)</td><td>momentum of the center's moving average; the set of all views<br>of an image under multi-crop (both DINO)</td></tr>
+    <tr><td>\(x_i;\ m_i;\ r\)</td><td>the \(i\)-th patch of an image, \(i = 1,\dots,n\); its mask, 1 when<br>hidden; the share of patches hidden</td></tr>
+    <tr><td>\(e_{[\mathrm{MASK}]};\ \hat v\)</td><td>the learned vector that replaces a hidden patch; a view with<br>hidden patches</td></tr>
+    <tr><td>\(h_\phi;\ \ell\)</td><td>a head trained on top of the features for a downstream task;<br>a human label</td></tr>
+    <tr><td>\(\mathcal{L}\)</td><td>a loss, named by its subscript</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ============ 3. SECTIONS (one per map step, in map order) ============ -->
+<section id="s1">
+<h2>1. Learning without labels: pretext and downstream tasks</h2>
+<p class="where">Where this sits: the starting point of the map. Every later step needs two things from here: a training signal made from the data itself, and the ways to judge what was learned.</p>
+<p>In supervised training, each image \(x\) comes with a label \(\ell\) that a person or a measurement had to supply, and the network learns to predict it. Labels are often the expensive part, while unlabeled images are plentiful. Self-supervised learning (SSL) therefore builds the target out of the image itself. One can rotate the image and ask by how much, or hide a part and ask what was there. The computer made the change, so it knows the answer, and the network can be trained with an ordinary loss and gradient descent.</p>
+<div class="definition"><strong>Pretext task:</strong> a task whose targets are generated automatically from unlabeled data. <strong>Downstream task:</strong> the task you actually care about, usually with a small labeled dataset. <span class="source">(<a href="https://cs231n.stanford.edu/slides/2026/lecture_12.pdf">CS231n Lecture 12, 2026</a>, slides 11 to 13)</span></div>
+<p>Nobody needs a network that guesses rotation angles. The pretext task is chosen because solving it should force the network to build internal features that describe the content of the image, and those features are the product. This is why a good score on the pretext task is not the aim: what counts is how useful the features are downstream <span class="source">(<a href="https://cs231n.stanford.edu/slides/2026/lecture_12.pdf">CS231n Lecture 12, 2026</a>, slide 57)</span>.</p>
+<p>So the network is split in two. The <strong>encoder</strong> \(f_\theta\) turns the image into a vector \(y=f_\theta(x)\), called its <strong>representation</strong> or its features. Whatever sits on top of the encoder to solve the pretext task is thrown away after this first training stage, called pretraining. The encoder is kept and reused, often on data other than those it was pretrained on; this reuse is called <strong>transfer</strong>.</p>
+<p>An illustration, not taken from a source: a lab has many thousands of unlabeled micrographs, but only a few hundred where someone has marked the abnormally grown grains. The encoder is pretrained on all of them with a pretext task. The few hundred labels are then used only for the downstream task, detecting abnormal grains.</p>
+<p>How do we judge an encoder if the pretext score does not count? We put a labeled task on top of it. Three protocols are common <span class="source">(<a href="https://arxiv.org/abs/2304.12210">Balestriero et al., 2023</a>, Section 3.7.1)</span>, and they differ in how much may still be learned from the labels.</p>
+<p><strong>k-nearest neighbours (k-NN)</strong> trains nothing. The encoder is frozen, every labeled training image is turned into its feature vector, and a new image receives the label most common among the \(k\) closest vectors. It tests whether images of the same kind already lie close together in feature space.</p>
+<p>The other two add a small downstream head \(h_\phi\), which maps the representation to a predicted label, and train it with a supervised loss \(\mathcal{L}_{\mathrm{sup}}\) such as cross-entropy. In a <strong>linear probe</strong>, \(h_\phi\) is a single linear layer and the encoder stays frozen. In <strong>fine-tuning</strong>, the encoder weights are trained further together with the head:</p>
+$$\text{linear probe: }\ \min_{\phi}\ \mathcal{L}_{\mathrm{sup}}\big(h_\phi(f_\theta(x)),\,\ell\big)\qquad\qquad \text{fine-tuning: }\ \min_{\phi,\,\theta}\ \mathcal{L}_{\mathrm{sup}}\big(h_\phi(f_\theta(x)),\,\ell\big)$$
+<p>The only difference is whether \(\theta\) appears under the minimum. With \(\theta\) fixed, the probe can only use information that a linear layer can read off, so it tests whether the classes are linearly separable in the features as they are. With \(\theta\) free, the pretrained weights are only a starting point, so fine-tuning tests how good a starting point they are. <span class="source">(Our shorthand for the protocols described in <a href="https://arxiv.org/abs/2304.12210">Balestriero et al., 2023</a>, Section 3.7.1; both losses are averaged over the labeled training images.)</span></p>
+<p>Because they test different properties, the protocols can disagree. The MAE paper compares two pretrained networks of the same architecture on ImageNet classification: its own (method in <a href="#s3B">section 3B</a>) and MoCo v3 (from the family in <a href="#s4A">section 4A</a>). With a linear probe, MoCo v3 is ahead, 77.6% to 73.5%. With full fine-tuning the order flips, 84.1% to 84.9%. The authors' reading is that MAE's features are less linearly separable, but hold strong nonlinear features that a linear layer cannot use. They report that the two scores are "largely uncorrelated" in their experiments. <span class="source">(<a href="https://arxiv.org/abs/2111.06377">He et al., 2021</a>, Section 4.3 and Fig. 9)</span></p>
+<p>See <a href="https://ar5iv.labs.arxiv.org/html/2111.06377#S4.F9">Fig. 9 of He et al. (2021)</a>: the horizontal axis is how many of the last blocks of layers are fine-tuned. The left end (0) is the linear probe and the right end (24) is full fine-tuning. The two curves cross almost at once, when the first block is released.</p>
+<p>This step gives a training signal without labels and a way to compare encoders. The cost is that there is no single number for "good features". A reported score only has meaning together with its protocol, and the protocol to trust is the one closest to how you will use the encoder: with frozen features, or with enough labels and compute to fine-tune.</p>
+<p class="next">Next is <a href="#s2">section 2</a>, a special case of this step: the early pretext tasks, each designed by hand. It shows what makes a pretext task force useful features, and where the two main routes split.</p>
+</section>
+
+<section id="s2">
+<h2>2. Hand-designed pretext tasks</h2>
+<p class="where">Where this sits: a special case of <a href="#s1">section 1</a>, its early concrete versions. The two routes of these notes split here, for different reasons given at the end of the section.</p>
+<p>Section 1 left open which pretext task to choose. The early answers share one recipe: hide or alter something in the image, in such a way that it can only be recovered by understanding the content. <strong>Rotation</strong> turns the image and asks for the angle. <strong>Jigsaw</strong> cuts it into tiles, shuffles them and asks for their arrangement. <strong>Colorization</strong> removes the color and asks for it back. <strong>Inpainting</strong> removes a region and asks for the missing pixels. <span class="source">(<a href="https://arxiv.org/abs/2304.12210">Balestriero et al., 2023</a>, Section 2.1; <a href="https://cs231n.stanford.edu/slides/2026/lecture_12.pdf">CS231n Lecture 12, 2026</a>, slides 14 to 42)</span></p>
+<p>Take rotation, from the method RotNet. To say that a photo of a bird has been turned upside down, you must find the bird, tell its head from its feet, and know how birds usually sit. Nothing in the task mentions birds, but it is hard to solve without features that detect them.</p>
+<p>Formally, let \(R_k x\) be the image rotated by \(90k\) degrees, \(k=0,1,2,3\), and let \(p_\theta(k\mid\cdot)\) be the probability that the network, the encoder plus a classification layer, gives to rotation \(k\). For one image the loss is</p>
+$$\mathcal{L}_{\mathrm{rot}}(x)=-\frac{1}{4}\sum_{k=0}^{3}\log p_\theta\big(k\mid R_k x\big)$$
+<p>This is ordinary four-class cross-entropy in which the class label is the rotation we applied ourselves; it is averaged over all training images. <span class="source">(<a href="https://arxiv.org/abs/1803.07728">Gidaris et al., 2018</a>, Eq. 2 and 3, with their four rotations inserted; they write \(F^y(g(X|y)|\theta)\) for \(p_\theta(k\mid R_k x)\), so their \(y\) is a rotation label, not a representation.)</span></p>
+<pre><code>def _load_function(idx):
+    idx = idx % len(self.dataset)
+    img0, _ = self.dataset[idx]
+    rotated_imgs = [
+        self.transform(img0),
+        self.transform(rotate_img(img0,  90)),
+        self.transform(rotate_img(img0, 180)),
+        self.transform(rotate_img(img0, 270))
+    ]
+    rotation_labels = torch.LongTensor([0, 1, 2, 3])
+    return torch.stack(rotated_imgs, dim=0), rotation_labels</code></pre>
+<p class="source">Source: <a href="https://github.com/gidariss/FeatureLearningRotNet/blob/edafaba6561003292017d0a44272414356c959ff/dataloader.py#L264-L274">gidariss/FeatureLearningRotNet, dataloader.py, lines 264 to 274</a>, commit edafaba6561003292017d0a44272414356c959ff (official implementation, MIT license).</p>
+<p>The idea is visible in two places: <code>img0, _</code> discards the human label that comes with the dataset, and <code>rotation_labels</code> replaces it with the numbers 0 to 3. Here <code>img0</code> is \(x\), the entries of <code>rotated_imgs</code> are \(R_0x\) to \(R_3x\), and <code>rotation_labels</code> holds \(k\). The surrounding data loader merges the four copies of every image into one batch four times as large; from there on, training is a standard classifier with cross-entropy.</p>
+<figure>
+  <img src="https://lilianweng.github.io/posts/2019-11-10-self-supervised/self-sup-rotation.png" alt="One bird photo rotated by 0, 90, 180 and 270 degrees; each copy goes through the same network, which must predict the rotation">
+  <figcaption>Follow one row: the image is rotated, passed through the network, and the network is trained to give high probability to the rotation that was applied. The four networks drawn are the same network. In the figure \(X\) is our \(x\), \(y\) is our \(k\), \(g(X,y)\) is our \(R_kx\), and \(F\) is the whole network. <span class="source">(Gidaris et al., 2018, Fig. 2, <a href="https://arxiv.org/abs/1803.07728">paper</a>; image from <a href="https://lilianweng.github.io/posts/2019-11-10-self-supervised/">Weng, 2019</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>Inpainting follows the same recipe with a different kind of target. In context encoders, part of the image is blanked out, the encoder sees only the remainder, and a decoder produces the missing pixels. The reconstruction loss is the squared error counted only inside the removed region; an extra loss can be added to make the result look less blurry <span class="source">(<a href="https://arxiv.org/abs/1604.07379">Pathak et al., 2016</a>, Section 3.2, Eq. 1 to 3)</span>. The target is now the image content itself, not a label with four values.</p>
+<p>The recipe works only if there is no shortcut, meaning a way to solve the task without understanding the content. When context encoders always removed the central square, the network learned low-level features tied to the border of the hole, and these did not generalize well to intact images; removing random regions helped <span class="source">(<a href="https://arxiv.org/abs/1604.07379">Pathak et al., 2016</a>, Section 3.3)</span>. Rotations by multiples of 90 degrees have the advantage that they need only flips and transposes, which leave no resampling traces that would give the answer away <span class="source">(<a href="https://arxiv.org/abs/1803.07728">Gidaris et al., 2018</a>, Section 2.2)</span>. The task must also have an answer: for round objects the rotation is ambiguous <span class="source">(same section)</span>. By the same argument, which is ours, rotation prediction should teach little on microstructures with no preferred direction.</p>
+<p>These tasks showed that useful features can be learned without labels. They leave two problems open: inventing tasks one by one is tedious, and the features may be tied to the specific task <span class="source">(<a href="https://cs231n.stanford.edu/slides/2026/lecture_12.pdf">CS231n Lecture 12, 2026</a>, slides 58 and 59)</span>. Rotation shows why: to predict the angle, the features must keep track of orientation, whether or not the downstream task needs it.</p>
+<p>The routes split here, for different reasons. Route A (<a href="#s3A">section 3A</a>) answers the second problem by asking for something more general than any one transformation: different altered versions of the same object should be recognized as the same <span class="source">(<a href="https://cs231n.stanford.edu/slides/2026/lecture_12.pdf">CS231n Lecture 12, 2026</a>, slides 59 to 62)</span>. Route B (<a href="#s3B">section 3B</a>) does not leave these tasks behind but continues one of them: inpainting evolved into masked auto-encoding <span class="source">(<a href="https://arxiv.org/abs/2304.12210">Balestriero et al., 2023</a>, Section 2.1)</span>. Rotation and jigsaw show the recipe, but neither route needs them technically.</p>
+<p class="next">Next is <a href="#s3A">section 3A</a>, the start of route A. It replaces "predict which transformation was applied" with "give the same features whatever transformation was applied", and meets a new problem in doing so.</p>
+</section>
+
+<section id="s3A">
+<h2>3A. View invariance and the collapse problem</h2>
+<p class="where">Where this sits: the start of route A, which splits from route B at <a href="#s2">section 2</a>. It is an alternative to <a href="#s3B">section 3B</a>, not a fix of it. Both want useful features without labels; route A bets on comparing two altered versions of an image, route B on filling in hidden parts. Route A comes first, and 3B after it, because the step where the routes merge, <a href="#s6">section 6</a>, is built on route A's last step, <a href="#s5C">section 5C</a>.</p>
+<p>Rotation prediction required the features to record what was done to the image. Route A asks for the opposite. Crop a photo of a dog in two ways and change the colors: it is still the same dog, so the features should agree. What survives all the changes is, one hopes, the content.</p>
+<div class="definition"><strong>Augmentation:</strong> a random transformation \(t\) drawn from a chosen set \(\mathcal{T}\), such as cropping or color change. <strong>View:</strong> the result, \(v=t(x)\). <strong>Positive pair:</strong> two views \(v=t(x)\) and \(v'=t'(x)\) of the same image. <strong>Invariance:</strong> the features do not change when the input is transformed.</div>
+<p>Each view passes through the encoder, \(y=f_\theta(v)\), and then through a small extra network, the <strong>projector</strong> \(g_\theta\), which gives the embedding \(z=g_\theta(y)\). The second view gives \(y'\) and \(z'\) in the same way. The loss compares \(z\) with \(z'\), but after training the projector is usually discarded and \(y\) is kept. One benefit is that the demand for invariance falls on \(z\), so \(y\) can keep some information that the augmentations change and a downstream task may need. <span class="source">(<a href="https://arxiv.org/abs/2304.12210">Balestriero et al., 2023</a>, Sections 3.1 and 3.2; the encoder and projector layout is Fig. 2 of <a href="https://arxiv.org/abs/2002.05709">Chen et al., 2020</a>, who write \(h\) for our \(y\))</span></p>
+<p>The bare demand for agreement is then</p>
+$$\mathcal{L}_{\mathrm{agree}}=\mathbb{E}_{x}\,\mathbb{E}_{t,t'\sim\mathcal{T}}\,\big\|z-z'\big\|^2,\qquad z=g_\theta\big(f_\theta(t(x))\big),\quad z'=g_\theta\big(f_\theta(t'(x))\big)$$
+<p>where \(\mathbb{E}\) is the average over images and over random pairs of augmentations. In words: pull the two embeddings of the same image together. <span class="source">(Our simplified statement. The squared distance is the invariance term of VICReg, <a href="https://arxiv.org/abs/2105.04906">Bardes et al., 2022</a>, Eq. 5; there it is only one of three terms.)</span></p>
+<p>This loss has a perfect solution that is useless. Let the network ignore its input and always output the same vector \(z_0\):</p>
+$$z=z'=z_0\ \ \text{for every }x,t,t'\quad\Longrightarrow\quad \mathcal{L}_{\mathrm{agree}}=\|z_0-z_0\|^2=0$$
+<p>Zero is the lowest value the loss can take, so nothing in the loss itself steers training away from this solution. <span class="source">(One-line argument written for these notes.)</span></p>
+<div class="definition"><strong>Collapse:</strong> the network gives the same output for every image, so the output says nothing about the input.</div>
+<p>The reason is that the loss only ever says "these two are the same" and never "those are different". The tasks of section 2 do not have this problem: a network with constant output cannot tell four rotations apart. Collapse also happens in practice. In an experiment with the SimSiam method, removing one component (the stop-gradient, explained in <a href="#s4C">section 4C</a>) sent the loss quickly to its minimum, the outputs became constant, and the linear probe gave 0.1%, which is chance level on ImageNet's 1000 classes <span class="source">(<a href="https://arxiv.org/abs/2011.10566">Chen and He, 2020</a>, Section 4.1 and Fig. 2; their loss is the negative cosine similarity, with minimum \(-1\))</span>. There is also a partial form, <strong>dimensional collapse</strong>: the embeddings still differ between images, but their dimensions are redundant, so they fill only a small part of the available space <span class="source">(<a href="https://arxiv.org/abs/2304.12210">Balestriero et al., 2023</a>, Section 2.6.2)</span>.</p>
+<p>See <a href="https://arxiv.org/html/2002.05709v3#S3.F4">Fig. 4 of Chen et al. (2020)</a>, the SimCLR paper: one photo of a dog under crops, color changes, rotation, cutout, noise, blur and an edge filter. Any two of these pictures could serve as a positive pair, and each choice tells the network which differences to ignore. The figure shows the operations that were studied; the authors' final recipe uses only random crops (with flips), color distortion and blur.</p>
+<p>Agreement between views gives a target more general than any single hand-designed task. The cost is a dependence on the augmentations, because they define what the features may forget <span class="source">(<a href="https://arxiv.org/abs/2304.12210">Balestriero et al., 2023</a>, Section 3.1)</span>. For photos, cropping and color change are reasonable. For scientific images, the choice depends on the physics of the problem. Two examples of ours: rotation is a natural augmentation for an isotropic grain structure, but not if the angle to a rolling direction matters; and crop-and-resize changes the apparent grain size, which is harmful if grain size is what you want to predict.</p>
+<p>The other cost is collapse, and route A divides by how it is prevented. The first way compares each image with other images (<a href="#s4A">section 4A</a>). The second constrains the statistics of the embeddings (<a href="#s4B">section 4B</a>). The third treats the two branches differently, so that one learns from the other (<a href="#s4C">section 4C</a>, continued in <a href="#s5C">5C</a>). They are alternatives to each other, not successive fixes. Clustering, as in SwAV, is sometimes listed as a further way; these notes leave it out <span class="source">(<a href="https://arxiv.org/abs/2105.04906">Bardes et al., 2022</a>, related work)</span>.</p>
+<p class="next">Next is <a href="#s4A">section 4A</a>, the first of the three ways: contrastive learning, which adds the missing statement "those are different".</p>
+</section>
+
+<section id="s4A">
+<h2>4A. Contrastive learning: InfoNCE, MoCo, SimCLR</h2>
+<p class="where">Where this sits: <a href="#s3A">section 3A</a> ended with a loss that a constant output satisfies perfectly, and three ways to prevent that. This is the first of the three, an alternative to <a href="#s4B">section 4B</a> and <a href="#s4C">section 4C</a>. The later steps of the notes go on from 4C, but they reuse one tool introduced here, the momentum encoder.</p>
+<p>Asking only that two views of an image agree is too easy, because a network that ignores its input always agrees with itself. Contrastive learning therefore asks a harder question: given one view, pick out the other view of the same image from a line-up that also contains views of different images. Agreement becomes a classification problem. A constant output makes every candidate in the line-up look the same, so it can do no better than guess.</p>
+<div class="definition">For a view with embedding \(z\), the positive \(z^+\) is the embedding of the other view of the same image (so \(z^+=z'\)). The negatives \(z^-_1,\dots,z^-_K\) are embeddings of views of other images. Embeddings are compared by cosine similarity, \(\operatorname{sim}(a,b)=a^\top b/(\|a\|\,\|b\|)\), which depends only on the directions of the two vectors and lies between \(-1\) and \(1\).</div>
+<p>The loss is the ordinary softmax cross-entropy for this \((K+1)\)-way classification, with the similarities as logits and the positive as the correct class. It is called InfoNCE, a name introduced with Contrastive Predictive Coding <span class="source">(van den Oord et al., 2018, <a href="https://arxiv.org/abs/1807.03748">Section 2.3, Eq. 4</a>)</span>. In the form MoCo uses:</p>
+$$ \mathcal{L}_{\mathrm{InfoNCE}} = -\log \frac{\exp\!\big(\operatorname{sim}(z,z^+)/\tau\big)}{\exp\!\big(\operatorname{sim}(z,z^+)/\tau\big)+\sum_{j=1}^{K}\exp\!\big(\operatorname{sim}(z,z^-_j)/\tau\big)} $$
+<p>The loss is low when \(z\) is much more similar to its positive than to any negative. The temperature \(\tau\) sets how sharply differences in similarity count: as in a Boltzmann factor, a small \(\tau\) lets the most similar candidates dominate the sum. <span class="source">(He et al., 2020, <a href="https://arxiv.org/abs/1911.05722">MoCo, Eq. 1</a>, written there as a dot product of normalized vectors; the Boltzmann comparison is ours and is explained in <a href="#s5C">section 5C</a>)</span></p>
+<p>What a constant output yields can be checked in one line (our own remark, not from the papers): all similarities are equal, so the fraction is \(1/(K+1)\) and the loss is \(\log(K+1)\), the value of random guessing. Any network that places the positive closer than every negative gets a lower loss, so collapse is no longer a minimum.</p>
+<p>The loss does not say where the negatives come from. MoCo and SimCLR are two alternative answers; neither is a fix of the other, and MoCo appeared first (November 2019, against February 2020). SimCLR takes them from the current batch. Each of the \(N\) images gives two views, and for any positive pair the other \(2(N-1)\) views in the batch serve as negatives. Its loss is the formula above with \(K=2(N-1)\), averaged over all positive pairs. <span class="source">(Chen et al., 2020, <a href="https://arxiv.org/abs/2002.05709">SimCLR, Section 2.1 and Eq. 1</a>, where the loss is named NT-Xent)</span> This needs no extra machinery, but the number of negatives is tied to the batch size, which the paper raises up to 8192 <span class="source">(Section 2.2)</span>.</p>
+<p>MoCo separates the two numbers. It keeps a queue of embeddings from recent batches and uses them as negatives; each new batch enters the queue and the oldest one leaves. The difficulty is that the queue mixes embeddings computed at different training steps. If the encoder changes quickly, old and new entries are not comparable, because they were produced by effectively different networks. MoCo therefore computes the queued embeddings with a second network, the momentum encoder, which changes slowly:</p>
+$$ \xi \leftarrow \alpha\,\xi + (1-\alpha)\,\theta $$
+<div class="definition">An exponential moving average (EMA) of the weights: \(\theta\) are the weights trained by gradient descent, and \(\xi\) are the weights of the momentum encoder, which receive no gradient and only drift toward \(\theta\). The momentum \(\alpha\in[0,1)\) sets how slowly.</div>
+<p>With MoCo's default \(\alpha=0.999\), \(\xi\) averages \(\theta\) over roughly the last \(1/(1-\alpha)=1000\) steps (our estimate), so neighboring entries of the queue come from nearly the same network. In the paper's experiments \(\alpha=0.999\) works much better than \(0.9\), and simply copying \(\theta\) into \(\xi\) works poorly. <span class="source">(He et al., 2020, <a href="https://arxiv.org/abs/1911.05722">Section 3.2, Eq. 2</a>, with \(m\) for \(\alpha\), \(\theta_{\mathrm q}\) for \(\theta\) and \(\theta_{\mathrm k}\) for \(\xi\))</span></p>
+<p>In MoCo's code, the loss is literally a classification whose correct class is always number 0:</p>
+<pre><code># compute logits
+# Einstein sum is more intuitive
+# positive logits: Nx1
+l_pos = torch.einsum("nc,nc-&gt;n", [q, k]).unsqueeze(-1)
+# negative logits: NxK
+l_neg = torch.einsum("nc,ck-&gt;nk", [q, self.queue.clone().detach()])
+
+# logits: Nx(1+K)
+logits = torch.cat([l_pos, l_neg], dim=1)
+
+# apply temperature
+logits /= self.T
+
+# labels: positive key indicators
+labels = torch.zeros(logits.shape[0], dtype=torch.long).cuda()</code></pre>
+<p class="source">Source: <a href="https://github.com/facebookresearch/moco/blob/132aea9da9bb995a411c915c0420be3db62052f3/moco/builder.py#L164-L178">facebookresearch/moco, moco/builder.py, lines 164 to 178</a>, commit 132aea9da9bb995a411c915c0420be3db62052f3 (official implementation, MIT license). The repository is archived and its latest commit (February 2026) removed the files, so this is the commit just before it.</p>
+<p>Here <code>q</code> is \(z\), <code>k</code> is \(z^+\), the columns of <code>self.queue</code> are the \(z^-_j\), and <code>self.T</code> is \(\tau\); in the comments <code>C</code> is the embedding dimension \(d\). Just before these lines, <code>q</code> and <code>k</code> are normalized to unit length, which makes the dot products cosine similarities, and <code>k</code> is computed by the momentum encoder without gradient. That step also shuffles the batch across GPUs, because without it the network appeared to cheat, possibly through information that batch normalization leaks between samples <span class="source">(He et al., 2020, Section 3.3)</span>. Just after, <code>k</code> enters the queue.</p>
+<p>See <a href="https://arxiv.org/pdf/1911.05722#page=3">Fig. 2 of He et al. (2020)</a>, panels (a) and (c). In (a) gradients flow into both encoders, which is SimCLR's situation, except that SimCLR uses one shared network; in (c) they flow only into the encoder of \(q\), and the other is the momentum encoder. The queue is not drawn. <span class="source">(accessed 2026-12-24)</span></p>
+<p>This route gives a loss in which full collapse is no longer a minimum, at the price of needing other images to compare with. The partial form, dimensional collapse, can still occur <span class="source">(Balestriero et al., 2023, <a href="https://arxiv.org/abs/2304.12210">Section 2.6.2</a>)</span>. More negatives usually help the classic recipes: MoCo reports gains from a larger \(K\) <span class="source">(Section 4.1)</span>, and SimCLR gains from larger batches, most clearly in short training <span class="source">(Section 5.2)</span>. They are not strictly required, however. The Cookbook calls the belief that they are misleading, since both methods can be made to work at small batch sizes with suitable tuning or small changes to the loss <span class="source">(Balestriero et al., 2023, <a href="https://arxiv.org/abs/2304.12210">Section 3.5.1</a>)</span>. Another cost lies in the definition itself: every other image counts as a negative, even one that shows the same kind of object, or in our field the same kind of microstructure (our remark).</p>
+<p class="next">Next, <a href="#s5A">section 5A</a> keeps this loss and changes what counts as a pair: an image and its caption instead of two views of one image.</p>
+</section>
+
+<section id="s5A">
+<h2>5A. CLIP: an image and its caption as the two views</h2>
+<p class="where">Where this sits: CLIP generalizes <a href="#s4A">section 4A</a> (our reading of the relation). The contrastive loss stays, but the positive pair is no longer made by augmentation. This is a side route: no later step in these notes builds on it.</p>
+<p>InfoNCE never uses the fact that its two inputs are views of the same image; it only needs pairs that belong together. An image on the web and the caption written next to it are such a pair, and nobody has to design an augmentation to get it. CLIP trains two networks, an image encoder and a text encoder, so that an image and its own caption land close together in one shared embedding space, while mismatched images and captions land far apart. What the pair has in common is mostly what the caption says, so the caption, not a hand-picked list of augmentations, decides what the features should capture. The only augmentation CLIP uses is a random square crop <span class="source">(Radford et al., 2021, Section 2.3)</span>.</p>
+<p>Take a batch of \(N\) image-caption pairs, with embeddings \(z^I_i\) and \(z^T_i\). Each image must pick its caption among the \(N\) captions, and each caption must pick its image among the \(N\) images:</p>
+$$ \mathcal{L}_{\mathrm{CLIP}} = -\frac{1}{2N}\sum_{i=1}^{N}\left[\log\frac{\exp\!\big(\operatorname{sim}(z^I_i,z^T_i)/\tau\big)}{\sum_{j=1}^{N}\exp\!\big(\operatorname{sim}(z^I_i,z^T_j)/\tau\big)}+\log\frac{\exp\!\big(\operatorname{sim}(z^T_i,z^I_i)/\tau\big)}{\sum_{j=1}^{N}\exp\!\big(\operatorname{sim}(z^T_i,z^I_j)/\tau\big)}\right] $$
+<p>This is InfoNCE applied twice, once in each direction, with the \(N-1\) other items of the batch as negatives; a constant output fails for the same reason as in section 4A. The paper does not print this formula. It gives the loss as pseudocode, and the formula is our transcription, with \(1/\tau\) for the pseudocode's <code>np.exp(t)</code>. <span class="source">(Radford et al., 2021, <a href="https://arxiv.org/abs/2103.00020">Section 2.3 and Figure 3</a>)</span></p>
+<p>The official repository contains the model but no training loss. The lines below come from OpenCLIP, a widely used open library that is not the official implementation:</p>
+<pre><code>logits_per_image = scaled_matmul(image_features, all_text_features, logit_scale)
+logits_per_text = scaled_matmul(text_features, all_image_features, logit_scale)
+# ...
+dtype = self.contrastive_loss_compute_dtype
+return (
+    F.cross_entropy(logits_per_image.to(dtype=dtype), labels) +
+    F.cross_entropy(logits_per_text.to(dtype=dtype), labels)
+) / 2</code></pre>
+<p class="source">Source: <a href="https://github.com/mlfoundations/open_clip/blob/0c321af393db850910aae42391102ddb981a6f3b/src/open_clip/loss.py#L116-L131">mlfoundations/open_clip, src/open_clip/loss.py, lines 116 to 131</a>, commit 0c321af393db850910aae42391102ddb981a6f3b (widely used library, MIT license).</p>
+<p>Here <code>image_features</code> and <code>text_features</code> are the normalized \(z^I_i\) and \(z^T_i\), <code>logit_scale</code> is \(1/\tau\), and <code>labels</code> says that item \(i\) matches item \(i\); the two cross-entropies are the two terms of the formula. The names starting with <code>all_</code> hold the embeddings gathered from every GPU, because the batch is spread over many of them and each item should be compared with the whole batch. In CLIP this batch has 32,768 pairs, and \(\tau\) is learned with the weights instead of set by hand <span class="source">(Sections 2.3 and 2.5)</span>.</p>
+<figure>
+  <img src="https://raw.githubusercontent.com/openai/CLIP/d05afc436d78f1c48dc0dbf8e5980a9d471f35f6/CLIP.png" alt="CLIP: contrastive pre-training on a batch of image-caption pairs, then zero-shot classification with class names turned into captions">
+  <figcaption>Left: the similarity table of one batch; training raises the blue diagonal, the true pairs, relative to the rest of its row and column. Right: the trained encoders used as a classifier, explained below. The figure writes \(I_i\) and \(T_i\) for \(z^I_i\) and \(z^T_i\). <span class="source">(Radford et al., 2021, Fig. 1, image from the <a href="https://github.com/openai/CLIP">official repository</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The payoff of tying images to language is <em>zero-shot classification</em>: classifying images into chosen classes without training on a single labeled example of that task. Write each class name into a sentence such as "A photo of a dog.", embed the sentences with the text encoder, embed the image, and choose the sentence with the highest cosine similarity. In effect the text encoder writes the weights of a linear classifier from the class names, where the linear probe of <a href="#s1">section 1</a> has to learn them from labels. <span class="source">(Radford et al., 2021, Sections 3.1.2 and 3.1.4)</span></p>
+<p>Whether this is still self-supervised depends on how captions are counted. No one labels the images for the task, and the Cookbook lists CLIP as self-supervised <span class="source">(<a href="https://arxiv.org/abs/2304.12210">Section 4.2</a>)</span>. But the signal comes from text that people wrote, so the name fits only if captions are part of the data. The CLIP authors speak of "natural language supervision" and note that similar work has been called unsupervised, self-supervised, weakly supervised and supervised <span class="source">(Section 2.1)</span>. The cost is the need for paired text at scale: CLIP was trained on 400 million pairs collected from the internet <span class="source">(Section 2.2)</span>. The authors also find zero-shot CLIP weak on several specialized tasks, such as satellite images, tumor detection and counting objects <span class="source">(Section 3.1.5)</span>, so good zero-shot results on micrographs should not be taken for granted (our inference).</p>
+<p class="next">Next, <a href="#s4B">section 4B</a> returns to two views of one image and to the split after section 3A. It is the second way to prevent collapse, and it uses no negatives.</p>
+</section>
+
+<section id="s4B">
+<h2>4B. Feature decorrelation: Barlow Twins and VICReg</h2>
+<p class="where">Where this sits: we go back to the collapse problem of <a href="#s3A">section 3A</a>. This is an alternative to <a href="#s4A">section 4A</a> and <a href="#s4C">section 4C</a>: all three want two views to agree without a constant output. Contrastive learning compares each image with other images; this route constrains the statistics of the embedding over a batch. It is a side route: no later step builds on it.</p>
+<p>Collapse can be recognized without comparing any two images, by looking at the embedding one coordinate at a time over a batch. In full collapse, every coordinate has zero variance. In dimensional collapse, coordinates vary but repeat one another, so they are strongly correlated. The idea is to write the opposite into the loss: besides agreeing across views, each coordinate must vary over the batch, and different coordinates must not carry the same information.</p>
+<p>Barlow Twins puts all of this into one matrix. Stack the embeddings of a batch into \(Z\) (first views) and \(Z'\) (second views), one row per image, and subtract from each column its mean over the batch. The cross-correlation matrix is the \(d\times d\) table of correlation coefficients between coordinate \(i\) of the first view and coordinate \(j\) of the second:</p>
+$$ C_{ij} = \frac{\sum_{b=1}^{N} Z_{bi}\,Z'_{bj}}{\sqrt{\sum_{b=1}^{N} Z_{bi}^2}\;\sqrt{\sum_{b=1}^{N} Z_{bj}'^{\,2}}} $$
+<p>Here \(b\) runs over the images of the batch, and each entry lies between \(-1\) and \(1\). <span class="source">(Zbontar et al., 2021, <a href="https://arxiv.org/abs/2103.03230">Eq. 2</a>)</span> The loss pulls this matrix toward the identity:</p>
+$$ \mathcal{L}_{\mathrm{BT}} = \sum_{i}\big(1-C_{ii}\big)^2 + \lambda \sum_{i}\sum_{j\neq i} C_{ij}^2 $$
+<p>The first term asks each coordinate to be the same in both views, up to scale and shift; the second asks different coordinates to be uncorrelated. <span class="source">(Zbontar et al., 2021, <a href="https://arxiv.org/abs/2103.03230">Eq. 1</a>)</span></p>
+<p>A constant output fails here (our own check). After the mean is subtracted every entry of \(Z\) is zero, so \(C_{ij}\) is formally \(0/0\); in the code below, a small constant inside the normalization makes it \(0\). The diagonal is then \(0\) instead of \(1\), and the loss is \(d\) instead of \(0\). Coordinates that all copy one another satisfy the first term but pay \(\lambda\) for every off-diagonal entry, so the second term is the one that acts against dimensional collapse.</p>
+<pre><code># empirical cross-correlation matrix
+c = self.bn(z1).T @ self.bn(z2)
+
+# sum the cross-correlation matrix between all gpus
+c.div_(self.args.batch_size)
+torch.distributed.all_reduce(c)
+
+on_diag = torch.diagonal(c).add_(-1).pow_(2).sum()
+off_diag = off_diagonal(c).pow_(2).sum()
+loss = on_diag + self.args.lambd * off_diag
+return loss</code></pre>
+<p class="source">Source: <a href="https://github.com/facebookresearch/barlowtwins/blob/8e8d284ca0bc02f88b92328e53f9b901e86b4a3c/main.py#L211-L221">facebookresearch/barlowtwins, main.py, lines 211 to 221</a>, commit 8e8d284ca0bc02f88b92328e53f9b901e86b4a3c (official implementation, MIT license).</p>
+<p>Here <code>z1</code> and <code>z2</code> are \(Z\) and \(Z'\), <code>c</code> is \(C\), and <code>self.args.lambd</code> is \(\lambda\). The layer <code>self.bn</code> is a batch normalization without learned parameters: it gives each coordinate zero mean and unit variance over the batch, which is the centering and the denominator of Eq. 2. Dividing by the full batch size and summing over GPUs is needed because each GPU holds only part of the batch. The lines before these pass both views through the same encoder and projector.</p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2103.03230/assets/fig_method_rev2.png" alt="Barlow Twins: two distorted versions of a batch pass through the same network, and the cross-correlation matrix of the embeddings is compared with the identity matrix">
+  <figcaption>Follow the two branches to the right: they meet in the \(d\times d\) matrix, which is compared with the identity, not with other images. The figure's \(Y^A, Y^B\) are the views \(v, v'\) (not representations), \(Z^A, Z^B\) are \(Z, Z'\), and its \(f_\theta\) covers encoder and projector together. <span class="source">(Zbontar et al., 2021, Fig. 1, <a href="https://ar5iv.labs.arxiv.org/html/2103.03230">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>VICReg separates the same requirements into three terms, for invariance, variance and covariance, so that each can be read and weighted on its own. The embeddings are not normalized. Write \(z_b\) for row \(b\) of \(Z\) and \(\bar z\) for the mean row:</p>
+$$ \mathcal{L}_{\mathrm{inv}} = \frac{1}{N}\sum_{b=1}^{N}\|z_b-z'_b\|^2, \qquad \mathcal{L}_{\mathrm{var}}(Z) = \frac{1}{d}\sum_{j=1}^{d}\max\!\Big(0,\;1-\sqrt{\operatorname{Var}(Z_{\cdot j})+\epsilon}\Big) $$
+$$ \mathcal{L}_{\mathrm{cov}}(Z) = \frac{1}{d}\sum_{i\neq j}S(Z)_{ij}^2, \qquad S(Z)=\frac{1}{N-1}\sum_{b=1}^{N}(z_b-\bar z)(z_b-\bar z)^\top $$
+$$ \mathcal{L}_{\mathrm{VICReg}} = \lambda_{\mathrm{inv}}\,\mathcal{L}_{\mathrm{inv}} + \lambda_{\mathrm{var}}\big[\mathcal{L}_{\mathrm{var}}(Z)+\mathcal{L}_{\mathrm{var}}(Z')\big] + \lambda_{\mathrm{cov}}\big[\mathcal{L}_{\mathrm{cov}}(Z)+\mathcal{L}_{\mathrm{cov}}(Z')\big] $$
+<p>The invariance term pulls the two views together. The variance term asks the standard deviation of each coordinate \(Z_{\cdot j}\) over the batch to be at least 1, and is zero once it is. The covariance term pushes the off-diagonal entries of the covariance matrix \(S(Z)\) to zero, so that coordinates do not repeat one another. The small constant \(\epsilon\) is there for numerical stability. <span class="source">(Bardes et al., 2022, <a href="https://arxiv.org/abs/2105.04906">Eq. 5 for invariance, Eqs. 1-2 for variance, Eqs. 3-4 for covariance, Eq. 6 for the total</a>; the paper writes \(C(Z)\) for \(S(Z)\), \(\lambda,\mu,\nu\) for the three weights, \(n\) for \(N\), and \(\gamma\) for the target 1)</span></p>
+<p>The constant output shows why three terms are needed (again our own check). Its invariance term is \(0\) and its covariance term is \(0\) too, since nothing varies. Only the variance term objects, at \(1-\sqrt{\epsilon}\) for each branch, close to its maximum of 1. So the variance term is what prevents collapse, and the covariance term prevents the subtler case of redundant coordinates.</p>
+<p>This route needs no negatives, no second set of weights and no large batch: Barlow Twins reports almost unchanged accuracy down to a batch of 256. Statistics over the batch are still part of the loss, so images still influence one another, but only through variances and correlations. In exchange, it works best with very wide embeddings (the default projector output is 8192, against 2048 for the representation), and like SimCLR it loses accuracy when augmentations are removed. <span class="source">(Zbontar et al., 2021, Sections 2.2 and 4, Figs. 2-4)</span> The contrast with section 4A is also less sharp than it looks: the Cookbook reports work showing that a covariance-based and a contrastive criterion are equivalent up to normalization <span class="source">(Balestriero et al., 2023, <a href="https://arxiv.org/abs/2304.12210">Section 2.6.1</a>, citing Garrido et al., 2022)</span>.</p>
+<p class="next">Next, <a href="#s4C">section 4C</a> is the third way out, and the one the later steps go on from. In sections 4A and 4B the protection against collapse is written into the loss; BYOL's loss contains no such term.</p>
+</section>
+
+<section id="s4C">
+<h2>4C. Self-distillation: BYOL</h2>
+<p class="where">Where this sits: the third way out of the collapse problem of <a href="#s3A">section 3A</a>, and an alternative to <a href="#s4A">4A</a> and <a href="#s4B">4B</a>, not a fix of them. All three want two views of an image to agree without every image getting the same output. 4A and 4B write the protection into the loss, through negatives or through the statistics of the features. BYOL (Bootstrap Your Own Latent) has no such term; what protects it lies in how the weights are updated. DINO (<a href="#s5C">5C</a>) goes on from here.</p>
+<p>BYOL trains one network to predict the output of another. The <strong>student</strong> (called the online network in the paper) sees view \(v\); the <strong>teacher</strong> (the target network) sees view \(v'\) of the same image and supplies the target. On paper this has an easy cheat: if both networks output the same constant, the prediction is perfect. The loss does not forbid it. Training usually does not end there, and the reason lies in three asymmetries between the two sides.</p>
+<div class="definition"><strong>Predictor</strong> \(q_\theta\): a small extra network on the student side only, which maps the student's embedding \(z\) to a guess of the teacher's embedding \(z'\). <strong>Stop-gradient</strong> \(\operatorname{sg}(\cdot)\): its argument is treated as a constant in backpropagation, so the loss sends no gradient into the teacher. <strong>EMA teacher</strong>: the teacher has the same encoder and projector as the student, but its weights \(\xi\) are the exponential moving average of \(\theta\) introduced for MoCo in <a href="#s4A">section 4A</a>. There it kept a queue of negatives consistent; here it supplies the prediction target.</div>
+<p>How can predicting a teacher that knows no labels teach the student anything? The BYOL authors started from an experiment: a student trained to predict a fixed, randomly initialized network reached 18.8% accuracy with a linear probe on ImageNet, while the random network itself reached 1.4%. The student can end up better than its target, so they let the target slowly follow the student and repeat. <span class="source">(Grill et al., 2020, <a href="https://arxiv.org/abs/2006.07733">Section 3</a>)</span></p>
+<p>With \(z=g_\theta(f_\theta(v))\) from the student and \(z'=g_\xi(f_\xi(v'))\) from the teacher, the loss is the squared distance between the prediction and the target after both are scaled to unit length:</p>
+$$\mathcal{L}_{\mathrm{BYOL}}=\left\|\frac{q_\theta(z)}{\|q_\theta(z)\|}-\operatorname{sg}\!\left(\frac{z'}{\|z'\|}\right)\right\|^2=2-2\,\operatorname{sim}\big(q_\theta(z),\operatorname{sg}(z')\big)$$
+<p>It is zero when the prediction points in the same direction as the teacher's embedding, and nothing in it mentions other images. The full loss adds the same term with the two views swapped. <span class="source">(Grill et al., 2020, <a href="https://ar5iv.labs.arxiv.org/html/2006.07733">Eq. 2</a>; the stop-gradient is drawn in their Fig. 2)</span></p>
+<p>Each training step then makes two different updates:</p>
+$$\theta\leftarrow\operatorname{optimizer}\big(\theta,\nabla_\theta\mathcal{L}_{\mathrm{BYOL}}\big),\qquad \xi\leftarrow\alpha\,\xi+(1-\alpha)\,\theta$$
+<p>The student follows the gradient of the loss; the teacher ignores the loss and drifts toward the student, with \(\alpha\) close to 1. <span class="source">(Grill et al., 2020, <a href="https://ar5iv.labs.arxiv.org/html/2006.07733">Eqs. 3 and 1</a>; the paper writes \(\tau\) for \(\alpha\))</span></p>
+<p>This is the central point. Gradient descent on the loss over both \(\theta\) and \(\xi\) would also move the teacher to make its output easier to predict, and the easiest output to predict is a constant. BYOL never takes that step: the change in \(\xi\) is not along \(-\nabla_\xi\mathcal{L}_{\mathrm{BYOL}}\). The authors go further and hypothesize that no single loss exists whose joint gradient descent over \(\theta\) and \(\xi\) gives BYOL's updates. So there is no reason in advance to expect training to reach the constant solution merely because it minimizes the loss. This does not prove that collapse is avoided: the constant solution is still an equilibrium of the updates. <span class="source">(Grill et al., 2020, <a href="https://arxiv.org/abs/2006.07733">Section 3.2</a>)</span></p>
+<pre><code>repr_loss = helpers.regression_loss(
+    online_network_out['prediction_view1'],
+    jax.lax.stop_gradient(target_network_out['projection_view2']))
+repr_loss = repr_loss + helpers.regression_loss(
+    online_network_out['prediction_view2'],
+    jax.lax.stop_gradient(target_network_out['projection_view1']))
+# ...
+target_params = jax.tree_map(lambda x, y: x + (1 - tau) * (y - x),
+                                  target_params, online_params)</code></pre>
+<p class="source">Source: <a href="https://github.com/google-deepmind/deepmind-research/blob/f5de0ede8430809180254ee957abf36ed62579ef/byol/byol_experiment.py#L243-L343">google-deepmind/deepmind-research, byol/byol_experiment.py, lines 243 to 343</a>, commit f5de0ede8430809180254ee957abf36ed62579ef (official implementation, JAX, Apache 2.0 license).</p>
+<p>The first two statements are the loss in both directions; the last is the teacher update, rearranged. In the code, <code>online</code> is the student and <code>target</code> the teacher, <code>prediction</code> is \(q_\theta(z)\), <code>projection</code> is \(z'\), <code>online_params</code> is \(\theta\), <code>target_params</code> is \(\xi\), and <code>tau</code> is \(\alpha\). The skipped lines include the optimizer step on the student and a schedule that raises <code>tau</code> toward 1 during training. They also train a linear classifier on labels to monitor quality, with its gradient blocked from reaching the encoder.</p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2006.07733/assets/x2.png" alt="BYOL architecture: an online network with an extra prediction block above, a target network below, linked by dashed exponential moving average arrows">
+  <figcaption>The three asymmetries in one picture. Only the upper (student) row has a prediction block; the double slash in the lower (teacher) row is the stop-gradient; the dashed arrows are the EMA, going from student to teacher. The figure writes \(z_\theta\) and \(z'_\xi\) for our \(z\) and \(z'\), and shows the cosine similarity that appears in the loss. <span class="source">(Grill et al., 2020, Fig. 8, <a href="https://ar5iv.labs.arxiv.org/html/2006.07733">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>Why it does not collapse in practice is only partly understood. The BYOL authors' hypothesis starts from a predictor that is always the best possible one. The error that remains is then the part of the teacher's output that cannot be inferred from \(z\). A constant \(z\) says nothing about the teacher's output, so it leaves this error at its largest, and the student's gradient should push away from it. In this view the slow teacher matters because it gives the predictor time to stay near its best. <span class="source">(Grill et al., 2020, <a href="https://arxiv.org/abs/2006.07733">Section 3.2</a>)</span></p>
+<p>SimSiam then showed that the EMA is not essential. It uses the student's current weights for the teacher (\(\xi=\theta\)) and still learns useful features, but it collapses when the stop-gradient is removed, and also fails when the predictor is removed. <span class="source">(Chen and He, 2020, <a href="https://arxiv.org/abs/2011.10566">Sections 4.1 and 4.2</a>)</span> The BYOL paper agrees in part: its own setup collapses without the slow teacher, unless the predictor is kept near its best, for example by a higher learning rate. <span class="source">(Grill et al., 2020, <a href="https://arxiv.org/abs/2006.07733">Section 5</a>)</span> Tian et al. analyzed a simplified version with linear networks and found that a collapsed and a useful end state can both exist, with the starting point, the predictor's learning rate, the weight decay and the EMA together deciding which one training reaches. <span class="source">(Tian et al., 2021, <a href="https://arxiv.org/abs/2102.06810">Section 3.2</a>)</span> These are a hypothesis, a set of experiments and a simplified model; they do not settle the question for the real networks.</p>
+<p>What this gives is view invariance without negatives. The cost is that the protection cannot be read off the loss: it depends on the predictor, the stop-gradient and the learning rates working together. BYOL also still depends on well-chosen augmentations, and its authors note that a new kind of data would need its own. <span class="source">(Grill et al., 2020, <a href="https://arxiv.org/abs/2006.07733">Section 6</a>)</span></p>
+<p class="next">Next: <a href="#s5C">section 5C</a>, DINO, keeps the student, the stop-gradient and the EMA teacher, but drops the predictor and compares probability distributions instead of embeddings.</p>
+</section>
+
+<section id="s5C">
+<h2>5C. DINO: matching a teacher's distribution</h2>
+<p class="where">Where this sits: DINO combines the teacher-student setup of <a href="#s4C">section 4C</a> with soft classification targets (this reading of the relation is ours). It keeps the EMA teacher and the stop-gradient. It has no predictor, so student and teacher have exactly the same architecture, and collapse has to be avoided in another way. <a href="#s6">Section 6</a> builds directly on it.</p>
+<p>DINO was studied mainly with a Vision Transformer, which sections <a href="#s3B">3B</a> and <a href="#s6">6</a> need as well.</p>
+<div class="definition"><strong>Vision Transformer (ViT)</strong>: the image is cut into a grid of \(n\) non-overlapping square <strong>patches</strong> \(x_1,\dots,x_n\). A linear layer turns each patch into a vector, a <strong>patch token</strong>, and a position embedding records where the patch was. One extra learnable vector, the <strong>class token [CLS]</strong>, is added to the sequence. Self-attention layers then let every token collect information from all the others. The output holds one feature vector per patch, plus the [CLS] output, which serves as the representation \(y\) of the whole image. A 224 × 224 image with 16 × 16 patches gives 196 patch tokens and one [CLS]. <span class="source">(Dosovitskiy et al., 2020, <a href="https://arxiv.org/abs/2010.11929">Section 3.1</a>; Caron et al., 2021, <a href="https://arxiv.org/abs/2104.14294">Section 3.2 and Table 1</a>)</span></div>
+<p>The idea is to treat the embedding as the scores of a classifier with \(M\) classes that nobody has defined. A softmax turns the scores into a probability distribution. The teacher's distribution for one view is the soft label, and the student, seeing another view, is trained with the usual cross-entropy to reproduce it. The classes have no given meaning; what each output stands for emerges in training.</p>
+<p>Write \(z_\theta(v)=g_\theta(f_\theta(v))\) and \(z_\xi(v)=g_\xi(f_\xi(v))\) for the \(M\) student and teacher scores of a view, with \((j)\) marking the \(j\)-th one. The two distributions are</p>
+$$p_s(v)^{(j)}=\frac{\exp\!\big(z_\theta(v)^{(j)}/\tau_s\big)}{\sum_{k=1}^{M}\exp\!\big(z_\theta(v)^{(k)}/\tau_s\big)},\qquad p_t(v)^{(j)}=\frac{\exp\!\big((z_\xi(v)^{(j)}-c^{(j)})/\tau_t\big)}{\sum_{k=1}^{M}\exp\!\big((z_\xi(v)^{(k)}-c^{(k)})/\tau_t\big)}$$
+<p>Both are softmaxes with a temperature, as in <a href="#s4A">section 4A</a>, but the teacher's scores first have a center \(c\) subtracted and are then divided by a smaller temperature, \(\tau_t&lt;\tau_s\). <span class="source">(Caron et al., 2021, <a href="https://ar5iv.labs.arxiv.org/html/2104.14294">Eq. 1</a> for the student; the teacher's form with the center is from their Algorithm 1)</span></p>
+<p>The loss sums the cross-entropy over pairs of different views of one image:</p>
+$$\mathcal{L}_{\mathrm{DINO}}=\sum_{v\in\{v_1,v_2\}}\;\sum_{\substack{v'\in V\\ v'\neq v}}\;-\sum_{j=1}^{M}\operatorname{sg}\big(p_t(v)^{(j)}\big)\,\log p_s(v')^{(j)}$$
+<p>The student must give one view the distribution that the teacher gives another. \(V\) is the set of all views, made by <strong>multi-crop</strong>: two large global crops \(v_1,v_2\) and several small local ones. The teacher sees only the global crops and the student sees all of them, so the student learns to infer the whole from a part. <span class="source">(Caron et al., 2021, <a href="https://ar5iv.labs.arxiv.org/html/2104.14294">Eqs. 2 and 3</a>)</span></p>
+<p>A distribution can collapse in two ways. Either one output dominates for every image, or all outputs are equally likely for every image. In both cases the student matches the teacher perfectly and nothing about the image is encoded. DINO uses one operation against each. <strong>Centering</strong> subtracts the running mean of the teacher's scores over images:</p>
+$$c\leftarrow\beta\,c+(1-\beta)\,\frac{1}{N}\sum_{i=1}^{N}z_\xi(v^{(i)})$$
+<p>Here \(v^{(i)}\) is a view of the \(i\)-th image in the batch, and \(\beta\) sets how slowly the center moves. An output that is high for every image gets a high center, which cancels its advantage; what survives is how an image differs from the average. <span class="source">(Caron et al., 2021, <a href="https://ar5iv.labs.arxiv.org/html/2104.14294">Eq. 4</a>, with \(m\) for \(\beta\))</span></p>
+<p>Centering alone pushes toward the other collapse: if the teacher gives every image the same scores, the center becomes equal to them, the difference is zero, and the softmax is uniform. <strong>Sharpening</strong>, the low \(\tau_t\), pushes the opposite way by magnifying the differences that remain, so the target favors a few outputs. In the authors' experiments, removing either operation gave collapse: to a single output without centering, to the uniform distribution without sharpening. With both, the effects balance, provided the teacher is a slowly changing one. <span class="source">(Caron et al., 2021, <a href="https://arxiv.org/abs/2104.14294">Sections 3.1 and 5.3, Fig. 7</a>)</span></p>
+<p>Statistical mechanics has the same formula. A system with \(M\) states of energy \(E_j\) in contact with a heat bath occupies state \(j\) with Boltzmann probability proportional to \(\exp(-E_j/\varepsilon)\), where \(\varepsilon\) is the thermal energy, Boltzmann's constant times the temperature. A score is a negative energy and \(\tau\) plays the role of \(\varepsilon\). At low temperature the system sits in its lowest state; at high temperature all states are equally occupied. Sharpening is cooling the teacher. Centering shifts the energy levels so that no state is favored on average over images, so which state is occupied has to depend on the image. The analogy covers the formula only; nothing here is in thermal equilibrium.</p>
+<pre><code># teacher centering and sharpening
+temp = self.teacher_temp_schedule[epoch]
+teacher_out = F.softmax((teacher_output - self.center) / temp, dim=-1)
+teacher_out = teacher_out.detach().chunk(2)
+# ...
+        loss = torch.sum(-q * F.log_softmax(student_out[v], dim=-1), dim=-1)
+# ...
+batch_center = torch.sum(teacher_output, dim=0, keepdim=True)
+# ...
+self.center = self.center * self.center_momentum + batch_center * (1 - self.center_momentum)</code></pre>
+<p class="source">Source: <a href="https://github.com/facebookresearch/dino/blob/7c446df5b9f45747937fb0d72314eb9f7b66930a/main_dino.py#L387-L416">facebookresearch/dino, main_dino.py, class DINOLoss, lines 387 to 416</a>, commit 7c446df5b9f45747937fb0d72314eb9f7b66930a (official implementation, PyTorch, Apache 2.0 license).</p>
+<p>These lines are the teacher distribution, the cross-entropy for one pair of views, and the center update. In the code, <code>teacher_output</code> is \(z_\xi\), <code>temp</code> is \(\tau_t\), <code>q</code> is \(p_t\) for one global crop, <code>student_out</code> is \(z_\theta/\tau_s\), <code>center</code> is \(c\), <code>center_momentum</code> is \(\beta\), and <code>detach()</code> is the stop-gradient. The skipped lines loop over the pairs of views, leaving out a view paired with itself, and average the batch center over all GPUs. The teacher temperature follows a schedule because, as a comment in the class says, too high a value makes the start of training unstable.</p>
+<figure>
+  <img src="https://ar5iv.labs.arxiv.org/html/2104.14294/assets/attn6.png" alt="Eight photographs, each next to a map of the attention of the class token; the bright regions follow the main objects">
+  <figcaption>Each photograph is followed by a map of where the [CLS] token attends in the last layer of a ViT trained with DINO on 8 × 8 patches. The bright patches follow the outline of the main object, such as the bird, the boat or the giraffes, although no labels or object masks were used in training. <span class="source">(Caron et al., 2021, Fig. 1, <a href="https://ar5iv.labs.arxiv.org/html/2104.14294">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The \(M\) outputs can be read as clusters: each output's weight vector in the last layer acts as a cluster prototype, and the softmax assigns the image softly to the prototypes. This is an interpretation of the method, not a separate clustering step. <span class="source">(Balestriero et al., 2023, <a href="https://arxiv.org/abs/2304.12210">Section 2.3</a>)</span></p>
+<p>Compared with BYOL, the protection against collapse is easier to locate, since each operation blocks one named failure and no predictor is needed. The cost is that the balance has to be tuned: the authors report collapse when a fixed \(\tau_t\) is raised to 0.08, or when the center moves too slowly (\(\beta=0.999\)). <span class="source">(Caron et al., 2021, <a href="https://arxiv.org/abs/2104.14294">Appendix D</a>)</span> Like the rest of Route A, DINO relies on augmented views. With a ViT, its loss also acts only on the [CLS] output, so the patch tokens get no target of their own.</p>
+<p class="next">Next: <a href="#s3B">section 3B</a> goes back to the point where the routes split in <a href="#s2">section 2</a> and starts Route B, which hides patches of a single image and predicts them. <a href="#s6">Section 6</a> then joins it with DINO.</p>
+</section>
+
+<section id="s3B">
+<h2>3B. Masked image modeling: BEiT and MAE</h2>
+<p class="where">Sections 3A to 5C followed one route: compare two views of an image. This section starts the other one, so go back to <a href="#s2">section 2</a>, where the routes split. Both routes want features learned without labels. Route B continues one of the hand-designed tasks, inpainting: hide part of the image and predict it. It is an alternative to <a href="#s3A">section 3A</a>, not a repair of it. It bets that filling in what is missing requires understanding the image, where route A bets on invariance.</p>
+<p>The recipe comes from language. BERT hides some of the words of a sentence and trains a network to recover them from the words that remain. The ViT of <a href="#s5C">section 5C</a> makes the same thing possible for images: cut the image into patches, hide a large part of them, and predict the hidden ones from the rest. What distinguishes the methods is mainly the answer to one question: what exactly should be predicted for a hidden patch?</p>
+<p>BEiT stays close to BERT and predicts a discrete token. Words come from a finite vocabulary, so BERT can treat its task as classification, but image patches have no vocabulary. BEiT therefore borrows one from a tokenizer: a network trained beforehand to compress an image into a grid of integers, one per patch, each chosen from 8192 possible values, such that a decoder can rebuild the image from them. This tokenizer stays frozen. BEiT replaces about 40% of the patches with a mask token \(e_{\text{[MASK]}}\), one learned vector that says "something is missing here", and trains the ViT to name the integer of each hidden patch. <span class="source">(Bao et al., 2021, Sec. 2.1.2 and 2.3, <a href="https://arxiv.org/abs/2106.08254">arXiv:2106.08254</a>)</span></p>
+<p>Let \(x_1,\dots,x_n\) be the patches of image \(x\), \(m_i=1\) if patch \(i\) is hidden, \(\hat v\) the masked view, and \(k_i\) the integer the tokenizer assigns to patch \(i\) of the unmasked image. For one image, BEiT minimizes</p>
+$$ \mathcal{L}_{\mathrm{BEiT}} = -\sum_{i=1}^{n} m_i \,\log p_\theta(k_i \mid \hat v) $$
+<p>This is ordinary classification with a cross-entropy loss, where the tokenizer supplies the class label of every hidden patch. The paper writes it as a maximization, averaged over images and random masks, and calls the tokens \(z_i\), a letter these notes keep for embeddings. <span class="source">(Bao et al., 2021, Eq. 1)</span></p>
+<p>MAE drops the tokenizer and predicts the pixels of each hidden patch. Its paper states the loss in words: the mean squared error between reconstructed and original pixels, computed only on masked patches. Put in symbols for these notes, with \(\hat x_i\) the prediction for patch \(i\) and \(P\) the number of pixel values in a patch:</p>
+$$ \mathcal{L}_{\mathrm{MAE}} = \frac{1}{\sum_{i} m_i}\sum_{i=1}^{n} m_i \,\frac{1}{P}\,\lVert \hat x_i - x_i \rVert^2 $$
+<p>Visible patches do not count, so the network is graded only on what it had to infer. In a variant that improved the features, each target patch is first normalized by its own mean and standard deviation. <span class="source">(He et al., 2021, Sec. 3, "Reconstruction target", <a href="https://arxiv.org/abs/2111.06377">arXiv:2111.06377</a>)</span></p>
+<pre><code>target = self.patchify(imgs)
+if self.norm_pix_loss:
+    mean = target.mean(dim=-1, keepdim=True)
+    var = target.var(dim=-1, keepdim=True)
+    target = (target - mean) / (var + 1.e-6)**.5
+
+loss = (pred - target) ** 2
+loss = loss.mean(dim=-1)  # [N, L], mean loss per patch
+
+loss = (loss * mask).sum() / mask.sum()  # mean loss on removed patches
+return loss</code></pre>
+<p class="source">Source: <a href="https://github.com/facebookresearch/mae/blob/efb2a8062c206524e35e47d04501ed4f544c0ae8/models_mae.py#L204-L214">facebookresearch/mae, models_mae.py, lines 204 to 214</a>, commit efb2a8062c206524e35e47d04501ed4f544c0ae8 (official implementation, CC BY-NC 4.0 license).</p>
+<p>The last two assignments to <code>loss</code> are the equation: <code>pred</code> is \(\hat x_i\), <code>target</code> is \(x_i\) for all patches at once, and <code>mask</code> is \(m_i\), with 1 for removed; the <code>if</code> block is the normalized variant. In the comment, <code>N</code> is the batch size and <code>L</code> is our \(n\). Before these lines, the model's <code>forward</code> picks a random mask, encodes the visible patches and decodes the full set, which is the design described next.</p>
+<p>MAE makes two choices that depend on each other. The first is to hide 75% of the patches, where BERT typically hides 15% of its tokens. Images are redundant: a missing patch can often be filled in by extending its neighbours, much as a missing square inside a single grain of a micrograph can be painted over without knowing anything about the microstructure. Hiding most patches at random removes that shortcut. The second choice is an asymmetric encoder and decoder. The encoder \(f_\theta\), a large ViT, receives only the visible patches, with no mask tokens. A much smaller decoder then receives the encoded patches plus a mask token at every hidden position, and outputs the pixels. After training the decoder is thrown away. <span class="source">(He et al., 2021, Sec. 1, 3 and 4.1)</span></p>
+<p>The split matters for three reasons. It is cheap, because the large network processes a quarter of the patches; putting mask tokens in the encoder costs 3.3 times the computation. It keeps the encoder on real input: an encoder trained with mask tokens sees a kind of input in training that never occurs in use, and its linear probe accuracy fell by 14 points. And it gives the pixel-level work to a part that is later discarded: the authors explain the benefit of a deeper decoder for linear probing by saying that it absorbs what is specific to reconstruction, leaving the encoder's output more abstract. <span class="source">(He et al., 2021, Sec. 4.1, Tables 1a and 1c)</span></p>
+<figure>
+  <img src="https://user-images.githubusercontent.com/11435359/146857310-f258c86c-fde6-48e8-9cee-badd2b21bd2c.png" alt="MAE architecture: visible patches enter a large encoder; encoded patches and mask tokens enter a small decoder that outputs the image">
+  <figcaption>Follow the number of squares. Only the few visible patches enter the large encoder. The grey mask tokens join the encoded patches (blue) after it, and the small decoder turns the full set into pixels (red). <span class="source">(He et al., 2021, Fig. 1, image from the <a href="https://github.com/facebookresearch/mae">official repository</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The collapse of section 3A is not a concern here. There, both sides of the comparison came from the network being trained, so both could become constant together. Here the target is outside the network's control: pixels are given by the data. The I-JEPA paper says this of reconstruction methods in general, provided the mask and position tokens given to the decoder carry little information compared with the image. <span class="source">(Assran et al., 2023, Sec. 2, <a href="https://arxiv.org/abs/2301.08243">arXiv:2301.08243</a>)</span> That it also holds for BEiT, whose targets come from a frozen tokenizer, is our own extension of the argument.</p>
+<p>Augmentation also matters much less, because the random mask already makes every training sample different. With random cropping, MAE reached 73.5% in linear probing and 84.9% after fine-tuning on ImageNet; with no augmentation, 65.7% and 84.0%. Adding color jitter made it worse. The MAE authors contrast this with reported drops of 13 points for BYOL and 28 for SimCLR when these are left with cropping only. <span class="source">(He et al., 2021, Sec. 4.1, Table 1e)</span> For data where nobody knows which transformations are harmless, this is a practical difference between the routes.</p>
+<p>The cost shows in how the features can be used. Linear probe and fine-tuning tell different stories about MAE. Raising the masking ratio from 10% to 75% lifted the linear probe from 54.6% to 73.5%, while fine-tuning changed far less. Against MoCo v3, a contrastive method, MAE was lower in linear probing (73.5% against 77.6%) but higher once a single Transformer block was fine-tuned (81.0% against 79.9%). The authors conclude that MAE's features are less linearly separable but strong when a nonlinear head may be trained on them. So a linear probe alone would undersell MAE, and someone who wants to use frozen features directly gets less from it. <span class="source">(He et al., 2021, Sec. 4.1 and 4.3, Figs. 5 and 9)</span></p>
+<p>The two papers disagree on the target. BEiT argues that predicting pixels pushes the model toward short-range dependencies and high-frequency detail, and its own ablation favours tokens. MAE finds that, in its design, tokens are statistically similar to normalized pixels, and that the tokenizer adds a training stage and cost. <span class="source">(Bao et al., 2021, Sec. 2.3; He et al., 2021, Sec. 4.1 and 5)</span></p>
+<p>Side note: I-JEPA chooses a third kind of target, features. A context encoder sees part of the image, and a predictor must output the features that a target encoder computes for several missing blocks. The target encoder sees the whole image, and its weights are an EMA (<a href="#s4A">section 4A</a>) of the context encoder's. Nothing asks for pixel detail any more, and no hand-designed view augmentations are used. But the target is again produced by the system being trained, so collapse becomes a question again; the authors rely on the asymmetry between the two encoders to avoid it, as in <a href="#s4C">section 4C</a>, and report that the EMA was essential. <span class="source">(Assran et al., 2023, Sec. 2 and 3)</span></p>
+<p class="next">Next is <a href="#s6">step 6</a>, the last on the map, where the two routes merge: it keeps the hidden patches of this section, but takes the target from DINO's teacher (section 5C).</p>
+</section>
+
+<section id="s6">
+<h2>6. iBOT and DINOv2: masked prediction in feature space</h2>
+<p class="where">This step combines <a href="#s5C">section 5C</a> and <a href="#s3B">section 3B</a>. From DINO it keeps the student, the EMA teacher and the loss that compares whole images across views. From masked image modeling it takes the hidden patches.</p>
+<p>Section 3B left an awkward choice of target. Pixels carry detail that may not matter, and BEiT's tokens need a tokenizer trained separately beforehand, which according to the iBOT authors captures mostly low-level content. iBOT observes that DINO already contains a network that turns a patch into something more abstract: the teacher. So the student sees an image with patches hidden, the teacher sees the same image complete, and for each hidden patch the student must predict the softmax distribution the teacher gives for that patch. The teacher plays the role of the tokenizer. <span class="source">(Zhou et al., 2022, Sec. 1 and 3.1, <a href="https://arxiv.org/abs/2111.07832">arXiv:2111.07832</a>)</span></p>
+<p>Take two views \(v, v'\) of an image and hide some patches of \(v\) to get \(\hat v\). The projector is now applied to every output token of the ViT, so there is one distribution over \(M\) outputs per token. Write \(p_s^{(i)}(\hat v)\) for the student's distribution at patch \(i\) and \(p_t^{(i)}(v)\) for the teacher's. The patch loss is</p>
+$$ \mathcal{L}_{\mathrm{MIM}} = -\sum_{i=1}^{n} m_i \; p_t^{(i)}(v)^{\top} \log p_s^{(i)}(\hat v) $$
+<p>For every hidden patch, the student's guess from context should match what the teacher says when it can see the patch. This is BEiT's loss with the fixed token replaced by the teacher's distribution. <span class="source">(Zhou et al., 2022, Eq. 3; the paper's \(u\) and \(v\) are our \(v\) and \(v'\))</span> Added to it is DINO's loss on the class token, with the masked view as the student's input:</p>
+$$ \mathcal{L}_{\text{[CLS]}} = -\,p_t^{\text{[CLS]}}(v')^{\top} \log p_s^{\text{[CLS]}}(\hat v), \qquad \mathcal{L}_{\mathrm{iBOT}} = \mathcal{L}_{\text{[CLS]}} + \mathcal{L}_{\mathrm{MIM}} $$
+<p>The two terms differ in which view the teacher sees. The patch loss stays within one view: teacher and student look at the same \(v\), so patch \(i\) means the same place for both. The [CLS] loss goes across views: the teacher looks at \(v'\), so the student must summarize the image in a way that survives augmentation. Both are also computed with the views swapped and averaged. <span class="source">(Zhou et al., 2022, Eq. 2 and Sec. 3.1; the plain sum without weights is stated in Sec. 3.2)</span></p>
+<pre><code>for q in range(len(teacher_cls_c)):
+    for v in range(len(student_cls_c)):
+        if v == q:
+            loss2 = torch.sum(-teacher_patch_c[q] * F.log_softmax(student_patch_c[v], dim=-1), dim=-1)
+            mask = student_mask[v].flatten(-2, -1)
+            loss2 = torch.sum(loss2 * mask.float(), dim=-1) / mask.sum(dim=-1).clamp(min=1.0)
+            total_loss2 += loss2.mean()
+            n_loss_terms2 += 1
+        else:
+            loss1 = torch.sum(-teacher_cls_c[q] * F.log_softmax(student_cls_c[v], dim=-1), dim=-1)
+            total_loss1 += loss1.mean()
+            n_loss_terms1 += 1</code></pre>
+<p class="source">Source: <a href="https://github.com/bytedance/ibot/blob/da316d82636a7a7356835ef224b13d5f3ace0489/main_ibot.py#L540-L551">bytedance/ibot, main_ibot.py, lines 540 to 551</a>, commit da316d82636a7a7356835ef224b13d5f3ace0489 (official implementation, Apache 2.0 license).</p>
+<p>The <code>if</code> is the distinction just made: same view, patch loss (<code>loss2</code>); different views, [CLS] loss (<code>loss1</code>). Here <code>q</code> and <code>v</code> are only the indices of the teacher's and the student's view. <code>teacher_patch_c</code> and <code>teacher_cls_c</code> hold \(p_t^{(i)}\) and \(p_t^{\text{[CLS]}}\), the <code>log_softmax</code> terms are \(\log p_s\), and <code>mask</code> is \(m_i\); the code averages over hidden patches where Eq. 3 sums. Just before these lines the teacher outputs are centered, sharpened and cut off from the gradient as in section 5C, with a separate center for patches. The small crops of DINO's multi-crop enter only the [CLS] loss.</p>
+<figure>
+  <img src="https://raw.githubusercontent.com/bytedance/ibot/da316d82636a7a7356835ef224b13d5f3ace0489/.github/framework.png" alt="iBOT framework: two views pass through a student with masked patches and a teacher without masking; the CLS loss crosses the views, the patch loss stays within each view">
+  <figcaption>Look at the arrows on the right. The dashed [CLS] arrows cross between the two views; the solid arrows of the patch loss stay within one color, that is, one view. The shaded teacher with its patch head is the "online tokenizer". The figure writes \(u, v\) for our \(v, v'\), \(f_s, f_t\) for the encoders with weights \(\theta, \xi\), and \(h_s, h_t\) for the projectors. <span class="source">(Zhou et al., 2022, Fig. 3, image from the <a href="https://github.com/bytedance/ibot">official repository</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>This explains the name "online tokenizer". BEiT must train its tokenizer first and then freeze it. iBOT's tokenizer is an EMA of the student, so it improves along with the student and learns from the same data, with no separate stage. The obvious worry is that an untrained teacher has nothing meaningful to teach. That is the job of the [CLS] loss: it gives the teacher its content, and by default the [CLS] and patch tokens share one projector so that this content reaches the patches. The ablation supports this: without the [CLS] loss, a small ViT dropped from 74.2% to 29.8% in linear probing. <span class="source">(Zhou et al., 2022, Sec. 3.1 and 4.4, Table 9)</span></p>
+<p>DINOv2 keeps these two objectives and asks what it takes to train them on far more data and with larger models, so that the features can be used without fine-tuning. The first addition is the data. Uncurated web images gave worse features on most of its benchmarks, so the authors started from 1.2 billion web images, removed near-duplicates, and retrieved those similar to images in existing curated datasets, ending with 142 million. The selection compares image features only; it uses no text or metadata. <span class="source">(Oquab et al., 2023, Sec. 3 and 6.2, Table 2, <a href="https://arxiv.org/abs/2304.07193">arXiv:2304.07193</a>)</span></p>
+<p>The other additions concern the loss. The KoLeo regularizer penalizes a small distance between each feature and its nearest neighbour in the batch. It acts like a short-range repulsion between particles and spreads the features out, which helped most in image retrieval. Sinkhorn-Knopp centering replaces the moving-average center on the teacher side: a few rounds of normalization rescale the teacher's scores so that, over the batch, all \(M\) outputs are used about equally. Finally, the [CLS] and patch losses get separate projectors, because the advantage iBOT found in sharing one was reversed at scale. <span class="source">(Oquab et al., 2023, Sec. 4 and 6.4, Table 3a; the equal-use rule is read from the <a href="https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/dinov2/loss/ibot_patch_loss.py#L62-L90">official code</a>)</span></p>
+<p>What the merger gives is one network with both whole-image and patch-level features. In DINOv2, removing the patch loss lowered segmentation with a linear layer from 47.1 to 44.2 mIoU (mean overlap between predicted and true regions), while ImageNet accuracy changed by half a point. <span class="source">(Oquab et al., 2023, Sec. 6.4, Table 3b)</span> The cost is that it inherits the conditions of both routes. The [CLS] loss still needs augmentations that leave the content unchanged, so the question of section 3A returns, and because the target is again made by the network being trained, collapse has to be prevented by the means of section 5C.</p>
+<p class="next">This is the last step on the map. The <a href="#summary">Summary</a> puts all the methods side by side.</p>
+</section>
+
+<!-- ANCHOR: new sections go directly above this line -->
+
+<!-- ============ 4. SUMMARY (always last; the table exists from the first chunk) ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<p>Read each row on its own terms; the table does not rank the methods.</p>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>What is compared or predicted</th><th>What stands against a trivial solution</th><th>Dependence on augmentation</th><th>Known cost or limit</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#s2">2</a> Rotation, inpainting</td><td>The rotation applied;<br>the missing pixels</td><td>The target comes from<br>the data, so a constant<br>output fails</td><td>not comparable:<br>altering the image is<br>the task itself</td><td>Features may be tied to<br>the task (CS231n slide<br>59)</td></tr>
+    <tr><td><a href="#s3A">3A</a> Bare agreement</td><td>Embeddings of two views</td><td>Nothing: a constant<br>output is optimal</td><td>Defines what the<br>features may forget</td><td>Collapse</td></tr>
+    <tr><td><a href="#s4A">4A</a> MoCo, SimCLR</td><td>One positive against<br>many negatives</td><td>Negatives, in the loss</td><td>Strong</td><td>Usually gains from many<br>negatives, though they<br>are not strictly<br>required (Cookbook<br>§3.5.1)</td></tr>
+    <tr><td><a href="#s5A">5A</a> CLIP</td><td>An image against<br>captions, and the<br>reverse</td><td>Negatives from the<br>batch, in the loss</td><td>Little: random crops<br>only</td><td>Needs paired text, 400<br>million pairs in the<br>paper</td></tr>
+    <tr><td><a href="#s4B">4B</a> Barlow Twins, VICReg</td><td>Two views, coordinate<br>by coordinate over a<br>batch</td><td>Terms on variance and<br>correlation, in the<br>loss</td><td>Strong (tested for<br>Barlow Twins, §4)</td><td>Gains from embeddings<br>wider than the<br>representation</td></tr>
+    <tr><td><a href="#s4C">4C</a> BYOL</td><td>The teacher's embedding<br>of the other view</td><td>Not in the loss:<br>predictor,<br>stop-gradient, EMA<br>teacher; the reason is<br>not settled</td><td>Strong, though its<br>paper reports a smaller<br>drop than SimCLR with<br>crops only</td><td>Protection depends on<br>training settings</td></tr>
+    <tr><td><a href="#s5C">5C</a> DINO</td><td>The teacher's softmax<br>distribution for<br>another view</td><td>Centering and<br>sharpening, with a<br>slowly changing teacher</td><td>Strong, including<br>multi-crop</td><td>The balance must be<br>tuned (Appendix D)</td></tr>
+    <tr><td><a href="#s3B">3B</a> BEiT</td><td>Discrete tokens of<br>hidden patches</td><td>Target from a frozen<br>tokenizer (our reading)</td><td>not verified: the paper<br>uses crops, flips and<br>color jitter, and we<br>did not find a test<br>without them</td><td>A separately trained<br>tokenizer</td></tr>
+    <tr><td><a href="#s3B">3B</a> MAE</td><td>Pixels of hidden<br>patches</td><td>Target fixed by the<br>data</td><td>Little: works with<br>crops only, or none</td><td>Features less linearly<br>separable (§4.3)</td></tr>
+    <tr><td><a href="#s6">6</a> iBOT, DINOv2</td><td>The teacher's<br>distribution for hidden<br>patches, and for the<br>whole image across<br>views</td><td>As in DINO; DINOv2 uses<br>Sinkhorn-Knopp<br>centering on the<br>teacher</td><td>Needed by the<br>whole-image loss</td><td>Needs the [CLS] loss to<br>work (iBOT Table 9);<br>DINOv2 relies on a<br>large curated dataset</td></tr>
+  </tbody>
+</table>
+</div>
+<!-- ANCHOR: wrap-up goes below this line when the map is finished:
+     h3 Unified view, or what separates the routes / h3 From the basics to real systems (dl.systems) /
+     h3 Common confusions / h3 What to read next -->
+<h3>Unified view, and where it stops</h3>
+<p>From step 3A on, every method trains a network so that its output for one input matches a target. The most useful question to ask of a new method is therefore where the target comes from. If the data or a frozen network supplies it (MAE, BEiT), collapse is not a concern. If the network being trained supplies it (all of route A, and step 6), something must prevent collapse, and that something is what distinguishes the methods. This way of organizing the field is our reading of the sources.</p>
+<p>Theory unifies only part of the picture. Contrastive and covariance-based criteria can be related algebraically and are equivalent under limited assumptions <span class="source">(<a href="https://arxiv.org/abs/2206.02574">Garrido et al., 2023</a>, abstract)</span>, and the contrastive loss itself can be read as two demands: positives close together, and all embeddings spread evenly over the sphere <span class="source">(<a href="https://arxiv.org/abs/2005.10242">Wang and Isola, 2020</a>, abstract)</span>. We found no comparable result in the overviews that also covers masked modeling. What separates the two routes is the bet: route A needs you to say which changes do not matter, route B needs hidden content to be predictable only through understanding.</p>
+<p>See <a href="https://arxiv.org/pdf/2011.10566#page=8">Fig. 3 of Chen and He (2020)</a>, the SimSiam paper: SimCLR, BYOL, SwAV and SimSiam drawn side by side. Compare which branch receives a gradient and which extra block each method has. <span class="source">(accessed 2026-12-24)</span></p>
+
+<h3>From the basics to real systems</h3>
+<dl class="systems">
+  <dt>Stable Diffusion</dt>
+  <dd>Uses only the text half of CLIP (<a href="#s5A">section 5A</a>), frozen. What it adds is a diffusion model, a separate kind of network that turns noise into an image step by step, and cross-attention layers through which that model reads the text embeddings. <span class="source">(<a href="https://github.com/CompVis/stable-diffusion">original release, README</a>; <a href="https://arxiv.org/abs/2112.10752">Rombach et al., 2022</a>, abstract; accessed 2026-12-24)</span></dd>
+  <dt>Segment Anything (SAM)</dt>
+  <dd>Starts its image encoder from MAE weights (<a href="#s3B">section 3B</a>). It adds an encoder for clicks and boxes, a light decoder that outputs the object outline, and supervised training on about one billion masks. Its authors say that most of its abilities come from that supervised stage, so MAE is a starting point here, not the whole explanation. <span class="source">(<a href="https://arxiv.org/abs/2304.02643">Kirillov et al., 2023</a>, §3 and Discussion; accessed 2026-12-24)</span></dd>
+  <dt>Depth Anything</dt>
+  <dd>Starts its encoder from DINOv2 weights (<a href="#s6">section 6</a>). It adds training on labelled depth images and on a large unlabelled set whose depth labels are produced by a teacher model, plus a loss that keeps its features close to those of a frozen DINOv2. <span class="source">(<a href="https://arxiv.org/abs/2401.10891">Yang et al., 2024</a>, §3; accessed 2026-12-24)</span></dd>
+  <dt>DINOv3</dt>
+  <dd>Its first training phase uses the objectives of <a href="#s6">section 6</a>: the DINO loss, the iBOT loss and the KoLeo term, with a network of 7 billion parameters. Long training of large models was found to degrade patch-level features. DINOv3 adds Gram anchoring against this: the table of similarities between all pairs of patches in the student is pulled toward that of an earlier teacher, whose patch features were still good. <span class="source">(<a href="https://arxiv.org/abs/2508.10104">Siméoni et al., 2025</a>, Eq. 1 and the section on Gram anchoring; accessed 2026-12-24)</span></dd>
+</dl>
+
+<h3>Common confusions</h3>
+<p><strong>"Contrastive learning cannot work without thousands of negatives."</strong> Many negatives help the original recipes, but with suitable tuning or small changes to the loss, small batches work too (<a href="#s4A">section 4A</a>).</p>
+<p><strong>"BYOL has no protection against collapse."</strong> Its loss has none. Its training does: the teacher is not updated along the gradient of the loss, and the predictor sits on one side only. That this is enough in practice is an observation, and the explanation is not settled (<a href="#s4C">section 4C</a>).</p>
+<p><strong>"The moving-average network does the same job in MoCo and in BYOL or DINO."</strong> The update rule is the same, the purpose is not. In MoCo it keeps the queued negatives consistent with each other; in BYOL and DINO it supplies the target that the student learns to match (sections <a href="#s4A">4A</a>, <a href="#s4C">4C</a>, <a href="#s5C">5C</a>).</p>
+<p><strong>"Masked modeling means predicting pixels."</strong> Only for MAE among the methods here. BEiT predicts tokens, I-JEPA predicts features, and iBOT predicts a teacher's distribution (sections <a href="#s3B">3B</a> and <a href="#s6">6</a>).</p>
+<p><strong>"A lower linear-probe score means worse features."</strong> It means the features are less linearly separable. MAE trails MoCo v3 with a linear probe and leads after fine-tuning (<a href="#s1">section 1</a>).</p>
+
+<h3>What to read next</h3>
+<p>In this order: <a href="https://arxiv.org/abs/1911.05722">MoCo</a> and <a href="https://arxiv.org/abs/2002.05709">SimCLR</a> for the contrastive idea, <a href="https://arxiv.org/abs/2006.07733">BYOL</a> for training without negatives, <a href="https://arxiv.org/abs/2104.14294">DINO</a>, then <a href="https://arxiv.org/abs/2111.06377">MAE</a> for the other route, and <a href="https://arxiv.org/abs/2111.07832">iBOT</a> and <a href="https://arxiv.org/abs/2304.07193">DINOv2</a> for the merger. <a href="https://arxiv.org/abs/2103.00020">CLIP</a> can be read any time after SimCLR. For practical advice on training your own model, use <a href="https://arxiv.org/abs/2304.12210">the Cookbook</a>, Section 3.</p>
+</section>
+
+<!-- Draws the roadmap map and builds the side contents list from the roadmap list. Keep it as it is. -->
+<script>
+/* Builds two things from what is already on the page, so the notes themselves need no extra markup:
+   1. the roadmap drawn as a map, from the nested list ol.roadmap;
+   2. a side table of contents that follows the reader.
+   The list is in reading order and is never reordered for the drawing. How the map reads it:
+   - a nested list holds the routes that split from its step; an item tagged alt starts a route,
+     and the items after it that are not tagged alt are that route's later steps;
+   - a route whose first item has class "side" stops where it ends;
+   - the steps after the nested list go on under the one route that is not "side";
+     if several routes are not "side" they join, and if all are "side" the steps go on from
+     the step where the routes split. */
+(function () {
+  'use strict';
+  var zh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
+  var road = document.querySelector('ol.roadmap');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function child(parent, sel) {
+    for (var i = 0; i < parent.children.length; i++) if (parent.children[i].matches(sel)) return parent.children[i];
+    return null;
+  }
+  function info(li) {
+    var title = child(li, '.rm-title'), num = child(li, '.rm-num'), relBox = child(li, '.rm-rel');
+    var sentence = '';
+    if (relBox) {
+      var copy = relBox.cloneNode(true), tag = child(copy, '.rel');
+      if (tag) copy.removeChild(tag);
+      sentence = copy.textContent.replace(/\s+/g, ' ').trim();
+    }
+    return {
+      done: li.classList.contains('done'), href: title ? title.getAttribute('href') : null,
+      num: num ? num.textContent.trim() : '', titleHTML: title ? title.innerHTML : '',
+      rel: relBox ? child(relBox, '.rel') : null, sentence: sentence, sub: child(li, 'ol'),
+      side: li.classList.contains('side')
+    };
+  }
+
+  /* ---------- 1. the roadmap as a map ---------- */
+  function makeNode(it) {
+    var linked = it.done && it.href;
+    var n = el(linked ? 'a' : 'div', 'rmap-node ' + (it.done ? 'done' : 'todo'));
+    if (linked) n.setAttribute('href', it.href);
+    if (it.rel) n.appendChild(it.rel.cloneNode(true));
+    n.appendChild(el('span', 'rmap-num', it.num));
+    var t = el('span', 'rmap-title');
+    t.innerHTML = it.titleHTML;
+    n.appendChild(t);
+    n.appendChild(el('span', 'rmap-state', it.done ? '\u25CF' : '\u25CB'));
+    if (it.sentence) n.title = it.sentence;
+    return n;
+  }
+  function newCol() { return { el: el('div', 'rmap-col'), blocks: [], side: false }; }
+  function addSteps(col, lis) { /* a column is a run of steps, top to bottom */
+    var cur = col.cont || col; /* the column the next step goes into */
+    lis.forEach(function (li) {
+      var it = info(li), n = makeNode(it);
+      cur.el.appendChild(n);
+      cur.blocks.push({ node: n });
+      if (it.sub) {
+        var f = makeFork(it.sub);
+        cur.el.appendChild(f.el);
+        cur.blocks.push(f);
+        var live = f.cols.filter(function (c) { return !c.side; });
+        if (live.length === 1) cur = live[0].cont; /* one route goes on: later steps continue under it */
+      }
+    });
+    col.cont = cur;
+    return col;
+  }
+  function makeFork(ol) { /* a fork is a row of columns, one per route */
+    var routes = [], r = null;
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li);
+      if (!r || (it.rel && it.rel.classList.contains('alt'))) { r = { lis: [], side: it.side }; routes.push(r); }
+      r.lis.push(li);
+    });
+    var f = { el: el('div', 'rmap-fork'), cols: [] };
+    routes.forEach(function (route) {
+      var c = addSteps(newCol(), route.lis);
+      c.side = route.side;
+      f.cols.push(c);
+      f.el.appendChild(c.el);
+    });
+    return f;
+  }
+  function liveOf(fork) { return fork.cols.filter(function (c) { return !c.side; }); }
+  function tails(col) { /* the steps a later step continues from */
+    var n = col.blocks.length, last = col.blocks[n - 1];
+    if (last.node) return [last.node];
+    var live = liveOf(last);
+    if (!live.length) return [col.blocks[n - 2].node]; /* every route stops: back to the step they split from */
+    return live.reduce(function (all, c) { return all.concat(tails(c)); }, []);
+  }
+  function edgesOf(col, out) {
+    col.blocks.forEach(function (b, i) {
+      var next = col.blocks[i + 1];
+      if (b.cols) b.cols.forEach(function (c) {
+        edgesOf(c, out);
+        if (c.side) tails(c).forEach(function (t) { out.push({ end: t }); });
+      });
+      if (!next) return;
+      if (b.node && next.node) out.push({ a: b.node, b: next.node });
+      else if (b.node) next.cols.forEach(function (c) { out.push({ a: b.node, b: c.blocks[0].node }); });
+      else if (!liveOf(b).length) out.push({ a: col.blocks[i - 1].node, b: next.node, around: b.el });
+      else liveOf(b).forEach(function (c) { tails(c).forEach(function (t) { out.push({ a: t, b: next.node, drop: b.el }); }); });
+    });
+    return out;
+  }
+  function draw(map, svg, edges) {
+    var box = map.getBoundingClientRect();
+    function at(n) {
+      var q = n.getBoundingClientRect();
+      return { l: q.left - box.left, t: q.top - box.top, b: q.bottom - box.top,
+               x: q.left + q.width / 2 - box.left, y: q.top + q.height / 2 - box.top };
+    }
+    function f(v) { return v.toFixed(1); }
+    var line = '" fill="none" stroke="currentColor" stroke-width="1.3"';
+    svg.setAttribute('width', map.scrollWidth);
+    svg.setAttribute('height', map.scrollHeight);
+    var paths = edges.map(function (e) {
+      if (e.end) { /* a side route stops: a short stem with a bar */
+        var s = at(e.end);
+        return '<path d="M' + f(s.x) + ' ' + f(s.b) + 'v9m-8 0h16' + line + '/>';
+      }
+      var a = at(e.a), b = at(e.b), tag = child(e.b, '.rel');
+      var y2 = (tag ? Math.min(at(tag).t, b.t) : b.t) - 2, d;
+      if (e.around) { /* no route goes on: leave the split step sideways and pass the branches on the left */
+        var g = at(e.around), xl = Math.min(g.l, a.l) - 16, yb = g.b + 14; /* below the bars that end the branches */
+        d = 'M' + f(a.l) + ' ' + f(a.y) + 'H' + f(xl + 10) + 'Q' + f(xl) + ' ' + f(a.y) + ' ' + f(xl) + ' ' + f(a.y + 10) +
+          'V' + f(yb - 10) + 'Q' + f(xl) + ' ' + f(yb) + ' ' + f(xl + 10) + ' ' + f(yb) + 'H' + f(b.x - 10) +
+          'Q' + f(b.x) + ' ' + f(yb) + ' ' + f(b.x) + ' ' + f(Math.min(yb + 10, y2)) + 'V' + f(y2);
+      } else {
+        var y1 = e.drop ? at(e.drop).b : a.b; /* a joining route first drops to the bottom of the fork */
+        d = 'M' + f(a.x) + ' ' + f(a.b) + 'L' + f(a.x) + ' ' + f(y1) +
+          'C' + f(a.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f(y2);
+      }
+      return '<path d="' + d + line + ' marker-end="url(#rmap-arrow)"/>';
+    });
+    svg.innerHTML = '<defs><marker id="rmap-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+      '<path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>' + paths.join('');
+  }
+  if (road && road.children.length) {
+    var trunk = addSteps(newCol(), Array.prototype.slice.call(road.children));
+    var fig = el('div', 'rmap-fig'), scroll = el('div', 'rmap-scroll'), map = el('div', 'rmap');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rmap-edges');
+    svg.setAttribute('aria-hidden', 'true');
+    map.setAttribute('role', 'group');
+    map.setAttribute('aria-label', zh ? '路线图' : 'Roadmap');
+    map.appendChild(svg);
+    map.appendChild(trunk.el);
+    scroll.appendChild(map);
+    fig.appendChild(scroll);
+    fig.appendChild(el('p', 'source rmap-legend', zh
+      ? '\u25CF 已写　\u25CB 未写　箭头末端的标签是这一步与上一步的关系；末端带短横线的路线到此为止。完整说明见下面的列表。'
+      : '\u25CF written  \u25CB upcoming. The tag at the end of each arrow is the relation to the step before; a route that ends in a short bar stops there. The list below has the full sentences.'));
+    road.parentNode.insertBefore(fig, road);
+    var edges = edgesOf(trunk, []);
+    var redraw = function () { draw(map, svg, edges); };
+    redraw();
+    if (window.ResizeObserver) { /* fonts and math change the box sizes after load */
+      var ro = new ResizeObserver(redraw);
+      ro.observe(map);
+      Array.prototype.forEach.call(map.querySelectorAll('.rmap-node'), function (n) { ro.observe(n); });
+    }
+    window.addEventListener('resize', redraw);
+    window.addEventListener('load', redraw);
+  }
+
+  /* ---------- 2. the side table of contents ---------- */
+  var nav = el('nav', 'toc'), top = el('ol'), targets = [];
+  nav.setAttribute('aria-label', zh ? '目录' : 'Contents');
+  nav.appendChild(el('p', 'toc-head', zh ? '目录' : 'Contents'));
+  nav.appendChild(top);
+  function entry(href, num, html, linked) {
+    var li = el('li'), a = el(linked ? 'a' : 'span', linked ? '' : 'todo');
+    if (linked) { a.setAttribute('href', href); targets.push(a); }
+    if (num) a.appendChild(el('span', 'toc-num', num));
+    var t = el('span');
+    t.innerHTML = html;
+    a.appendChild(t);
+    li.appendChild(a);
+    return li;
+  }
+  function heading(id) {
+    var h = document.querySelector('#' + id + ' > h2');
+    if (h) top.appendChild(entry('#' + id, '', h.innerHTML, true));
+  }
+  function steps(ol, into) {
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li), e = entry(it.href, it.num, it.titleHTML, it.done && !!it.href);
+      into.appendChild(e);
+      if (it.sub) { var sub = el('ol'); e.appendChild(sub); steps(it.sub, sub); }
+    });
+  }
+  heading('roadmap');
+  heading('notation');
+  if (road) steps(road, top);
+  heading('summary');
+  document.body.appendChild(nav);
+
+  var btn = el('button', 'toc-toggle', zh ? '目录' : 'Contents');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  function setOpen(open) {
+    document.body.classList.toggle('toc-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function () { setOpen(!document.body.classList.contains('toc-open')); });
+  var clicked = null; /* the entry just clicked: near the end of the page the scroll cannot bring its section to the top */
+  nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { clicked = a; setOpen(false); } });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { clicked = null; }, { passive: true }); });
+  document.body.appendChild(btn);
+
+  var waiting = false;
+  function spy() { /* mark the entry of the section being read */
+    waiting = false;
+    if (!targets.length) return;
+    var line = Math.min(160, window.innerHeight * 0.3), current = null, best = -Infinity;
+    var first = null, firstTop = Infinity, last = null, lastTop = -Infinity;
+    targets.forEach(function (a) { /* by position on the page, so the order of the list does not matter */
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (!t) return;
+      var y = t.getBoundingClientRect().top;
+      if (y <= line && y > best) { best = y; current = a; }
+      if (y < firstTop) { firstTop = y; first = a; }
+      if (y > lastTop) { lastTop = y; last = a; }
+    });
+    if (!current) current = first;
+    if (!current) return;
+    if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) {
+      var c = clicked && document.getElementById(clicked.getAttribute('href').slice(1));
+      current = c && c.getBoundingClientRect().top < window.innerHeight ? clicked : last;
+    }
+    targets.forEach(function (a) { a.classList.toggle('active', a === current); });
+    var r = current.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top) nav.scrollTop -= n.top - r.top + 16;
+    else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 16;
+  }
+  window.addEventListener('scroll', function () {
+    if (!waiting) { waiting = true; window.requestAnimationFrame(spy); }
+  }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Models</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+pre code { font-size: 88%; } /* quoted real code has long lines: about 95 characters fit */
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre { break-inside: avoid; } }
+:root { color-scheme: light; }
+
+/* ---- side table of contents (built by the script at the end of the page) ---- */
+nav.toc {
+  position: fixed; top: 2rem; left: max(1rem, calc(50% - 23rem - 15rem));
+  width: 12.5rem; max-height: calc(100vh - 4rem); overflow-y: auto;
+  font-size: 0.85rem; line-height: 1.45; color: #555;
+}
+nav.toc .toc-head { margin: 0 0 0.5em 0.6rem; font-weight: bold; color: #222; letter-spacing: 0.06em; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc ol ol { margin-left: 1.1rem; border-left: 1px solid #d0d0d0; }
+nav.toc li { margin: 0; }
+nav.toc li::before { content: none; }
+nav.toc a, nav.toc span.todo {
+  display: block; padding: 0.24em 0.3em 0.24em 0.6rem; border-left: 2px solid transparent;
+  color: inherit; text-decoration: none;
+}
+nav.toc a:hover { color: #000; text-decoration: underline; }
+nav.toc a.active { color: #000; font-weight: bold; border-left-color: #333; }
+nav.toc span.todo { color: #aaa; }
+nav.toc .toc-num { display: inline-block; min-width: 1.9em; }
+.toc-toggle { display: none; }
+/* the list stays on the left at every width; only its size changes */
+@media (max-width: 78rem) { /* no room in the margin: the text moves right to make space */
+  body { margin-left: 14.5rem; margin-right: 1rem; }
+  nav.toc { left: 1rem; }
+}
+@media (max-width: 50rem) { /* a narrow window, such as half a screen: a slimmer list */
+  body { margin-left: 10.6rem; margin-right: 0.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+  nav.toc { left: 0.5rem; width: 9.8rem; font-size: 0.8rem; }
+  nav.toc ol ol { margin-left: 0.8rem; }
+}
+@media (max-width: 40rem) { /* too narrow for both: the list opens from a button, still on the left */
+  body { margin-left: auto; margin-right: auto; }
+  nav.toc {
+    display: none; left: 0.8rem; top: 3.2rem; width: min(18rem, 80vw); padding: 0.8rem 0.6rem; font-size: 0.85rem;
+    background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); z-index: 20;
+  }
+  body.toc-open nav.toc { display: block; }
+  .toc-toggle {
+    display: block; position: fixed; top: 0.7rem; left: 0.8rem; z-index: 21; font: inherit; font-size: 0.85rem;
+    padding: 0.25em 0.8em; color: #222; background: #fff; border: 1px solid #999; border-radius: 3px; cursor: pointer;
+  }
+}
+
+/* ---- roadmap drawn as a map (built by the script from ol.roadmap) ---- */
+.rmap-fig { margin: 1.6em 0 1.4em; }
+.rmap-scroll { overflow-x: auto; padding: 1rem 0 0.5rem; }
+.rmap { position: relative; display: flex; justify-content: center; min-width: min-content; padding: 0 1.6rem; }
+.rmap svg.rmap-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: #777; }
+.rmap-col { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+.rmap-fork { display: flex; align-items: flex-start; justify-content: center; gap: 1.5rem; }
+.rmap-node {
+  position: relative; z-index: 1; display: block; box-sizing: border-box; width: 12.5rem;
+  padding: 0.8em 0.7em 0.6em; text-align: center; font-size: 0.95rem; line-height: 1.4;
+  color: #111; background: #fff; border: 1.5px solid #333; border-radius: 4px; text-decoration: none;
+}
+a.rmap-node:hover { background: #f1f1ec; }
+.rmap-node.todo { color: #999; background: #fcfcfb; border: 1.5px dashed #aaa; }
+.rmap-node .rmap-num { font-weight: bold; margin-right: 0.45em; }
+.rmap-node .rmap-state { margin-left: 0.35em; }
+.rmap-node.done .rmap-state { color: #2a6f4e; }
+.rmap-node .rel { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); margin: 0; background: #fff; }
+p.rmap-legend { margin: 0.2em 0 0; text-align: center; }
+@media (max-width: 50rem) { .rmap-node { width: 10.4rem; font-size: 0.9rem; } .rmap-fork { gap: 1rem; } }
+
+@media print {
+  nav.toc, .toc-toggle { display: none !important; }
+  body { margin-left: auto; margin-right: auto; }
+  .rmap-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<h1>World Models</h1>
+<p class="author">Started 24 December 2026</p>
+
+<!-- ============ 1. ROADMAP (always first; update with every chunk) ============ -->
+<section id="roadmap">
+<h2>Roadmap</h2>
+<p>The field is after one ability: before acting, an agent should be able to predict what would happen if it took a given action, and use that prediction to choose. A learned model that makes such predictions is a world model.</p>
+<ol class="roadmap">
+  <li class="done"><span class="rm-num">1</span> <a class="rm-title" href="#s1">Action-conditioned environment models</a>
+    <span class="rm-rel"><span class="rel">prereq</span>Defines the basic object: a predictor of what follows from an action. Routes A to D build on it; step 5 loosens it, because there the future is often predicted from an instruction instead of an action. <span class="source">(Ding et al., Sec. 3.1.1; Li et al., Sec. II-B; Moerland et al., Sec. 4)</span></span></li>
+  <li class="done"><span class="rm-num">2</span> <a class="rm-title" href="#s2">Making decisions with a model</a>
+    <span class="rm-rel"><span class="rel">prereq</span>The two basic ways to turn predictions into actions, and the errors both suffer from. Routes A to C and the agents of route D use them; an interactive simulator such as Genie leaves the choice of actions to its user, and in step 5 the model can also produce the actions itself. <span class="source">(Moerland et al., Sec. 4.6 and 5; Zidan et al., Sec. 5.1)</span></span></li>
+  <li class="done"><span class="rm-num">3</span> <a class="rm-title" href="#s3">What to predict: the observation or a latent state</a>
+    <span class="rm-rel"><span class="rel">prereq</span>With images, step 1 leaves a choice: compress the observation into a latent state and predict that, or still predict the observation itself. The routes split here. A, B and C take the first option and differ in what the state must be able to predict; D takes the second, 4D-1 by turning frames into tokens first and 4D-2 directly in pixels. <span class="source">(Moerland et al., Sec. 4.7; Ding et al., Sec. 2.1 and 3.1.1; Zidan et al., Sec. 3.1.1 to 3.1.4; the split question is this note's own reading)</span></span>
+    <ol>
+      <li class="done side"><span class="rm-num">4A-1</span> <a class="rm-title" href="#s4A1">RSSM and PlaNet</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Route A: the state must be able to reconstruct the observation. Its state has a deterministic part for memory and a random part for several possible futures. <span class="source">(Zhang et al., Sec. III-A; Long et al., Sec. 5.1; Zidan et al., Sec. 3.1.2)</span></span></li>
+      <li class="done"><span class="rm-num">4A-2</span> <a class="rm-title" href="#s4A2">Dreamer: learning behaviour in imagination</a>
+        <span class="rm-rel"><span class="rel fix">fix</span>Fixes a limitation of PlaNet: a planner that counts reward only up to a fixed horizon is shortsighted; Dreamer learns a value function and a policy instead. <span class="source">(Zhang et al., Sec. III-A; the limitation is stated in the introduction of the Dreamer paper)</span></span></li>
+      <li class="done side"><span class="rm-num">4B</span> <a class="rm-title" href="#s4B">Decision-relevant models: MuZero and TD-MPC2</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Route B: the state is shaped by what decisions need (reward, value, policy) and does not have to redraw the observation. MuZero relies on these signals alone; TD-MPC2 also predicts the encoding of the next observation, which brings it close to route C. The cost is dependence on the task's reward. <span class="source">(Moerland et al., Sec. 6.1, and Zhang et al., Sec. III-A, for MuZero; <a href="https://arxiv.org/abs/2310.16828">Hansen et al., 2023</a>, Eq. 3, for TD-MPC2)</span></span></li>
+      <li class="done"><span class="rm-num">4C</span> <a class="rm-title" href="#s4C">Predicting representations: JEPA</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Route C: the state has to predict the representation of future observations, with neither pixels nor rewards. It bets on self-supervision and must prevent collapse. <span class="source">(Long et al., Sec. 5.1; Zhang et al., Sec. III-A; Zidan et al., Sec. 3.1.4)</span></span></li>
+      <li class="done"><span class="rm-num">4D-1</span> <a class="rm-title" href="#s4D1">Generating tokens: IRIS and Genie</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Route D, first form: the future observation itself is the product. Frames become discrete tokens, predicted as a language model predicts words. <span class="source">(Long et al., Sec. 5.1; Zidan et al., Sec. 3.1.3)</span></span></li>
+      <li class="done"><span class="rm-num">4D-2</span> <a class="rm-title" href="#s4D2">Generating frames by diffusion: DIAMOND</a>
+        <span class="rm-rel"><span class="rel alt">alt</span>Route D, second form, an alternative to 4D-1: frames are generated by gradual denoising, which avoids discretisation and pays with iterative sampling. <span class="source">(Long et al., Sec. 5.1; Zhang et al., Sec. III-A)</span></span></li>
+    </ol>
+  </li>
+  <li class="done"><span class="rm-num">5</span> <a class="rm-title" href="#s5">World action models</a>
+    <span class="rm-rel"><span class="rel">combine</span>Combines one model that predicts the future with a robot policy that maps image and instruction directly to an action (a vision-language-action model, introduced in this section), so that the prediction directly helps produce the action. The predictor usually comes from 4D-1 or 4D-2 and sometimes from 4C; any one of them is enough, they are not merged with each other. <span class="source">(Lu et al., Sec. II-C; Shen et al., Sec. 2.3, 3 and 4.4.3)</span></span></li>
+</ol>
+<p class="source">Overviews used, all accessed 2026-12-24 and read in the sections cited, not in full: <a href="https://arxiv.org/abs/2006.16712">Moerland et al. (2020)</a>; <a href="https://arxiv.org/abs/2411.14499">Ding et al. (2024)</a>; <a href="https://arxiv.org/abs/2507.00917">Long et al. (2025)</a>; <a href="https://arxiv.org/abs/2510.16732">Li et al. (2025)</a>; <a href="https://arxiv.org/abs/2511.02097">Zhang et al. (2025)</a>; <a href="https://arxiv.org/abs/2606.00133">Zidan et al. (2026)</a>; and for step 5 <a href="https://arxiv.org/abs/2606.20781">Shen et al. (2026)</a> and <a href="https://arxiv.org/abs/2609.16074">Lu et al. (2026)</a>. They divide the field differently. Zhang et al. put RSSM, JEPA and MuZero into one class, latent dynamics, next to video generation and implicit modelling; Long et al. divide by architecture; Ding et al. use two branches, implicit representation and future prediction; Li et al. use three axes and no routes. Setting the routes A to D side by side is this note's synthesis, closest to Zhang et al. and Long et al. The routes are groups made for learning, sorted by what the model's prediction has to deliver: a state from which the observation can be rebuilt, the quantities a decision needs, the representation of the future, or the future observation itself. The groups can overlap: TD-MPC2 spans B and C, and IRIS trains its policy in imagination as route A does. Other dimensions, such as the form of the state and of the dynamics, are listed separately in the table of the summary. One conflict: Zidan et al. (Sec. 5.1.1) list PlaNet among methods that learn a policy in imagination, while the PlaNet paper plans online and uses no policy network; these notes follow the paper.</p>
+
+<h3>Where this is used</h3>
+<dl class="systems">
+  <dt>DreamerV3 (route A)</dt>
+  <dd>One reinforcement-learning agent that handles more than 150 tasks with a single configuration and collects diamonds in Minecraft without human data. <span class="source">(<a href="https://arxiv.org/abs/2301.04104">Hafner et al., 2023</a>; Nature version April 2025)</span></dd>
+  <dt>V-JEPA 2 (route C)</dt>
+  <dd>A video model by Meta whose action-conditioned version plans robot-arm movements towards a goal image. <span class="source">(<a href="https://arxiv.org/abs/2506.09985">Assran et al., 2025</a>)</span></dd>
+  <dt>Genie 3 (route D)</dt>
+  <dd>A Google DeepMind model that turns a text prompt into a world the user can walk through in real time. <span class="source">(<a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/">DeepMind, 5 August 2025</a>)</span></dd>
+  <dt>NVIDIA Cosmos 3 (route D and step 5)</dt>
+  <dd>An open model for robots and vehicles that generates video of physical scenes and also predicts actions. <span class="source">(<a href="https://nvidianews.nvidia.com/news/nvidia-launches-cosmos-3-the-open-frontier-foundation-model-for-physical-ai">NVIDIA, 31 May 2026</a>)</span></dd>
+</dl>
+</section>
+
+<!-- ============ 2. NOTATION ============ -->
+<section id="notation">
+<h2>Notation</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>\(t,\ k\)</td><td>environment time step; number of steps ahead inside an imagined rollout</td></tr>
+    <tr><td>\(s_t\)</td><td>true state of the environment, never seen by the agent</td></tr>
+    <tr><td>\(o_t\)</td><td>observation, usually an image</td></tr>
+    <tr><td>\(a_t,\ r_t\)</td><td>action; reward received after it</td></tr>
+    <tr><td>\(\gamma,\ H\)</td><td>discount factor; planning or imagination horizon</td></tr>
+    <tr><td>\(J_t\)</td><td>return: discounted sum of rewards from step \(t\) on</td></tr>
+    <tr><td>\(z_t\)</td><td>learned latent state; in RSSM-type models, its stochastic part</td></tr>
+    <tr><td>\(h_t\)</td><td>deterministic recurrent memory; the RSSM latent state is the pair \((h_t, z_t)\)</td></tr>
+    <tr><td>\(z_t^i,\ i=1,\dots,N\)</td><td>in token models, the \(i\)-th of the \(N\) discrete tokens of frame \(t\)</td></tr>
+    <tr><td>\(\hat{\ \ }\)</td><td>a hat marks a prediction of the model</td></tr>
+    <tr><td>\(\mathrm{enc}_\theta,\ \mathrm{dec}_\theta\)</td><td>encoder from \(o\) to \(z\); decoder from \(z\) to \(o\)</td></tr>
+    <tr><td>\(p_\theta(z_{t+1}\mid z_t,a_t)\)</td><td>learned dynamics, also called the prior: it has no access to \(o_{t+1}\); written \(f_\theta\) when deterministic</td></tr>
+    <tr><td>\(q_\theta(z_t\mid \cdot, o_t)\)</td><td>latent state inferred with the observation at hand, also called the posterior</td></tr>
+    <tr><td>\(\theta,\ \bar\theta\)</td><td>all parameters of the world model; a slowly moving copy of them</td></tr>
+    <tr><td>\(\pi_\phi(a\mid z),\ V_\psi(z),\ Q_\psi(z,a)\)</td><td>policy (actor); state value and action value (critic)</td></tr>
+    <tr><td>\(o_g,\ z_g\)</td><td>goal observation; its encoding</td></tr>
+    <tr><td>\(u_t\)</td><td>latent action inferred from video</td></tr>
+    <tr><td>\(\ell\)</td><td>language instruction</td></tr>
+    <tr><td>\(\sigma,\ o^\sigma,\ D_\theta\)</td><td>noise level; observation with noise of that level; denoiser</td></tr>
+    <tr><td>\(\tau\)</td><td>flow time, from 0 (pure noise) to 1 (clean data); used only in section 5</td></tr>
+    <tr><td>\(\mathrm{sg}(\cdot)\)</td><td>stop-gradient: the value is used, but no gradient passes through it</td></tr>
+    <tr><td>\(L,\ \mathrm{KL}[\cdot\,\|\,\cdot]\)</td><td>loss; Kullback-Leibler divergence</td></tr>
+    <tr><td>\(\lambda\)</td><td>a weight whose role is stated in the section that uses it</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Symbols that appear in one section only are defined there.</p>
+</section>
+
+<!-- ============ 3. SECTIONS (one per map step, in map order) ============ -->
+<section id="s1">
+<h2>1. Action-conditioned environment models</h2>
+<p class="where">This is the starting point of the map. Routes A to D learn versions of the object defined here, and differ in what the model predicts and what it is trained on. Section 5 loosens the definition: there the future is often predicted from an instruction instead of an action.</p>
+<p>A molecular dynamics code already contains a model of this kind: given the positions and velocities of all atoms, the interatomic potential and the integrator return the next configuration. A world model plays the same role for an agent, with three differences. Nobody writes down the equations of motion, so the rule must be learned from recorded data. The rule takes one more input, the action the agent chooses, because the question is always what happens <em>if I do this</em>. And the agent usually cannot see the full state, only an observation of it, such as a camera image.</p>
+<p>These pieces have standard names. At each step \(t\) the environment is in a state \(s_t\); the agent sees an observation \(o_t\), takes an action \(a_t\), and receives a reward \(r_t\), a number saying how well things went. When \(s_t\) is visible the setting is called a Markov decision process; when only \(o_t\) is visible it is partially observable.</p>
+<div class="definition">An <strong>environment model</strong> is a predictor of the next state (and usually the reward) given the current state and an action. A <strong>world model</strong> in these notes is such a predictor learned from data.</div>
+<p>What the agent wants is a large return, the discounted sum of future rewards:</p>
+$$ J_t = \sum_{k \ge 0} \gamma^k\, r_{t+k} $$
+<p>Rewards further away count less when \(\gamma \lt 1\). <span class="source">(<a href="https://arxiv.org/abs/2006.16712">Moerland et al., 2020</a>, Sec. 2, infinite-horizon case)</span> Learning the model itself is ordinary supervised learning on recorded transitions. In its simplest form, with a visible state and a deterministic network \(f_\theta\), it minimises the one-step squared error:</p>
+$$ \min_\theta\ \mathbb E\left[\, \lVert s_{t+1} - f_\theta(s_t, a_t) \rVert_2^2 \,\right] $$
+<p>The network is asked to land as close as possible to the state that really came next. <span class="source">(<a href="https://arxiv.org/abs/2411.14499">Ding et al., 2024</a>, Eq. 1)</span></p>
+<p>This loss hides a problem that returns later in these notes. If the same state and action can lead to several outcomes, the squared error is smallest at their average, and the average may be a state that never occurs: a ball that goes left or right is predicted to go straight on. The remedy is to predict a distribution \(p_\theta(s_{t+1}\mid s_t,a_t)\) and draw from it. <span class="source">(Moerland et al., Sec. 4.2)</span> See <a href="https://arxiv.org/pdf/2006.16712">Fig. 3 of Moerland et al.</a>, whose caption describes such a distribution with two or more peaks and the mean that squared-error training would return.</p>
+<p>Partial observability is a different matter. It is not noise in the world but missing information, and it can be reduced by remembering: what is behind the agent now may have been in view a moment ago. <span class="source">(Moerland et al., Sec. 4.4)</span> A practical world model therefore needs both a way to express several futures and a memory.</p>
+<p>This step gives a clear learning problem that needs only recorded interaction. It leaves open how to act on the predictions, and how to make them when \(o_t\) is an image.</p>
+<p class="next">Next, step 2 takes the model as given and asks how predictions become decisions. The difficulty with images waits until step 3.</p>
+</section>
+
+<section id="s2">
+<h2>2. Making decisions with a model</h2>
+<p class="where">Section 1 defined a model that predicts the outcome of an action. This prerequisite explains the two basic ways to use such a model. Routes A to C and the agents of route D rely on them. Two later cases differ: an interactive simulator such as Genie (section 4D-1) leaves the choice of actions to its user, and in section 5 the model can also produce the actions itself.</p>
+<p>The first way is to think before each move: propose many action sequences, let the model play each one out, and take the first action of the best. The second way is to practise in advance: let a policy, a network that maps states to actions, train on trajectories the model imagines, and then act without any search. The first spends computation at decision time, the second during training.</p>
+<p>The first way is called model-predictive control (MPC). At step \(t\) it looks for</p>
+$$ \max_{a_{t:t+H}}\ \mathbb E\left[\, \sum_{k=0}^{H} r_{t+k} \right], \qquad s_{t+k+1} \sim p_\theta(\cdot \mid s_{t+k}, a_{t+k}) $$
+<p>The best plan is the one whose imagined rewards over the next \(H\) steps add up to the most. <span class="source">(Ding et al., Eq. 3; their horizon is \(\tau\))</span> Only the first action is carried out; then the agent looks again and plans afresh. A common way to search is the cross-entropy method (CEM): draw many action sequences from a Gaussian, score each one in the model, refit the Gaussian to the best few, and repeat. It needs no gradients. <span class="source">(<a href="https://arxiv.org/abs/1811.04551">Hafner et al., 2019</a>, Sec. 2, planning algorithm)</span></p>
+<pre><code>for i in range(self.num_iterations):
+    population = self._sample_population(mu, dispersion, population)
+    values = obj_fun(population)
+
+    if callback is not None:
+        callback(population, values, i)
+
+    # filter out NaN values
+    values[values.isnan()] = -1e-10
+    best_values, elite_idx = values.topk(self.elite_num)
+    elite = population[elite_idx]
+
+    mu, dispersion = self._update_population_params(elite, mu, dispersion)</code></pre>
+<p class="source">Source: <a href="https://github.com/facebookresearch/mbrl-lib/blob/3f93cccfc8d635f74e335a2f07aab6e9a48fc021/mbrl/planning/trajectory_opt.py#L170-L182">facebookresearch/mbrl-lib, mbrl/planning/trajectory_opt.py, lines 170 to 182</a>, commit 3f93cccfc8d635f74e335a2f07aab6e9a48fc021 (widely used library, MIT license).</p>
+<p><code>population</code> holds the candidate sequences \(a_{t:t+H}\), and <code>obj_fun</code> plays them out in the world model and returns the summed reward of the formula above. In the library this loop is called again at every environment step, and the previous plan, shifted by one step, is the starting mean, so that the search does not begin from nothing each time.</p>
+<p>The second way needs one more idea. The value \(V(s)\) of a state is the return to be expected from it under the current policy, so it summarises everything beyond the point where a rollout stops. <span class="source">(Moerland et al., Eq. 1, give the same definition for a state and first action, \(Q\))</span> A method that trains a policy (the actor) together with a value function (the critic) is called actor-critic; the critic learns to predict returns and the actor learns to choose actions the critic rates highly. With a world model, both can train on imagined rollouts, which is often called background planning. <span class="source">(<a href="https://arxiv.org/abs/2606.00133">Zidan et al., 2026</a>, Sec. 5.1.1 and 5.1.2)</span></p>
+<p>Both ways inherit two weaknesses. The first is compounding error. A rollout feeds each prediction back in as the next input, so a small error moves the state slightly away from the training data, where the next prediction is worse. It is the same effect that lets a simulation with a machine-learned potential drift into configurations the potential was never fitted to, after which the forces can no longer be trusted. The second is objective mismatch: the model is trained to predict well, but it is judged by how well the agent acts, and an improvement in the first need not improve the second. <span class="source">(Zidan et al., Sec. 5.1.4; Moerland et al., Sec. 4.6)</span></p>
+<p>Planning at decision time adapts to new situations and new goals but is slow at every step. A trained policy acts quickly but fixes its behaviour in advance. In both cases a search over actions also acts as a search for the model's mistakes: an action sequence that looks excellent only because the model is wrong will be preferred. Section 3 shows a measured case.</p>
+<p class="next">Next, step 3 returns to the open problem of section 1. Planning needs thousands of rollouts, and with images each predicted step is a full frame.</p>
+</section>
+
+<section id="s3">
+<h2>3. What to predict: the observation or a latent state</h2>
+<p class="where">This step is the last shared prerequisite. Section 1 left open what the model should predict when the observation is an image. Predicting it directly means predicting every pixel at every step of every rollout, although most pixels do not matter for the decision. One option is to compress the image into a latent state and predict that; the other is to accept the cost and predict the observation itself. This section explains the first option, called latent dynamics, because routes A to C are built on it and because section 4D-1 and much of section 5 reuse its encoder and decoder. The two options are weighed against each other at the end.</p>
+<p>The idea is familiar from coarse-graining. To follow grain growth one does not track every atom; one keeps a few fields or boundary positions and evolves those. The reduced description is far smaller, and a good choice keeps what governs the evolution. Latent dynamics does the same with a learned description: a network compresses each observation into a short vector \(z_t\), and the model predicts the next vector, not the next image. The analogy ends at one point. In coarse-graining a person chooses the variables from physical insight, while here they are learned, so something must tell the network which information to keep. That something is what separates routes A, B and C.</p>
+<p>The model then has three parts:</p>
+$$ z_t = \mathrm{enc}_\theta(o_t), \qquad \hat z_{t+1} = f_\theta(z_t, a_t), \qquad \hat o_{t+1} = \mathrm{dec}_\theta(\hat z_{t+1}) $$
+<p>The encoder compresses, the dynamics moves forward in the compressed space, and the decoder turns a state back into an observation. A rollout uses only the middle part, which is what makes it cheap. <span class="source">(Moerland et al., Sec. 4.7, written there with the state in place of \(o\))</span></p>
+<p>The work that made the term popular, <em>World Models</em> by Ha and Schmidhuber, builds these parts one after the other. Its encoder and decoder form a variational autoencoder (VAE). An ordinary autoencoder maps an image to a point and back. A VAE maps it to a small Gaussian cloud \(q_\theta(z\mid o)\), draws a point from the cloud, and reconstructs the image from that point. It is trained to maximise a lower bound on the log-likelihood of the data, the evidence lower bound (ELBO):</p>
+$$ \log p_\theta(o) \ \ge\ \mathbb E_{q_\theta(z\mid o)}\big[\log p_\theta(o\mid z)\big] \;-\; \mathrm{KL}\big[\,q_\theta(z\mid o)\,\big\|\,p(z)\,\big] $$
+<p>The first term rewards a faithful reconstruction; the second keeps the clouds close to a fixed standard Gaussian \(p(z)\), so that the latent space has no holes from which a sampled point would decode to nonsense. <span class="source">(<a href="https://arxiv.org/abs/1312.6114">Kingma and Welling, 2013</a>, Eq. 3; their \(x\) is our \(o\), and they write the encoder parameters separately as \(\phi\))</span> The Kullback-Leibler divergence \(\mathrm{KL}[q\,\|\,p]\) measures how far a distribution \(q\) is from \(p\); it is never negative and is zero only when they agree. Physically, if \(p\) is the Boltzmann distribution of a system, \(k_BT\,\mathrm{KL}[q\,\|\,p]\) is the excess of the variational free energy of \(q\) over the true one, so the ELBO is a variational free-energy bound with the sign reversed.</p>
+<p>With the VAE fixed, a recurrent network with memory \(h_t\) learns the dynamics \(p_\theta(z_{t+1}\mid z_t,a_t,h_t)\). Because several futures are possible (section 1), its output is not one vector but a mixture of Gaussians, and the training loss is the negative log-probability of the \(z_{t+1}\) that really occurred. Finally a very small linear controller maps \((z_t,h_t)\) to an action. <span class="source">(<a href="https://arxiv.org/abs/1803.10122">Ha and Schmidhuber, 2018</a>, Sec. 2.1 to 2.3 and Eq. 1)</span></p>
+<pre><code>def tf_lognormal(y, mean, logstd):
+  return -0.5 * ((y - mean) / tf.exp(logstd)) ** 2 - logstd - logSqrtTwoPI
+
+def get_lossfunc(logmix, mean, logstd, y):
+  v = logmix + tf_lognormal(y, mean, logstd)
+  v = tf.reduce_logsumexp(v, 1, keepdims=True)
+  return -tf.reduce_mean(v)
+
+def get_mdn_coef(output):
+  logmix, mean, logstd = tf.split(output, 3, 1)
+  logmix = logmix - tf.reduce_logsumexp(logmix, 1, keepdims=True)
+  return logmix, mean, logstd</code></pre>
+<p class="source">Source: <a href="https://github.com/hardmaru/WorldModelsExperiments/blob/fd982b9691a941b52c6addbde29bc801ca6202c8/doomrnn/doomrnn.py#L373-L384">hardmaru/WorldModelsExperiments, doomrnn/doomrnn.py, lines 373 to 384</a>, commit fd982b9691a941b52c6addbde29bc801ca6202c8 (official implementation, MIT license).</p>
+<p><code>y</code> is one component of the true \(z_{t+1}\), and <code>logmix</code>, <code>mean</code> and <code>logstd</code> describe the mixture predicted from \((z_t,a_t,h_t)\). Around these lines the code flattens all components of \(z\), because each has its own mixture, and adds a second loss for the probability that the episode ends, which the imagined game needs to know when the player has died.</p>
+<figure class="narrow">
+  <img src="https://worldmodels.github.io/assets/world_model_schematic.svg" alt="Flow diagram: observation into the VAE, z into the MDN-RNN and the controller, h into the controller, action back to the environment">
+  <figcaption>Follow \(z\) and \(h\): the controller C sees only these two, never the image. The box "world model" holds the encoder (V) and the dynamics (M). The diagram writes \(z\) and \(h\) without the time index. <span class="source">(Ha and Schmidhuber, 2018, flow diagram of the agent model, <a href="https://worldmodels.github.io/">interactive article</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>In one of their two experiments the controller was trained entirely inside the learned model of a video game and then moved to the real game, where it worked. The same experiment measures the danger named in section 2. The randomness of the learned model can be turned up or down with a temperature setting. At a low temperature of 0.10 the controller scored 2086 in imagination but only 193 in the real game, about the level of a random policy (210), because it had learned to exploit the model's errors; at 1.15 it scored 918 in imagination and 1092 in the real game. <span class="source">(Ha and Schmidhuber, 2018, Sec. 4 and Table 2)</span></p>
+<p>What this design leaves open is that the encoder is trained before, and separately from, the dynamics. It keeps whatever helps to redraw the image, whether or not that is predictable or useful. Training encoder and dynamics together removes the separation but raises a new danger: if the only demand is that \(\hat z_{t+1}\) match \(z_{t+1}\), the encoder can map every image to the same vector, and the prediction is perfect and worthless. This is called collapse. Some further signal has to tie the state to the world.</p>
+<p>The routes split here, first on what is predicted. Routes A, B and C predict a latent state, and differ in what that state must be able to predict in turn, which is the signal that ties it to the world. Route A asks it to reconstruct the observation. Route B asks it to predict what decisions need: reward, value and policy. Route C asks it to predict the representation of future observations and prevents collapse by other means. Route D takes the other option and makes the future observation itself the product: section 4D-1 first turns each frame into tokens with a learned encoder, while section 4D-2 generates pixels directly and has no compressed state at all.</p>
+<p class="next">Next is route A, taken first because it continues this section most directly: it keeps reconstruction and trains the encoder and the dynamics together.</p>
+</section>
+
+<section id="s4A1">
+<h2>4A-1. RSSM and PlaNet</h2>
+<p class="where">Where this sits: this starts Route A, one of the routes that split at step 3. The question there was what the latent state must be able to predict. Route A answers: the observation itself. Its state is trained to reconstruct the image, and the bet is that a state from which the image can be redrawn has not lost anything the task needs.</p>
+
+<p>PlaNet (Hafner et al., 2019) trains encoder, dynamics and decoder together, unlike the separately trained VAE of section 3. Its lasting contribution is the form of the latent state, the recurrent state-space model (RSSM). The state has two parts because one part alone fails in one of two ways. If the state is a purely deterministic recurrent network, one state and one action give exactly one future, so the model cannot express that several outcomes are possible, and the planner can exploit its errors. If the state is purely stochastic, everything the model remembers must pass through a fresh random sample at every step, and information from many steps ago is hard to keep. The RSSM therefore carries a deterministic memory \(h_t\), which is passed on without noise, and a random part \(z_t\), which holds what \(h_t\) cannot determine. <span class="source">(Hafner et al., 2019, Sec. 3 and <a href="https://arxiv.org/pdf/1811.04551">Fig. 2</a>)</span></p>
+
+<p>There is a close analogy in molecular simulation (ours, not the paper's). When you coarse-grain a system, the degrees of freedom you removed do not simply vanish from the equations of motion: they come back as a memory term, a dependence on the past, and as a random force. An agent that sees only images is in the same position, since the true state \(s_t\) is hidden from it, and the RSSM gives each effect its own variable. Unlike in coarse-graining, both parts are learned from data and neither is derived from the full dynamics.</p>
+
+<p>Written out, with \(\theta\) for all model parameters, the model is</p>
+$$
+\begin{aligned}
+\text{memory:}\quad & h_t = f_\theta(h_{t-1}, z_{t-1}, a_{t-1}) \\
+\text{prior:}\quad & \hat z_t \sim p_\theta(z_t \mid h_t) \\
+\text{posterior:}\quad & z_t \sim q_\theta(z_t \mid h_t, o_t) \\
+\text{decoder and reward:}\quad & \hat o_t \sim p_\theta(o_t \mid h_t, z_t), \qquad \hat r_t \sim p_\theta(r_t \mid h_t, z_t)
+\end{aligned}
+$$
+<p>The memory is updated first; the prior then guesses \(z_t\) from memory alone, while the posterior may also look at the new image. During imagination there is no image, so only the prior is used. <span class="source">(<a href="https://arxiv.org/abs/1811.04551">Hafner et al., 2019</a>, Eq. 4 and the encoder defined below it; the paper writes \(s_t\) for our \(z_t\))</span></p>
+
+<p>Training maximizes a lower bound on the likelihood of the recorded sequences, which is the ELBO of section 3 applied at every time step. As a loss to minimize:</p>
+$$
+L_{\text{RSSM}} = \mathbb{E}_{q_\theta}\sum_{t=1}^{T}\Big[ -\ln p_\theta(o_t \mid h_t, z_t) \;-\; \ln p_\theta(r_t \mid h_t, z_t) \;+\; \mathrm{KL}\big[\,q_\theta(z_t \mid h_t, o_t)\,\big\|\,p_\theta(z_t \mid h_t)\,\big] \Big]
+$$
+<p>The first two terms force the state to contain enough to redraw the image and predict the reward. The KL term is where the dynamics are learned: it pulls the guess made without the image towards the state inferred with the image, and at the same time discourages the posterior from storing details that could not have been predicted. <span class="source">(Hafner et al., 2019, Eq. 3, which shows the observation term and states that the reward term follows by analogy; the same loss is written out with the reward term, a weight on the KL and a term for episode ends in <a href="https://arxiv.org/abs/2010.02193">Hafner et al., 2021</a>, Eq. 2)</span></p>
+
+<pre><code>def _transition(self, prev_state, prev_action, zero_obs):
+  # ...
+  hidden = tf.concat([prev_state['sample'], prev_action], -1)
+  # ...
+  belief, rnn_state = self._cell(hidden, prev_state['rnn_state'])
+  # ...
+  mean = tf.layers.dense(hidden, self._state_size, None)
+  stddev = tf.layers.dense(hidden, self._state_size, tf.nn.softplus)
+  # ...
+def _posterior(self, prev_state, prev_action, obs):
+  # ...
+  prior = self._transition_tpl(prev_state, prev_action, tf.zeros_like(obs))
+  hidden = tf.concat([prior['belief'], obs], -1)</code></pre>
+<p class="source">Source: <a href="https://github.com/google-research/planet/blob/c04226b6db136f5269625378cd6a0aa875a92842/planet/models/rssm.py#L96-L124">google-research/planet, planet/models/rssm.py, lines 96 to 124</a>, commit c04226b6db136f5269625378cd6a0aa875a92842 (official implementation, Apache 2.0 license).</p>
+<p>Here <code>belief</code> is \(h_t\), <code>sample</code> is \(z_{t-1}\), <code>obs</code> is the already encoded image, and <code>_cell</code> is a GRU, a recurrent cell with learned gates that decide how much old memory to keep. The two functions are the prior and the posterior, and the last line shows their only difference: the posterior sees <code>obs</code> next to the same <code>belief</code>. In the skipped lines, small dense layers turn <code>belief</code> into the <code>hidden</code> that produces mean and standard deviation, a minimum standard deviation is added so the noise cannot shrink to zero, and \(z_t\) is sampled. The training code also ignores the KL term while it is below 3 nats, so that the model is not pushed to discard information too early <span class="source">(the value is from Hafner et al., 2019, App. A; the reason given is our reading)</span>.</p>
+
+<figure>
+  <img src="https://arxiv.org/html/2010.02193v4/model.png" alt="An RSSM unrolled over three time steps, with encoder, prior, posterior, reward and image predictors">
+  <figcaption>An RSSM unrolled for three steps. Follow the purple line for the memory \(h_t\); at each step compare the two green circles, the prior \(\hat z_t\) (no arrow from the image) and the posterior \(z_t\) (arrow from the image), tied by "min KL". The figure writes \(x_t\) for our \(o_t\). It comes from DreamerV2, whose random part is the set of categorical variables shown on the right; in PlaNet it is a 30-dimensional Gaussian. <span class="source">(Hafner et al., 2021, Fig. 2, <a href="https://arxiv.org/html/2010.02193v4">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>PlaNet has no policy and no value function. It acts by the MPC with CEM of section 2: at each step it imagines 1000 candidate action sequences of length 12 with the prior, sums the predicted rewards, refits to the best 100, repeats this 10 times, and executes the first action. The decoder is never called during planning, so the search stays cheap per sequence. <span class="source">(Hafner et al., 2019, Sec. 2 and App. A)</span> In the paper's ablation both parts of the state matter on all six control tasks, and without the random part the agent does not learn at all <span class="source">(Sec. 5, "Model designs")</span>.</p>
+
+<p>Two costs remain. Reconstruction weighs every pixel, not every important thing: the DreamerV2 authors suspect this is why their agent is weak on Video Pinball, where the ball that decides the game occupies a single pixel <span class="source">(Hafner et al., 2021, Sec. 3.1, their hypothesis)</span>. That problem belongs to the whole route. The second cost belongs to PlaNet: it repeats the search at every step and counts only rewards within the horizon.</p>
+
+<p class="next">Next, 4A-2 keeps this world model and fixes the second cost: it replaces the short search by a policy and a value function trained inside the model.</p>
+</section>
+
+<section id="s4A2">
+<h2>4A-2. Dreamer: learning behaviour in imagination</h2>
+<p class="where">Where this sits: this fixes a limitation of 4A-1. PlaNet adds up rewards only within a fixed imagined horizon, and this makes its behaviour shortsighted. The world model itself is taken over unchanged: the first Dreamer uses PlaNet's RSSM and its reconstruction loss.</p>
+
+<p>Suppose, as an illustration of ours, that reaching a goal takes 60 steps and the planner looks 12 steps ahead. Every candidate sequence then scores about the same, and nothing tells the agent which way to go. Looking further ahead is not a clean solution, because the search space grows and model errors compound (section 2). Dreamer keeps the rollout short and instead learns an estimate of everything that comes after it: a value function \(V_\psi\), added at the end of the rollout. Together with it, Dreamer learns a policy \(\pi_\phi\), so the result of the search is stored in a network and acting costs one forward pass. Both are trained only on trajectories imagined by the world model; real experience is used to train the world model and to supply starting states. This is the background planning of section 2. <span class="source">(<a href="https://arxiv.org/abs/1912.01603">Hafner et al., 2020</a>, Sec. 1 and 3)</span></p>
+
+<p>In this section \(z_k\) is short for the full pair \((h_k, z_k)\), \(k\) steps into a rollout of length \(H\) that starts from a state inferred from real data. How far should the imagined rewards be trusted before switching to \(V_\psi\)? Dreamer blends all choices, with a weight \(\lambda\) between 0 and 1:</p>
+$$
+V^\lambda_k = \hat r_k + \gamma\Big[(1-\lambda)\,V_\psi(\hat z_{k+1}) + \lambda\,V^\lambda_{k+1}\Big], \qquad V^\lambda_H = V_\psi(\hat z_H)
+$$
+<p>At each step the target takes the imagined reward, then trusts the value function for the rest with weight \(1-\lambda\) and the longer imagined trajectory with weight \(\lambda\); at the end of the rollout only the value function is left. <span class="source">(<a href="https://arxiv.org/abs/2010.02193">Hafner et al., 2021</a>, Eq. 4, with their predicted discount simplified to a constant \(\gamma\); Hafner et al., 2020, Eq. 6 gives it as an explicit weighted sum)</span></p>
+
+<p>Policy and value function are then trained on this one quantity, with the world model held fixed:</p>
+$$
+\max_\phi\; \mathbb{E}\sum_{k=0}^{H} V^\lambda_k, \qquad\qquad
+\min_\psi\; \mathbb{E}\sum_{k=0}^{H} \tfrac12\Big(V_\psi(\hat z_k) - \mathrm{sg}\big(V^\lambda_k\big)\Big)^2
+$$
+<p>The policy is changed so that imagined trajectories earn more, and the value function is regressed onto the improved estimate, with the stop-gradient keeping the target from moving towards the prediction. <span class="source">(Hafner et al., 2020, Eq. 7 and 8)</span></p>
+
+<p>How the policy gets its gradient is specific to having a learned model. Rewards, values, dynamics and policy are all neural networks, so \(V^\lambda_k\) is a differentiable function of the actions, and the first Dreamer backpropagates through the imagined trajectory: the model says not only how good an action was but in which direction to change it. CEM uses only the scores. This works directly for continuous actions; for Atari, DreamerV2 found the Reinforce estimator to work substantially better, which only raises the probability of sampled actions that turned out better than expected, and DreamerV3 uses it everywhere. <span class="source">(Hafner et al., 2020, Sec. 3; Hafner et al., 2021, Sec. 2.2; <a href="https://arxiv.org/abs/2301.04104v2">Hafner et al., 2023, version 2</a>, Eq. 6)</span></p>
+
+<pre><code>value = self._value(imag_feat).mode()
+returns = tools.lambda_return(
+    reward[:-1], value[:-1], pcont[:-1],
+    bootstrap=value[-1], lambda_=self._c.disclam, axis=0)
+# ...
+actor_loss = -tf.reduce_mean(discount * returns)
+# ...
+target = tf.stop_gradient(returns)
+value_loss = -tf.reduce_mean(discount * value_pred.log_prob(target))</code></pre>
+<p class="source">Source: <a href="https://github.com/danijar/dreamer/blob/56d4d444dfd0582b0e79dab80aebbea74c0ce40d/dreamer.py#L186-L198">danijar/dreamer, dreamer.py, lines 186 to 198</a>, commit 56d4d444dfd0582b0e79dab80aebbea74c0ce40d (implementation by the first author, MIT license).</p>
+<p>Here <code>imag_feat</code> is the imagined sequence of states \(\hat z_k\), <code>returns</code> is \(V^\lambda_k\), <code>disclam</code> is \(\lambda\), and <code>pcont</code> is \(\gamma\), or optionally a predicted discount that drops when the episode is likely to end. The two losses are the two objectives above; the log-probability under a Gaussian of fixed width is the squared error up to constants. Around these lines, the imagined states come from repeatedly calling the policy and the RSSM prior for 15 steps, starting from every state in a batch of real sequences, and <code>discount</code> gives later steps less weight.</p>
+
+<figure class="narrow">
+  <img src="https://arxiv.org/html/1912.01603v3/imagination.png" alt="One encoded image followed by a chain of latent states, each predicting value, reward and action">
+  <figcaption>Learning in imagination. Only the first state (left) comes from an image; every later green state is predicted from the previous state and the policy's own action. Each state yields a value (trophy), a reward (medal) and an action (joystick), and no image is ever decoded. Symbols agree with our table; the steps are numbered from 1. <span class="source">(Hafner et al., 2020, Fig. 3b, <a href="https://arxiv.org/html/1912.01603v3">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>In the paper's comparison, adding the value function makes performance much less sensitive to the chosen horizon than either PlaNet or Dreamer without it <span class="source">(Hafner et al., 2020, Fig. 4)</span>. Two later versions keep this scheme. DreamerV2 replaces the Gaussian \(z_t\) by a vector of 32 categorical variables with 32 classes each; since a discrete sample has no gradient, it is copied from the class probabilities instead (the straight-through trick) <span class="source">(Hafner et al., 2021, Fig. 2 and Alg. 1)</span>. DreamerV3 adds normalizations, such as compressing large magnitudes with a symmetric logarithm and rescaling returns, so that one set of hyperparameters works on more than 150 tasks <span class="source">(Hafner et al., 2023, Eq. 7 to 9 and Results)</span>.</p>
+
+<p>The gain is long-horizon behaviour and cheap acting. The price is that the policy knows only what the model imagined, so it can learn to exploit the model's mistakes, and a new task needs new training, whereas a planner such as PlaNet's can be given a new reward model and search again (section 2; this comparison is our reading, not a result from the paper). The dependence on reconstruction also remains, and it is not incidental: when the DreamerV3 authors stop the reconstruction gradients or the reward and value gradients from shaping the state, performance turns out to rest mainly on reconstruction <span class="source">(Hafner et al., 2023, Fig. 6b)</span>.</p>
+
+<p class="next">Route A ends here. The next section, 4B, goes back to the split at step 3 and makes the opposite bet: drop reconstruction and let rewards, values and policies shape the state.</p>
+</section>
+
+<section id="s4B">
+<h2>4B. Decision-relevant models: MuZero and TD-MPC2</h2>
+<p class="where">This is an alternative route from section 3, not a repair of route A. It has the same goal, a latent state that can be rolled forward to choose actions, but answers the splitting question differently. Route A requires the state to be able to redraw the observation; route B requires it to predict only what a decision depends on: reward, value and policy. It bets that these signals can shape a good state, and gives up a model that is independent of the task. MuZero makes this bet in its pure form; TD-MPC2 adds one more signal, described below.</p>
+
+<p>Consider a video game with a richly animated background. A model trained by reconstruction spends capacity on the background because the background fills most of the pixels. A player choosing a move needs none of it. Route B therefore removes the decoder and asks a narrower question: if I start here and take these actions, how much reward will I collect? Anything that does not change the answer may be dropped from the state. A physical analogy is a coarse-grained variable, which is kept because it determines the quantity of interest, not because the atomic positions can be recovered from it. The analogy is loose: here the variable is found by training and need not have a physical meaning.</p>
+
+<div class="definition">A model is <strong>value equivalent</strong> when rolling it forward gives the same values as the real environment, whether or not its internal states resemble real ones. <span class="source">(Idea named by Grimm et al. 2020, as described in <a href="https://arxiv.org/abs/2006.16712">Moerland et al. 2020</a>, Sec. 6.1)</span></div>
+
+<p>MuZero is the clearest example. It encodes the observations so far into a starting state \(\hat z_t\), then applies its dynamics network repeatedly to the actions that were really taken, \(\hat z_{t+k} = f_\theta(\hat z_{t+k-1}, a_{t+k-1})\). Each application also outputs a predicted reward, and each state outputs a predicted policy \(\hat\pi_{t+k}\) and value \(\hat v_{t+k}\). Training compares these three outputs with targets, over \(K\) steps of the rollout:</p>
+$$ L_{\text{MuZero}} = \sum_{k=0}^{K} \Big[ \delta^{r}\big(r_{t+k-1}, \hat r_{t+k-1}\big) + \delta^{v}\big(G_{t+k}, \hat v_{t+k}\big) + \delta^{p}\big(\pi^{\text{search}}_{t+k}, \hat\pi_{t+k}\big) \Big] + c\,\lVert\theta\rVert^2 $$
+<p>Every term concerns a decision, and no term mentions an observation or says what \(\hat z\) should look like. <span class="source">(<a href="https://arxiv.org/abs/1911.08265">Schrittwieser et al. 2019</a>, Eq. 1; the paper writes the state as \(s\), the real reward as \(u\) and the value target as \(z\), and numbers a reward by the step after its action, so its \(u_{t+k}\) is our \(r_{t+k-1}\). It starts all three sums at \(k=0\), although the first reward is predicted at \(k=1\).)</span> Here \(\delta^r, \delta^v, \delta^p\) are the individual error measures, and the last term, with a small constant \(c\), is ordinary weight decay. The value target \(G_{t+k}\) is the reward observed over the next few steps plus an estimate of what follows. The paper states the consequence directly: nothing requires the hidden state to allow reconstruction, or to match the true state of the environment (Sec. 1).</p>
+
+<p>The policy target \(\pi^{\text{search}}\) comes from planning. MuZero plans at decision time (section 2), but with <em>Monte Carlo tree search</em> (MCTS) instead of CEM. The current state is the root of a tree and each action leads to a child state computed by \(f_\theta\). One simulation walks down the tree, preferring actions that have looked valuable, that the policy network favours, or that have rarely been tried; it adds one new state at the end, and passes that state's predicted value back up the path. After many simulations, the promising actions have been visited most, and the visit counts form an improved policy. MuZero acts on this policy and also trains \(\hat\pi\) to imitate it, so search improves the network and the network guides the next search. <span class="source">(Schrittwieser et al. 2019, Fig. 1 and App. B)</span></p>
+
+<p>TD-MPC2 follows the same principle for continuous actions, such as joint torques, where the possible actions cannot be listed as branches of a tree. It also has no decoder, but its loss contains a term that MuZero's does not:</p>
+$$ L_{\text{TD-MPC2}} = \mathbb{E} \sum_{k=0}^{H} \lambda^{k} \Big[ \underbrace{\big\lVert \hat z_{t+k+1} - \mathrm{sg}\big(\mathrm{enc}_\theta(o_{t+k+1})\big) \big\rVert_2^2}_{\text{latent consistency}} + \underbrace{\mathrm{CE}\big(\hat r_{t+k}, r_{t+k}\big)}_{\text{reward}} + \underbrace{\mathrm{CE}\big(\hat q_{t+k}, q_{t+k}\big)}_{\text{value}} \Big] $$
+<p>The rolled-out state must predict reward and value, and must also land where the encoder places the observation that really came next. <span class="source">(<a href="https://arxiv.org/abs/2310.16828">Hansen et al. 2023</a>, Eq. 3; the paper writes the observation as \(s\) and calls the first term "joint-embedding prediction")</span> CE is the cross-entropy, used because reward and value are predicted as distributions over bins. The target \(q_{t+k}\) is the observed reward plus the discounted value predicted at the next state, the weight \(\lambda \le 1\) counts distant steps less, and the stop-gradient \(\mathrm{sg}\) treats the encoder's output as a fixed target.</p>
+
+<p>The first term predicts a representation of the future observation, which is the idea of route C (section 4C). TD-MPC2 therefore lies between the two routes: its state is shaped by reward and value, and partly by self-supervised prediction. MuZero, with no such term, is the pure case.</p>
+
+<pre><code>with torch.no_grad():
+	next_z = self.model.encode(obs[1:], task)
+	td_targets = self._td_target(next_z, reward, terminated, task)
+# ...
+consistency_loss = 0
+for t, (_action, _next_z) in enumerate(zip(action.unbind(0), next_z.unbind(0))):
+	z = self.model.next(z, _action, task)
+	consistency_loss = consistency_loss + F.mse_loss(z, _next_z) * self.cfg.rho**t
+	zs[t+1] = z
+# ...
+total_loss = (
+	self.cfg.consistency_coef * consistency_loss +
+	self.cfg.reward_coef * reward_loss +
+	self.cfg.termination_coef * termination_loss +
+	self.cfg.value_coef * value_loss
+)</code></pre>
+<p class="source">Source: <a href="https://github.com/nicklashansen/tdmpc2/blob/332f19e4aba4bffe2dc736f45ea7f7bdc585903a/tdmpc2/tdmpc2.py#L261-L304">nicklashansen/tdmpc2, tdmpc2/tdmpc2.py, lines 261 to 304</a>, commit 332f19e4aba4bffe2dc736f45ea7f7bdc585903a (official implementation, MIT license).</p>
+<p>The loop is the rollout: <code>z</code> is \(\hat z_{t+k}\), <code>self.model.next</code> is \(f_\theta\), <code>_next_z</code> is the encoded real observation, and <code>self.cfg.rho</code> is \(\lambda\). The <code>no_grad</code> block plays the role of \(\mathrm{sg}\). The skipped lines compute the reward and value losses from the rolled-out states. Three things differ from the equation. The value target is computed from the encoded real next observation (<code>next_z</code>), not from the rolled-out state. Each loss has its own coefficient, and there is an optional loss for predicting the end of an episode. After this update, the policy is trained in a separate step on detached states, so its loss does not shape the latent state.</p>
+
+<figure>
+  <img src="https://arxiv.org/html/1911.08265v2/images/learned_model_search_play_train.png" alt="Three panels showing how MuZero plans with a search tree, acts in the environment, and trains its model">
+  <figcaption>Panel C is the training rollout: only the first state comes from an observation, and the pink arrows (policy, value) and the rewards are the only outputs, with no arrow back to the board. Panel A shows the same networks unrolled into a search tree, and panel B shows the search result choosing the real action. In the figure, \(s\) is our \(\hat z\), \(h\) is the encoder (not our recurrent memory), \(g\) is \(f_\theta\), \(f\) outputs policy and value, and \(u\) is the real reward. <span class="source">(Schrittwieser et al., 2019, Fig. 1, <a href="https://arxiv.org/html/1911.08265v2#S3.F1">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>To act, TD-MPC2 uses MPC as in section 2. Its optimizer, MPPI, resembles CEM but averages the sampled action sequences with weights that depend on their predicted return. It adds the learned value \(Q_\psi\) of the last imagined state to the summed rewards, so that a short rollout still accounts for what happens after \(H\). A learned policy supplies some of the candidate sequences. <span class="source">(Hansen et al. 2023, Sec. 3.2, Eq. 6)</span></p>
+
+<p>What this route gives is a state with no obligation to the pixels, and a training objective close to the way the model is used, which reduces the objective mismatch of section 2. What it costs is generality. The state is defined by one reward function, so there is no guarantee that it keeps information a different task would need, and without a reward the MuZero loss has almost nothing to learn from. TD-MPC2 trains one model on 80 tasks, but does so by giving the model a learned embedding of each task and rewards for all of them (Secs. 1 and 3.3). The model is also hard to inspect, because there is no decoder to show what it imagines. The two methods should not be ranked against each other: MuZero was demonstrated on board games and Atari, with discrete actions, and TD-MPC2 on continuous control.</p>
+
+<p class="next">This route ends here. Section 4C also drops the decoder, but replaces the reward with a self-supervised signal: it predicts the representation of the future, the same idea as the first term of the TD-MPC2 loss, now used on its own.</p>
+</section>
+
+<section id="s4C">
+<h2>4C. Predicting representations: JEPA</h2>
+<p class="where">This is the third answer to the question at the end of section 3: what must the learned state be able to predict? Route A answers "the observation" and route B "reward, value and policy". This route answers "the representation of the next observation". It therefore needs neither a decoder nor a reward, and bets that a good representation already leaves out the details that are not worth predicting. The routes split here; this one does not repair the others.</p>
+<p>A video of a car approaching a fork contains the car's position and velocity, but also the texture of the pavement and the trees beside the road. A model that must rebuild pixels spends capacity on all of it. A joint-embedding predictive architecture (JEPA) encodes the present and the future separately and asks only that the first encoding, passed through a predictor, match the second. The encoder of the future is free to drop whatever is irrelevant, so nobody has to predict it <span class="source">(LeCun, 2022, Sec. 4.4 and Fig. 12, <a href="https://openreview.net/pdf?id=BZ5a1r-kVsf">A Path Towards Autonomous Machine Intelligence</a>)</span>. In materials terms, one follows the grain boundaries and not the position of every atom, except that here the coarse description is learned instead of chosen by hand.</p>
+<p>As an action-conditioned world model, the encoder gives \(z_t = \mathrm{enc}_\theta(o_t)\), the dynamics give \(\hat z_{t+1} = f_\theta(z_t, a_t)\), and the loss compares two latent states:</p>
+$$ L_{\text{pred}} = \big\lVert\, f_\theta(z_t, a_t) - \mathrm{enc}_\theta(o_{t+1}) \,\big\rVert_2^2 $$
+<p>The predicted next state should land where the encoder places the real next observation. <span class="source">(Maes, Le Lidec et al., 2026, Eq. 1, <a href="https://arxiv.org/abs/2603.19312v3">LeWorldModel</a>; they write \(\mathrm{pred}_\phi\) for \(f_\theta\))</span></p>
+<p>The target is now produced by the network being trained, and this creates the main difficulty of the route. If the encoder maps every image to the same constant, the predictor only has to output that constant, and the loss is exactly zero while the state says nothing about the world.</p>
+<div class="definition"><strong>Representation collapse</strong>: the encoder ignores its input and gives (nearly) the same output for everything, which makes a prediction loss in latent space trivially small.</div>
+<p>In route A the decoder rules this out, because a constant cannot be decoded into different images. Without a decoder, something else must. The papers use three different devices.</p>
+<p>The first is a slow target. V-JEPA 2 hides parts of a video and predicts the representation of the hidden parts from the visible ones. The target comes from a second encoder whose weights \(\bar\theta\) are an exponential moving average (EMA) of \(\theta\), a running average that trails behind the trained weights:</p>
+$$ \min_{\theta}\; \big\lVert\, \mathrm{pred}_\theta\big(\Delta, \mathrm{enc}_\theta(x)\big) - \mathrm{sg}\big(\mathrm{enc}_{\bar\theta}(y)\big) \big\rVert_1 $$
+<p>Here \(y\) is the video, \(x\) the same video with patches removed, \(\mathrm{pred}_\theta\) the predictor network, and \(\Delta\) a learned token marking where the missing patches were. The stop-gradient \(\mathrm{sg}\) means that the loss cannot be lowered by moving the target towards the prediction. <span class="source">(Assran et al., 2025, Eq. 1, <a href="https://arxiv.org/abs/2506.09985v1">V-JEPA 2</a>)</span> This works in practice, but why it does is only partly understood: in general it does not minimize a well-defined objective <span class="source">(Maes, Le Lidec et al., 2026, Sec. 2)</span>.</p>
+<p>The second is a frozen encoder. If the encoder was trained beforehand and is not updated, the targets are fixed, so collapse is impossible and only the dynamics are learned. DINO-WM does this with DINOv2 image features <span class="source">(Zhou et al., 2025, Sec. 3.1 and Eq. 1, <a href="https://arxiv.org/abs/2411.04983v2">DINO-WM</a>)</span>, and V-JEPA 2-AC with the V-JEPA 2 encoder. The price is that the state can hold only what the pretrained encoder happens to capture.</p>
+<p>The third is an explicit penalty on collapsed codes, which lets encoder and dynamics be trained together from scratch. VICReg pushes the standard deviation of every latent dimension over a batch above a threshold and decorrelates the dimensions <span class="source">(Bardes et al., 2022, Eqs. 1 to 4, <a href="https://arxiv.org/abs/2105.04906">VICReg</a>)</span>. LeWorldModel asks for more: the whole distribution of codes should be a standard Gaussian. Testing this directly in many dimensions is hard, so its regularizer SIGReg projects the batch of codes \(Z\) onto \(M\) random directions \(u^{(m)}\) and applies a one-dimensional normality test \(T\) to each projection:</p>
+$$ L = L_{\text{pred}} + \lambda\, \mathrm{SIGReg}(Z), \qquad \mathrm{SIGReg}(Z) = \frac{1}{M}\sum_{m=1}^{M} T\big(Z u^{(m)}\big) $$
+<p>A constant code is far from a spread-out Gaussian, so collapse is now penalized; \(\lambda\) sets the balance. <span class="source">(Maes, Le Lidec et al., 2026, Eqs. 2 and 3)</span></p>
+<p>Two stages must be kept apart here. I-JEPA, V-JEPA and the V-JEPA 2 pretraining above contain no actions. They learn a representation by filling in masked parts, and cannot answer "what happens if I do this?". V-JEPA 2-AC becomes a world model in the sense of section 1 only in a second stage: with the encoder frozen, a new predictor is trained on under 62 hours of robot video with recorded arm motion and no reward. It minimizes a one-step loss plus a loss on a short rollout in which the predictor is fed its own output, which counters the compounding error of section 2. <span class="source">(Assran et al., 2025, Sec. 3.1, Eqs. 2 to 4)</span></p>
+<pre><code>def loss_fn(z, h):
+    _h = h[:, tokens_per_frame : z.size(1) + tokens_per_frame]
+    return torch.mean(torch.abs(z - _h) ** loss_exp) / loss_exp
+
+# Step 1. Forward
+with torch.cuda.amp.autocast(dtype=dtype, enabled=mixed_precision):
+    h = forward_target(clips)
+    z_tf, z_ar = forward_predictions(h)
+    jloss = loss_fn(z_tf, h)
+    sloss = loss_fn(z_ar, h)
+    loss = jloss + sloss</code></pre>
+<p class="source">Source: <a href="https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/app/vjepa_droid/train.py#L439-L449">facebookresearch/vjepa2, app/vjepa_droid/train.py, lines 439 to 449</a>, commit 204698b45b3712590f06245fbfba32d3be539812 (official implementation, MIT license).</p>
+<p><code>h</code> holds the encoded frames \(z_t\) of a clip, <code>z_tf</code> the one-step predictions \(\hat z_{t+1}\) made from true past states, and <code>z_ar</code> the predictions of the rollout. <code>loss_fn</code> shifts the targets by one frame and, with <code>loss_exp</code> set to 1 in the released training configuration, takes the mean absolute difference. Just above, <code>forward_target</code> runs the encoder without gradients, which is the freezing, and both predictions and targets are layer-normalized so that their scales match. The predictor also receives the arm's pose, which the equation above leaves out.</p>
+<p>With no reward model, the agent is told what to do by a picture of the goal, \(o_g\). The picture is encoded to \(z_g = \mathrm{enc}_\theta(o_g)\), and planning searches for the actions whose predicted end state is closest to it:</p>
+$$ a^*_{t:t+H-1} = \arg\min_{a_{t:t+H-1}} \big\lVert \hat z_{t+H} - z_g \big\rVert $$
+<p>Distance to the goal in latent space takes the place of the reward. The search is CEM inside an MPC loop (section 2). <span class="source">(Assran et al., 2025, Eq. 5, with an L1 norm; Maes, Le Lidec et al., 2026, Eqs. 4 and 5, and Zhou et al., 2025, Sec. 3.2, with a squared L2 norm)</span></p>
+<figure>
+  <img src="https://arxiv.org/html/2603.19312v3/lewm-plan.png" alt="Current image and goal image are encoded; a chain of predictors driven by actions leads to a final latent state that is compared with the goal latent">
+  <figcaption>Planning with a JEPA world model. Follow the solid arrows from the left: the current image is encoded once, and every later state comes from the predictor. The goal image on the right passes through the same encoder. The dotted arrows are the search that adjusts the actions until the two ends meet. No image is generated anywhere. Time starts at 1 in the figure, and its \(\hat z_H\) is the \(\hat z_{t+H}\) of the text. <span class="source">(Maes, Le Lidec et al., 2026, Fig. 4, <a href="https://arxiv.org/html/2603.19312v3">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>This route gives a world model that is not tied to one task, since no reward enters its training and a new goal is just a new image. Planning is also light, because nothing is rendered: the V-JEPA 2 authors report 16 seconds per action, against 4 minutes with a video-diffusion world model on the same GPU <span class="source">(Assran et al., 2025, Table 3)</span>. The costs follow from the same choices. The goal must be available as an image. The latent distance is a useful cost only if the representation puts similar situations close together. Rollout errors still grow, so horizons remain short, a limit both papers state <span class="source">(Assran et al., 2025, Sec. 4.3; Maes, Le Lidec et al., 2026, Sec. 6)</span>. The predictors above also output a single \(\hat z_{t+1}\), so when several futures are possible they cannot represent the alternatives separately; LeCun's proposal includes an extra latent variable for this, which these models do not use.</p>
+<p class="next">Route C leads on to section 5, where some world action models predict features of this kind instead of video. Before that, section 4D-1 returns to the split at step 3 and takes the other option: the future observation itself, generated in full, is what the model should deliver.</p>
+</section>
+
+<section id="s4D1">
+<h2>4D-1. Generating tokens: IRIS and Genie</h2>
+<p class="where">Route D splits from the others at section 3. Routes A, B and C want a compact state and treat the picture as a training signal at most. Route D wants the future picture itself, good enough to be looked at, played in, or shown to a policy that sees only images. This section takes one way of getting there, and section 4D-2 takes the other.</p>
+<p>A language model already does something close to what is needed: given a sequence, it produces a distribution over the next symbol, samples one, and repeats. It can represent several possible futures, because it samples one of them instead of averaging. If each frame could be written as a short string of symbols from a fixed vocabulary, predicting the world would become predicting text. Raw pixels will not serve as symbols, because there are too many per frame and the cost of a standard Transformer grows with the square of the sequence length <span class="source">(Micheli et al., 2023, <a href="https://arxiv.org/abs/2209.00588">Sec. 1</a>)</span>. So the vocabulary has to be learned.</p>
+<div class="definition"><strong>VQ-VAE</strong> (vector-quantised autoencoder): an autoencoder whose code is a grid of integers. It keeps a table (codebook) of vectors \(e_1,\dots,e_M\). The encoder outputs one vector per grid cell, each is replaced by the nearest table entry, and the index of that entry is the token. The decoder sees only the chosen entries.</div>
+<p>Writing \(y_t^i\) for the encoder's output vector at cell \(i\) of frame \(t\), the token is</p>
+$$ z_t^i = \arg\min_{j} \lVert y_t^i - e_j \rVert_2 , \qquad i = 1,\dots,N . $$
+<p>Each patch of the image is rounded to the closest word in the vocabulary. <span class="source">(Micheli et al., 2023, <a href="https://arxiv.org/abs/2209.00588">Sec. 2.1</a>, who write \(K\) for our \(N\), \(N\) for our \(M\), and \(x_t\) for our \(o_t\); van den Oord et al., 2017, <a href="https://arxiv.org/abs/1711.00937">Eqs. 1 and 2</a>)</span> Rounding has no useful gradient, so training copies the decoder's gradient straight past the rounding step to the encoder, a trick called the straight-through estimator. Two extra loss terms pull table entries and encoder outputs towards each other <span class="source">(van den Oord et al., 2017, Sec. 3.2 and Eq. 3)</span>. IRIS writes a \(64\times 64\) frame as \(N=16\) tokens from a vocabulary of \(M=512\) <span class="source">(Micheli et al., 2023, Tables 2 and 3)</span>.</p>
+<p>IRIS then lays the history out as one sequence, the tokens of a frame followed by the action, and trains a GPT-like Transformer to continue it:</p>
+$$ \hat z_{t+1}^{\,i} \sim p_\theta\!\left( \hat z_{t+1}^{\,i} \mid z_{\le t},\, a_{\le t},\, z_{t+1}^{\lt i} \right) . $$
+<p>Every token of the next frame depends on the past and on the tokens of that same frame already chosen, so the parts of one sampled frame agree with each other. <span class="source">(Micheli et al., 2023, <a href="https://arxiv.org/abs/2209.00588">Eq. 1</a>)</span> The loss is the cross-entropy of ordinary next-token prediction. Two further outputs predict the reward and the end of the episode <span class="source">(Eqs. 2 and 3)</span>. The policy is then trained entirely on imagined rollouts, the background planning of section 2, and it looks at decoded frames <span class="source">(Sec. 2.3)</span>.</p>
+<pre><code>with torch.no_grad():
+    obs_tokens = tokenizer.encode(batch['observations'], should_preprocess=True).tokens  # (BL, K)
+
+act_tokens = rearrange(batch['actions'], 'b l -&gt; b l 1')
+tokens = rearrange(torch.cat((obs_tokens, act_tokens), dim=2), 'b l k1 -&gt; b (l k1)')  # (B, L(K+1))
+
+outputs = self(tokens)
+# ...
+logits_observations = rearrange(outputs.logits_observations[:, :-1], 'b t o -&gt; (b t) o')
+loss_obs = F.cross_entropy(logits_observations, labels_observations)</code></pre>
+<p class="source">Source: <a href="https://github.com/eloialonso/iris/blob/24326aaaa283c527f42b89b44cfdecf2665a7a16/src/models/world_model.py#L99-L110">eloialonso/iris, src/models/world_model.py, lines 99 to 110</a>, commit 24326aaaa283c527f42b89b44cfdecf2665a7a16 (official implementation, GPL-3.0 license).</p>
+<p><code>obs_tokens</code> are the \(z_t^i\), <code>act_tokens</code> the \(a_t\), <code>K</code> is our \(N\) and <code>L</code> the number of time steps. The last line is the training form of the equation above. The tokens are computed without gradient, because the autoencoder has its own loss and is not shaped by the dynamics. The skipped lines build the targets, which are the same tokens shifted by one, and the lines that follow add the reward and episode-end losses.</p>
+<p>IRIS needs recorded actions, which most video on the internet lacks. Genie learns them. A latent action model looks at the past frames and the next one and must pass what changed through a second, very small codebook of only 8 entries. A decoder has to rebuild the next frame from the past and that one code \(u_t\), so the code is pushed to carry the most meaningful change between frames <span class="source">(Bruce et al., 2024, <a href="https://arxiv.org/abs/2402.15391">Sec. 2.1</a>, who write \(\tilde a_t\) for our \(u_t\))</span>. At play time this model is thrown away except for its codebook, and a person chooses one of the 8 codes instead.</p>
+<p>Genie also fills in a frame differently. It moves from frame to frame in order, but inside a frame it does not go token by token. Its dynamics model is a MaskGIT Transformer, trained to recover randomly masked tokens <span class="source">(Sec. 2.1)</span>. MaskGIT begins with the whole frame masked, predicts all tokens in parallel, keeps the most confident ones, and predicts the rest again <span class="source">(Chang et al., 2022, <a href="https://arxiv.org/abs/2202.04200">Sec. 3.2</a>)</span>. Genie uses 25 such passes per frame <span class="source">(Bruce et al., 2024, Sec. 3)</span>.</p>
+<figure>
+  <img src="https://arxiv.org/html/2402.15391v1/figures/genie_architecture.png" alt="Genie: video frames go to a video tokenizer and to a latent action model, and both outputs go to a dynamics model that predicts frames">
+  <figcaption>The same frames enter two models. The upper one turns them into video tokens, the lower one infers the action between each pair of frames, and the dynamics model receives both. No action label appears anywhere. The figure's \(z\) is our \(z_t^i\), and its \(\tilde a\) is our \(u_t\). <span class="source">(Bruce et al., 2024, Fig. 3 in the PDF, numbered 2 in the HTML version, <a href="https://arxiv.org/html/2402.15391v1">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>This step gives a world model that can be watched and controlled, inherits the training recipe of language models, and with latent actions can learn from unlabelled video. The first cost is what rounding throws away. IRIS does better on visually demanding games with more tokens per frame, but each extra token adds computation <span class="source">(Micheli et al., 2023, Sec. 3.2 and Appendix E)</span>. The second is speed and memory: Genie remembers 16 frames and ran at about one frame per second <span class="source">(Bruce et al., 2024, Sec. 5)</span>. A latent action also has no fixed meaning in advance. Using it on a real agent needs a small set of labelled examples that map codes to real actions <span class="source">(Sec. 3.3)</span>.</p>
+<p class="next">Next is section 4D-2, the other way to the same goal: it generates the frame directly in pixels, with no vocabulary in between.</p>
+</section>
+
+<section id="s4D2">
+<h2>4D-2. Generating frames by diffusion: DIAMOND</h2>
+<p class="where">This is an alternative to section 4D-1, not a repair of it. Both generate the future frame and must be able to sample one of several futures. They part on the representation: tokens round the image to a vocabulary, while diffusion keeps continuous pixels and reaches a sample by gradual refinement. DIAMOND's authors chose it because, they argue, a compact discrete code may drop small details that matter to the agent <span class="source">(Alonso et al., 2024, <a href="https://arxiv.org/abs/2405.12399">Abstract and Sec. 1</a>)</span>.</p>
+<p>Take a clean image and add random noise to every pixel, a little or a lot. With enough noise nothing of the image is left, and what remains is easy to sample: plain Gaussian noise. Now train a network to undo the damage, that is, to guess the clean image from the noisy one. To generate, start from pure noise and apply the network repeatedly, removing part of the noise each time. The physical picture is ink spreading in water: spreading needs no knowledge, while running it backwards requires knowing where ink is likely to have come from, and that knowledge is what the network learns. For a world model, the network is also shown the past frames and the actions, so the image it finds is the next frame of this particular history.</p>
+<p>Let \(o_{t+1}^{\sigma} = o_{t+1} + \sigma \epsilon\), with \(\epsilon\) standard Gaussian noise, be the next frame at noise level \(\sigma\). The denoiser \(D_\theta\) is trained by</p>
+$$ L(\theta) = \mathbb{E} \left[ \left\lVert D_\theta\!\left(o_{t+1}^{\sigma},\, \sigma,\, o_{\le t},\, a_{\le t}\right) - o_{t+1} \right\rVert^2 \right] . $$
+<p>Given a corrupted next frame, and what happened before it, recover the clean one. <span class="source">(Alonso et al., 2024, <a href="https://arxiv.org/abs/2405.12399">Eq. 5</a> and Sec. 3.1; the paper writes \(x_t^\tau\), with a separate diffusion time \(\tau\), for our \(o_t^\sigma\))</span> This is a squared error, which section 1 warned about: the best answer is the average of all clean frames that fit. The blur is only a problem if one stops there. Sampling takes the guess as a direction, not as the result, and moves part of the way from noise level \(\sigma\) to a lower one \(\sigma'\):</p>
+$$ o^{\sigma'} = o^{\sigma} + (\sigma' - \sigma)\, \frac{o^{\sigma} - D_\theta(o^{\sigma}, \sigma, \cdot)}{\sigma} . $$
+<p>Each step replaces a share of the remaining noise with the current best guess, and the next guess starts from a clearer image, so the process settles on one possible frame. <span class="source">(An Euler step of Karras et al., 2022, <a href="https://arxiv.org/abs/2206.00364">Eqs. 1 and 3</a> with the choice \(\sigma(t)=t\) of their Sec. 3; Alonso et al., 2024, Sec. 3.1, report using Euler's method)</span></p>
+<p>Here a world model differs from an image generator. The generated frame becomes part of the condition for the next one, so its flaws feed the compounding error of section 2, and the network runs once per denoising step for every step of every imagined rollout. Image generators can afford hundreds of steps. A world model needs at most tens, preferably fewer <span class="source">(Alonso et al., 2024, Sec. 5.1)</span>. The central question is therefore which training target still works with very few steps.</p>
+<p>The older recipe, DDPM, trains the network to output the noise. When the input is almost entirely noise, copying the input is already a nearly perfect answer, so the network learns little exactly where sampling begins <span class="source">(Sec. 5.1)</span>. DIAMOND adopts the recipe of Karras et al., known as EDM, in which a raw network \(F_\theta\) is wrapped so that its task changes with the noise level:</p>
+$$ D_\theta(o^{\sigma}, \cdot) = c_{\text{skip}}\, o^{\sigma} + c_{\text{out}}\, F_\theta\!\left(c_{\text{in}}\, o^{\sigma}, \cdot\right), \qquad c_{\text{skip}} = \frac{\sigma_{\text{data}}^2}{\sigma_{\text{data}}^2 + \sigma^2} . $$
+<p>With heavy noise \(c_{\text{skip}}\) goes to 0 and \(F_\theta\) must predict the clean frame; with light noise \(c_{\text{skip}}\) goes to 1 and it predicts the noise, so the task is never trivial. <span class="source">(Alonso et al., 2024, Eqs. 6, 7 and 12; \(\sigma_{\text{data}}\) is the standard deviation of the data, and \(c_{\text{in}}, c_{\text{out}}\) keep the network's input and output at unit variance)</span></p>
+<pre><code>sigma = self.sample_sigma_training(b, self.device)
+noisy_next_obs = self.apply_noise(next_obs, sigma, self.cfg.sigma_offset_noise)
+
+cs = self.compute_conditioners(sigma)
+model_output = self.compute_model_output(noisy_next_obs, obs, act, cs)
+
+target = (next_obs - cs.c_skip * noisy_next_obs) / cs.c_out
+loss += F.mse_loss(model_output[mask], target[mask])
+
+denoised = self.wrap_model_output(noisy_next_obs, model_output, cs)
+all_obs[:, n + i] = denoised</code></pre>
+<p class="source">Source: <a href="https://github.com/eloialonso/diamond/blob/5bcd1599755b4f2fae8e5e079e02f0728e174965/src/models/diffusion/denoiser.py#L109-L119">eloialonso/diamond, src/models/diffusion/denoiser.py, lines 109 to 119</a>, commit 5bcd1599755b4f2fae8e5e079e02f0728e174965 (official implementation, MIT license).</p>
+<p><code>next_obs</code> is \(o_{t+1}\), <code>noisy_next_obs</code> is \(o_{t+1}^\sigma\), <code>obs</code> and <code>act</code> are the past frames and actions, <code>model_output</code> is the output of \(F_\theta\), and <code>cs</code> holds the coefficients. The line that sets <code>target</code> is the wrapper equation solved for \(F_\theta\). These lines sit in a loop over the training segment, and the last one writes the model's own output back into the history, so that when the segment is long enough the model also trains on its own imperfect frames. The released default configuration sets this to a single step. The added noise contains a small extra term, one shift per colour channel, that the equations above leave out.</p>
+<figure>
+  <img src="https://arxiv.org/html/2405.12399v2/images/drift.png" alt="Pixel distance from a reference trajectory against time step, for DDPM and EDM world models with 1, 3, 5 and 10 denoising steps">
+  <figcaption>Distance between imagined and real Breakout trajectories under the same actions, over 1000 steps. Compare the colours: the DDPM models (green) break away early when they have few denoising steps \(n\), while the EDM models (blue) stay low even at \(n=1\). <span class="source">(Alonso et al., 2024, Fig. 8, <a href="https://arxiv.org/html/2405.12399v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>One step can be enough for a predictable game, but not for an uncertain one. In Boxing the opponent's move is unknown, and a single step returns the blurred average of the possibilities. DIAMOND therefore uses 3 steps throughout <span class="source">(Sec. 5.2 and Fig. 4)</span>. The policy is trained on imagined rollouts as in IRIS, and reward and episode end come from a separate network, because the diffusion model outputs only frames <span class="source">(Sec. 3.2)</span>.</p>
+<p>This step gives frames with fine detail and a natural way to sample among futures. On the Atari 100k benchmark the authors report a mean human-normalised score of 1.46, against 1.046 reported for IRIS <span class="source">(Alonso et al., 2024, Sec. 4.2; Micheli et al., 2023, Abstract)</span>. They attribute the gain to visual detail, and that is their reading of one benchmark, not a general verdict on tokens against diffusion. The costs are several network passes per frame, a memory limited to a few stacked past frames, and the lack of an easy way to extract a compact state from the model for other uses <span class="source">(Alonso et al., 2024, Sec. 8)</span>.</p>
+<p class="next">Route D now has two generators of future observations. Section 5 takes either of them, or a feature predictor of the kind in section 4C, and asks how a predicted future can be turned into the actions of a robot.</p>
+</section>
+
+<section id="s5">
+<h2>5. World action models</h2>
+<p class="where">This step combines two things: prediction of the future, mostly by video generators of the kind in sections 4D-1 and 4D-2, and robot policies that map an image and an instruction directly to an action. It continues route D in most systems. Some systems instead predict features of the kind in section 4C: FLARE, for example, predicts embeddings of the future observation and passes them to the part of the model that produces actions. <span class="source">(<a href="https://arxiv.org/abs/2606.20781">Shen et al., 2026</a>, Sec. 3.3 and 4.4.3)</span> One predictor is enough; the alternatives are not merged.</p>
+<p>In the routes so far the model answers "what happens if I do this?", and a separate planner or policy asks the questions. A video generator trained on internet video cannot answer in that form, because such video carries no action labels. It can answer a different question: "what would it look like if this task were being done?" That turns the problem around. First imagine the task being carried out, then work out which actions would produce what was imagined. The attraction is that the first and harder part can be learned from the very large supply of ordinary video, and only the second needs robot data.</p>
+<div class="definition">A <strong>world action model</strong> (WAM) is a model in which a predicted future helps to produce, score or train the action. A policy that maps observation and instruction straight to an action, without such a prediction, is a vision-language-action model (VLA). <span class="source">(<a href="https://arxiv.org/abs/2606.20781">Shen et al., 2026</a>, Sec. 2.3 and Fig. 1)</span></div>
+<p>There are three main ways to connect the future and the action. The first is a cascade, plan then act:</p>
+$$ p_\theta(o_{t+1:t+H}\mid o_{\le t},\ell)\ \cdot\ p_\theta(a_{t:t+H}\mid o_{\le t},\, o_{t+1:t+H}) $$
+<p>A generator imagines the video, and a second model reads the actions off it. The second factor is called an inverse dynamics model: where the model of section 1 maps a state and an action to the next state, this one maps two successive states to the action between them. <span class="source">(<a href="https://arxiv.org/abs/2609.16074">Lu et al., 2026</a>, Eq. 15, with the time index shifted to our convention)</span> UniPi is the early example: a video diffusion model conditioned on the first frame and the text, followed by a small inverse dynamics model that is trained separately and can use a smaller data set. <span class="source">(<a href="https://arxiv.org/abs/2302.00111">Du et al., 2023</a>, Sec. 3.1 and 3.2)</span></p>
+<p>The second way is joint: one network models \(p_\theta(o_{t+1:t+H}, a_{t:t+H}\mid o_{\le t},\ell)\) and produces both at once. <span class="source">(Lu et al., Eq. 14)</span> By the product rule this is the same distribution as the cascade, so the difference lies not in what is modelled but in whether one network learns both parts and can align them. DreamZero writes its joint model in exactly this way. <span class="source">(<a href="https://arxiv.org/abs/2602.15922">Ye et al., 2026</a>, Eq. 1)</span> This is why the overviews file it differently: Lu et al. (Sec. III-B) under inverse dynamics, Shen et al. (Sec. 2.3) under joint models.</p>
+<p>The third way reverses the order: propose an action first, then predict what it would lead to, and let the prediction decide what is executed.</p>
+$$ \pi_\phi(a_{t:t+H}\mid o_{\le t},\ell)\ \cdot\ p_\theta(o_{t+1:t+H}\mid o_{\le t},\, a_{t:t+H},\,\ell) $$
+<p>The first factor proposes candidate actions, and the second is again an action-conditioned model as in section 1, which shows the consequence of each candidate. <span class="source">(Shen et al., Eq. 6, written there for a single step)</span> This is close to the planning at decision time of section 2, with candidates that come from a policy. V-JEPA 2-AC (section 4C) chooses its actions in a similar way, by comparing predicted results; Shen et al. present it as an example of how such features support planning, not as one of the world action models they list (Sec. 4.4.3). How far the term reaches is therefore a matter of definition. Lu et al. (Eq. 3) draw it more narrowly, as models that generate the future and the actions jointly.</p>
+<p>DreamZero starts from a pretrained video diffusion model and trains it with flow matching, a close relative of the diffusion in section 4D-2. Clean data \(x\) and Gaussian noise \(\epsilon\) are joined by a straight line, and the network learns the direction from noise to data:</p>
+$$ x^{\tau} = \tau\, x + (1-\tau)\,\epsilon, \qquad L = \mathbb E\left[\, w(\tau)\,\big\lVert\, v_\theta(x^{\tau}, \tau, c) - (x-\epsilon) \,\big\rVert^2 \right], \qquad x = [\,z,\ a\,] $$
+<p>Starting from noise and following the learned direction from \(\tau=0\) to \(\tau=1\) yields a sample. The step that makes this a world action model is the last equality: \(x\) stacks the video latents and the actions, so both are denoised together and each can inform the other. Here \(c\) collects the conditioning: earlier clean chunks, the instruction \(\ell\) and the robot's joint state. <span class="source">(Ye et al., 2026, Eq. 2 and 3; simplified to one chunk of video, while the paper averages over all chunks of a sequence. Their flow time is \(t_k\) and their network \(u_\theta\))</span></p>
+<pre><code>dynamics_loss_per_sample = torch.nn.functional.mse_loss(
+    video_noise_pred.float(), training_target.float(), reduction='none'
+).mean(dim=(1,3,4))  # shape: [B, ...]
+# ...
+    action_loss_per_sample = torch.nn.functional.mse_loss(
+        action_noise_pred.float(), training_target_action.float(), reduction='none'
+    ) * action_mask  # shape: [B, ...]
+    action_loss_per_sample = has_real_action[:, None].float() * action_loss_per_sample  # apply has_real_action
+# ...
+    weighted_action_loss = weight_action.mean()
+    loss = weighted_dynamics_loss + weighted_action_loss</code></pre>
+<p class="source">Source: <a href="https://github.com/dreamzero0/dreamzero/blob/ab790c198fbce33503358efbbd4187ce9a89adf3/groot/vla/model/dreamzero/action_head/wan_flow_matching_action_tf.py#L784-L800">dreamzero0/dreamzero, groot/vla/model/dreamzero/action_head/wan_flow_matching_action_tf.py, lines 784 to 800</a>, commit ab790c198fbce33503358efbbd4187ce9a89adf3 (official implementation, Apache 2.0 license).</p>
+<p><code>video_noise_pred</code> and <code>action_noise_pred</code> are the two parts of \(v_\theta\), and the targets are the two parts of the direction. The code uses the opposite sign, noise minus data, and measures time from data to noise; the loss is the same. The mask <code>has_real_action</code> is where the promise of this approach shows: samples that have video but no recorded actions still train the video part. The skipped lines apply the weight \(w(\tau)\).</p>
+<figure class="narrow">
+  <img src="https://arxiv.org/html/2609.16074v1/wam_paradigms.png" alt="Two diagrams: joint prediction of future observations and actions by one model, and a world model followed by an inverse dynamics model">
+  <figcaption>Compare where the future observations sit. In (a) they come out next to the actions; in (b) they are an intermediate result that the inverse dynamics model (IDM) reads. Note that in (b) the world model receives an instruction and no action, unlike the model of section 1. <span class="source">(Lu et al., 2026, Fig. 4, <a href="https://arxiv.org/html/2609.16074v1">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>The gain is access to large video data without action labels, and one model that covers many tasks described in words. The cost is computation inside the control loop: with substantial optimisation DreamZero reaches 7 decisions per second on two GB200 chips, while its authors put current VLAs at more than 20 per second on consumer hardware. <span class="source">(Ye et al., 2026, abstract and discussion of inference speed)</span> Compounding error (section 2) is held in check by contact with the real world: after each chunk of actions, the predicted frames in memory are replaced by the frames actually observed. <span class="source">(Ye et al., 2026, Sec. 3.1)</span> Because the cost of rendering full video is high, later work often stops at latent features or avoids video generation altogether; Shen et al. divide the field into these three groups. <span class="source">(Shen et al., Sec. 3)</span></p>
+<p class="next">This is the last step of the map. The summary puts the routes side by side.</p>
+</section>
+<!-- ANCHOR: new sections go directly above this line -->
+
+<!-- ============ 4. SUMMARY (always last; the table exists from the first chunk) ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>What the model must predict (training signal)</th><th>State</th><th>Dynamics</th><th>How it is used to act</th><th>Main cost</th></tr></thead>
+  <tbody>
+    <tr><td>World Models (section 3)</td><td>its own image (reconstruction); separately, the next latent state</td><td>continuous vector</td><td>recurrent network with a mixture of Gaussians</td><td>small controller, in one experiment trained entirely in imagination</td><td>encoder trained without regard to the dynamics</td></tr>
+    <tr><td>PlaNet (4A-1)</td><td>observation and reward (reconstruction, reward and KL losses)</td><td>memory \(h_t\) and Gaussian \(z_t\)</td><td>RSSM</td><td>MPC with CEM at every step</td><td>search at every step, blind beyond the horizon; reconstruction weighs every pixel</td></tr>
+    <tr><td>Dreamer V1 to V3 (4A-2)</td><td>as PlaNet; V2 and V3 also predict the end of an episode</td><td>as PlaNet; \(z_t\) categorical from V2 on</td><td>RSSM</td><td>policy and value function trained in imagination</td><td>policy knows only what the model imagines; depends on reconstruction</td></tr>
+    <tr><td>MuZero (4B)</td><td>reward, value and the policy found by search</td><td>continuous hidden state without assigned meaning</td><td>deterministic network</td><td>tree search at every step, discrete actions</td><td>state tied to one reward; cannot be decoded for inspection</td></tr>
+    <tr><td>TD-MPC2 (4B)</td><td>reward, value and the encoding of the next observation</td><td>continuous normalised vector</td><td>deterministic network</td><td>MPC with a learned value at the end of the rollout, continuous actions</td><td>needs rewards for every task it covers</td></tr>
+    <tr><td>JEPA world models (4C)</td><td>representation of the next observation; no reward, no decoder</td><td>continuous features, from a frozen or a jointly trained encoder</td><td>deterministic Transformer</td><td>MPC with CEM towards the encoding of a goal image</td><td>collapse must be prevented; needs a goal image; short horizons</td></tr>
+    <tr><td>IRIS (4D-1)</td><td>tokens of the next frame, reward, end of episode</td><td>16 discrete tokens per frame</td><td>Transformer, token by token</td><td>policy and value function trained in imagination on decoded frames</td><td>detail lost in rounding; more tokens cost more computation</td></tr>
+    <tr><td>Genie (4D-1)</td><td>tokens of the next frame</td><td>discrete video tokens</td><td>Transformer, frame by frame with parallel refinement</td><td>not comparable: it is a simulator that a person or an agent steers with latent actions</td><td>about one frame per second; remembers 16 frames</td></tr>
+    <tr><td>DIAMOND (4D-2)</td><td>the clean next frame (denoising loss)</td><td>no compact state: the last few frames in pixels</td><td>diffusion, 3 denoising steps per frame</td><td>policy and value function trained in imagination</td><td>several network passes per frame; short memory</td></tr>
+    <tr><td>UniPi (5)</td><td>a video of the task being done (denoising loss)</td><td>video frames</td><td>not comparable: predicts from an instruction, not from an action</td><td>inverse dynamics model reads the actions off the video</td><td>full video must be generated before acting</td></tr>
+    <tr><td>DreamZero (5)</td><td>future video and actions together (flow matching)</td><td>video latents</td><td>not comparable, as for UniPi</td><td>the model outputs the actions itself</td><td>very large network inside the control loop</td></tr>
+  </tbody>
+</table>
+</div>
+<!-- ANCHOR: wrap-up goes below this line when the map is finished:
+     h3 Unified view, or what separates the routes / h3 From the basics to real systems (dl.systems) /
+     h3 Common confusions / h3 What to read next -->
+<h3>What unites the routes, and what separates them</h3>
+<p>All routes share one skeleton: summarise the past in a state, move the state forward, and choose actions by looking at where it goes. They differ in what the prediction has to deliver, and that decides which information it keeps, what data are needed, and whether a person can look at the result. Their prediction errors cannot be compared directly, because one is measured in pixels, another in rewards and a third in a learned feature space; only performance on the same control task can be. Step 5 shifts the question itself, from "what follows from this action?" to "what should happen, and which action brings it about?" <span class="source">(this reading is the note's own synthesis of the sections above)</span></p>
+
+<h3>From the basics to real systems</h3>
+<dl class="systems">
+  <dt>DreamerV3</dt>
+  <dd>Is section 4A-2 made robust. It compresses large magnitudes with a symmetric logarithm, rescales returns and limits the KL terms, so that one configuration serves more than 150 tasks. <span class="source">(<a href="https://arxiv.org/abs/2301.04104v2">Hafner et al., 2023</a>)</span></dd>
+  <dt>V-JEPA 2-AC</dt>
+  <dd>Is section 4C at scale. The encoder is pretrained on more than a million hours of video, then frozen, and an action-conditioned predictor is added using under 62 hours of robot data; planning is MPC with CEM from section 2. <span class="source">(<a href="https://arxiv.org/abs/2506.09985">Assran et al., 2025</a>)</span></dd>
+  <dt>Genie 3</dt>
+  <dd>Pursues the goal of Genie in section 4D-1, a world one can steer, but starts from a text prompt and runs in real time: 24 frames per second at 720p, consistent for a few minutes. The announcement does not give a full technical description, so these notes do not assign it to tokens or to diffusion. <span class="source">(<a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/">DeepMind, 5 August 2025</a>, accessed 2026-12-24)</span></dd>
+  <dt>NVIDIA Cosmos</dt>
+  <dd>The first release offered both forms of route D: a diffusion family (section 4D-2, run on compressed video latents instead of pixels) and an autoregressive token family (section 4D-1). Cosmos 3 puts visual reasoning, world generation and action prediction into one model, and NVIDIA offers it as a backbone for the world action models of section 5. <span class="source">(<a href="https://arxiv.org/abs/2501.03575">NVIDIA, 2025</a>; <a href="https://nvidianews.nvidia.com/news/nvidia-launches-cosmos-3-the-open-frontier-foundation-model-for-physical-ai">NVIDIA press release, 31 May 2026</a>, accessed 2026-12-24)</span></dd>
+</dl>
+
+<h3>Common confusions</h3>
+<p><strong>"A world model generates video."</strong> Only route D does so as its purpose. Dreamer can decode images but does not while it imagines (section 4A-2), and MuZero and the JEPA models have no decoder at all (sections 4B and 4C).</p>
+<p><strong>"No reconstruction means JEPA."</strong> MuZero also has no reconstruction, but it learns from reward, value and policy; JEPA learns from the representation of the future and uses no reward. TD-MPC2 uses both signals (section 4B).</p>
+<p><strong>"I-JEPA and V-JEPA are world models."</strong> On their own they contain no actions. They learn a representation, and a second stage such as V-JEPA 2-AC adds the dynamics (section 4C).</p>
+<p><strong>"A model that predicts better acts better."</strong> Not necessarily: this is the objective mismatch of section 2, and in section 3 the agent with the best score in imagination did worst in the real game.</p>
+<p><strong>"Everyone means the same thing by world model."</strong> The term is also used for language models that predict the outcome of an action in words, and for systems that generate three-dimensional scenes. These notes leave both out, because they do not learn action-conditioned dynamics from observations, the thread followed here. <span class="source">(Ding et al., Sec. 2.1 and 3.1.2)</span></p>
+
+<h3>What to read next</h3>
+<p>In this order. <a href="https://worldmodels.github.io/">Ha and Schmidhuber (2018)</a>, whose interactive version is the gentlest entry. <a href="https://arxiv.org/abs/1811.04551">PlaNet</a> and then <a href="https://arxiv.org/abs/2301.04104">DreamerV3</a> for route A. <a href="https://arxiv.org/abs/1911.08265">MuZero</a> for the opposite bet. <a href="https://arxiv.org/abs/2603.19312">LeWorldModel</a> for route C, because it trains everything from scratch and states its loss in one line. <a href="https://arxiv.org/abs/2405.12399">DIAMOND</a> for route D. <a href="https://arxiv.org/abs/2606.20781">Shen et al. (2026)</a> for an overview of world action models.</p>
+</section>
+
+<!-- Draws the roadmap map and builds the side contents list from the roadmap list. Keep it as it is. -->
+<script>
+/* Builds two things from what is already on the page, so the notes themselves need no extra markup:
+   1. the roadmap drawn as a map, from the nested list ol.roadmap;
+   2. a side table of contents that follows the reader.
+   The list is in reading order and is never reordered for the drawing. How the map reads it:
+   - a nested list holds the routes that split from its step; an item tagged alt starts a route,
+     and the items after it that are not tagged alt are that route's later steps;
+   - a route whose first item has class "side" stops where it ends;
+   - the steps after the nested list go on under the one route that is not "side";
+     if several routes are not "side" they join, and if all are "side" the steps go on from
+     the step where the routes split. */
+(function () {
+  'use strict';
+  var zh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
+  var road = document.querySelector('ol.roadmap');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function child(parent, sel) {
+    for (var i = 0; i < parent.children.length; i++) if (parent.children[i].matches(sel)) return parent.children[i];
+    return null;
+  }
+  function info(li) {
+    var title = child(li, '.rm-title'), num = child(li, '.rm-num'), relBox = child(li, '.rm-rel');
+    var sentence = '';
+    if (relBox) {
+      var copy = relBox.cloneNode(true), tag = child(copy, '.rel');
+      if (tag) copy.removeChild(tag);
+      sentence = copy.textContent.replace(/\s+/g, ' ').trim();
+    }
+    return {
+      done: li.classList.contains('done'), href: title ? title.getAttribute('href') : null,
+      num: num ? num.textContent.trim() : '', titleHTML: title ? title.innerHTML : '',
+      rel: relBox ? child(relBox, '.rel') : null, sentence: sentence, sub: child(li, 'ol'),
+      side: li.classList.contains('side')
+    };
+  }
+
+  /* ---------- 1. the roadmap as a map ---------- */
+  function makeNode(it) {
+    var linked = it.done && it.href;
+    var n = el(linked ? 'a' : 'div', 'rmap-node ' + (it.done ? 'done' : 'todo'));
+    if (linked) n.setAttribute('href', it.href);
+    if (it.rel) n.appendChild(it.rel.cloneNode(true));
+    n.appendChild(el('span', 'rmap-num', it.num));
+    var t = el('span', 'rmap-title');
+    t.innerHTML = it.titleHTML;
+    n.appendChild(t);
+    n.appendChild(el('span', 'rmap-state', it.done ? '\u25CF' : '\u25CB'));
+    if (it.sentence) n.title = it.sentence;
+    return n;
+  }
+  function newCol() { return { el: el('div', 'rmap-col'), blocks: [], side: false }; }
+  function addSteps(col, lis) { /* a column is a run of steps, top to bottom */
+    var cur = col.cont || col; /* the column the next step goes into */
+    lis.forEach(function (li) {
+      var it = info(li), n = makeNode(it);
+      cur.el.appendChild(n);
+      cur.blocks.push({ node: n });
+      if (it.sub) {
+        var f = makeFork(it.sub);
+        cur.el.appendChild(f.el);
+        cur.blocks.push(f);
+        var live = f.cols.filter(function (c) { return !c.side; });
+        if (live.length === 1) cur = live[0].cont; /* one route goes on: later steps continue under it */
+      }
+    });
+    col.cont = cur;
+    return col;
+  }
+  function makeFork(ol) { /* a fork is a row of columns, one per route */
+    var routes = [], r = null;
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li);
+      if (!r || (it.rel && it.rel.classList.contains('alt'))) { r = { lis: [], side: it.side }; routes.push(r); }
+      r.lis.push(li);
+    });
+    var f = { el: el('div', 'rmap-fork'), cols: [] };
+    routes.forEach(function (route) {
+      var c = addSteps(newCol(), route.lis);
+      c.side = route.side;
+      f.cols.push(c);
+      f.el.appendChild(c.el);
+    });
+    return f;
+  }
+  function liveOf(fork) { return fork.cols.filter(function (c) { return !c.side; }); }
+  function tails(col) { /* the steps a later step continues from */
+    var n = col.blocks.length, last = col.blocks[n - 1];
+    if (last.node) return [last.node];
+    var live = liveOf(last);
+    if (!live.length) return [col.blocks[n - 2].node]; /* every route stops: back to the step they split from */
+    return live.reduce(function (all, c) { return all.concat(tails(c)); }, []);
+  }
+  function edgesOf(col, out) {
+    col.blocks.forEach(function (b, i) {
+      var next = col.blocks[i + 1];
+      if (b.cols) b.cols.forEach(function (c) {
+        edgesOf(c, out);
+        if (c.side) tails(c).forEach(function (t) { out.push({ end: t }); });
+      });
+      if (!next) return;
+      if (b.node && next.node) out.push({ a: b.node, b: next.node });
+      else if (b.node) next.cols.forEach(function (c) { out.push({ a: b.node, b: c.blocks[0].node }); });
+      else if (!liveOf(b).length) out.push({ a: col.blocks[i - 1].node, b: next.node, around: b.el });
+      else liveOf(b).forEach(function (c) { tails(c).forEach(function (t) { out.push({ a: t, b: next.node, drop: b.el }); }); });
+    });
+    return out;
+  }
+  function draw(map, svg, edges) {
+    var box = map.getBoundingClientRect();
+    function at(n) {
+      var q = n.getBoundingClientRect();
+      return { l: q.left - box.left, t: q.top - box.top, b: q.bottom - box.top,
+               x: q.left + q.width / 2 - box.left, y: q.top + q.height / 2 - box.top };
+    }
+    function f(v) { return v.toFixed(1); }
+    var line = '" fill="none" stroke="currentColor" stroke-width="1.3"';
+    svg.setAttribute('width', map.scrollWidth);
+    svg.setAttribute('height', map.scrollHeight);
+    var paths = edges.map(function (e) {
+      if (e.end) { /* a side route stops: a short stem with a bar */
+        var s = at(e.end);
+        return '<path d="M' + f(s.x) + ' ' + f(s.b) + 'v9m-8 0h16' + line + '/>';
+      }
+      var a = at(e.a), b = at(e.b), tag = child(e.b, '.rel');
+      var y2 = (tag ? Math.min(at(tag).t, b.t) : b.t) - 2, d;
+      if (e.around) { /* no route goes on: leave the split step sideways and pass the branches on the left */
+        var g = at(e.around), xl = Math.min(g.l, a.l) - 16, yb = g.b + 14; /* below the bars that end the branches */
+        d = 'M' + f(a.l) + ' ' + f(a.y) + 'H' + f(xl + 10) + 'Q' + f(xl) + ' ' + f(a.y) + ' ' + f(xl) + ' ' + f(a.y + 10) +
+          'V' + f(yb - 10) + 'Q' + f(xl) + ' ' + f(yb) + ' ' + f(xl + 10) + ' ' + f(yb) + 'H' + f(b.x - 10) +
+          'Q' + f(b.x) + ' ' + f(yb) + ' ' + f(b.x) + ' ' + f(Math.min(yb + 10, y2)) + 'V' + f(y2);
+      } else {
+        var y1 = e.drop ? at(e.drop).b : a.b; /* a joining route first drops to the bottom of the fork */
+        d = 'M' + f(a.x) + ' ' + f(a.b) + 'L' + f(a.x) + ' ' + f(y1) +
+          'C' + f(a.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f((y1 + y2) / 2) + ' ' + f(b.x) + ' ' + f(y2);
+      }
+      return '<path d="' + d + line + ' marker-end="url(#rmap-arrow)"/>';
+    });
+    svg.innerHTML = '<defs><marker id="rmap-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+      '<path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>' + paths.join('');
+  }
+  if (road && road.children.length) {
+    var trunk = addSteps(newCol(), Array.prototype.slice.call(road.children));
+    var fig = el('div', 'rmap-fig'), scroll = el('div', 'rmap-scroll'), map = el('div', 'rmap');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rmap-edges');
+    svg.setAttribute('aria-hidden', 'true');
+    map.setAttribute('role', 'group');
+    map.setAttribute('aria-label', zh ? '路线图' : 'Roadmap');
+    map.appendChild(svg);
+    map.appendChild(trunk.el);
+    scroll.appendChild(map);
+    fig.appendChild(scroll);
+    fig.appendChild(el('p', 'source rmap-legend', zh
+      ? '\u25CF 已写　\u25CB 未写　箭头末端的标签是这一步与上一步的关系；末端带短横线的路线到此为止。完整说明见下面的列表。'
+      : '\u25CF written  \u25CB upcoming. The tag at the end of each arrow is the relation to the step before; a route that ends in a short bar stops there. The list below has the full sentences.'));
+    road.parentNode.insertBefore(fig, road);
+    var edges = edgesOf(trunk, []);
+    var redraw = function () { draw(map, svg, edges); };
+    redraw();
+    if (window.ResizeObserver) { /* fonts and math change the box sizes after load */
+      var ro = new ResizeObserver(redraw);
+      ro.observe(map);
+      Array.prototype.forEach.call(map.querySelectorAll('.rmap-node'), function (n) { ro.observe(n); });
+    }
+    window.addEventListener('resize', redraw);
+    window.addEventListener('load', redraw);
+  }
+
+  /* ---------- 2. the side table of contents ---------- */
+  var nav = el('nav', 'toc'), top = el('ol'), targets = [];
+  nav.setAttribute('aria-label', zh ? '目录' : 'Contents');
+  nav.appendChild(el('p', 'toc-head', zh ? '目录' : 'Contents'));
+  nav.appendChild(top);
+  function entry(href, num, html, linked) {
+    var li = el('li'), a = el(linked ? 'a' : 'span', linked ? '' : 'todo');
+    if (linked) { a.setAttribute('href', href); targets.push(a); }
+    if (num) a.appendChild(el('span', 'toc-num', num));
+    var t = el('span');
+    t.innerHTML = html;
+    a.appendChild(t);
+    li.appendChild(a);
+    return li;
+  }
+  function heading(id) {
+    var h = document.querySelector('#' + id + ' > h2');
+    if (h) top.appendChild(entry('#' + id, '', h.innerHTML, true));
+  }
+  function steps(ol, into) {
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li), e = entry(it.href, it.num, it.titleHTML, it.done && !!it.href);
+      into.appendChild(e);
+      if (it.sub) { var sub = el('ol'); e.appendChild(sub); steps(it.sub, sub); }
+    });
+  }
+  heading('roadmap');
+  heading('notation');
+  if (road) steps(road, top);
+  heading('summary');
+  document.body.appendChild(nav);
+
+  var btn = el('button', 'toc-toggle', zh ? '目录' : 'Contents');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  function setOpen(open) {
+    document.body.classList.toggle('toc-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function () { setOpen(!document.body.classList.contains('toc-open')); });
+  var clicked = null; /* the entry just clicked: near the end of the page the scroll cannot bring its section to the top */
+  nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { clicked = a; setOpen(false); } });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { clicked = null; }, { passive: true }); });
+  document.body.appendChild(btn);
+
+  var waiting = false;
+  function spy() { /* mark the entry of the section being read */
+    waiting = false;
+    if (!targets.length) return;
+    var line = Math.min(160, window.innerHeight * 0.3), current = null, best = -Infinity;
+    var first = null, firstTop = Infinity, last = null, lastTop = -Infinity;
+    targets.forEach(function (a) { /* by position on the page, so the order of the list does not matter */
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (!t) return;
+      var y = t.getBoundingClientRect().top;
+      if (y <= line && y > best) { best = y; current = a; }
+      if (y < firstTop) { firstTop = y; first = a; }
+      if (y > lastTop) { lastTop = y; last = a; }
+    });
+    if (!current) current = first;
+    if (!current) return;
+    if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) {
+      var c = clicked && document.getElementById(clicked.getAttribute('href').slice(1));
+      current = c && c.getBoundingClientRect().top < window.innerHeight ? clicked : last;
+    }
+    targets.forEach(function (a) { a.classList.toggle('active', a === current); });
+    var r = current.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top) nav.scrollTop -= n.top - r.top + 16;
+    else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 16;
+  }
+  window.addEventListener('scroll', function () {
+    if (!waiting) { waiting = true; window.requestAnimationFrame(spy); }
+  }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>
