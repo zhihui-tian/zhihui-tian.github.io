@@ -22,3 +22,4 @@ copy "SSL/notes/self-supervised-learning.html" "ssl/notes/self-supervised-learni
 copy "DRL/notes/deep-reinforcement-learning.html" "drl/notes/deep-reinforcement-learning.html"
 copy "world model/notes/world-model.html" "world-model/notes/world-model.html"
 copy "ML interpretability/notes/ml-interpretability.html" "ml-interpretability/notes/ml-interpretability.html"
+copy "GNN/GNN_v3_en.html" "gnn/notes/graph-neural-networks.html"

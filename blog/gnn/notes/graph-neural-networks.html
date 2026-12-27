@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph Neural Networks (GNN)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/latex.css@1.14.0/style.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+/* ---- base: LaTeX.css look, tuned for notes with figures, math and code ---- */
+body {
+  max-width: 46rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-family: 'Latin Modern', Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+}
+:lang(zh) body, body:lang(zh) { line-height: 1.85; }
+p { margin: 0.9em 0; }
+h1 { margin-bottom: 0.3em; }
+h2 { margin-top: 3.2rem; padding-top: 1.2rem; border-top: 1px solid #d9d9d9; }
+h3 { margin-top: 1.8rem; }
+section { scroll-margin-top: 1rem; }
+a { text-underline-offset: 2px; }
+
+/* ---- math: long display equations scroll inside the column ---- */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 0.4em 0; margin: 1.1em 0 !important; }
+
+/* ---- code ---- */
+pre { margin: 1.2em 0; line-height: 1.5; border: 1px solid #e3e3e3; }
+pre code { font-size: 88%; } /* quoted real code has long lines: about 95 characters fit */
+
+/* ---- figures: one width, centred, caption below ---- */
+figure { margin: 1.8em auto; text-align: center; }
+figure > img, figure > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure.narrow > img, figure.narrow > svg { max-width: 70%; }
+figcaption { text-align: left; margin-top: 0.6em; color: #333; }
+:lang(zh) figcaption::before { content: '图 ' counter(figcaption) '　'; font-family: inherit; }
+
+/* ---- tables: always inside div.scroll-wrapper ---- */
+.scroll-wrapper { margin: 1.4em 0; }
+table { font-size: 0.93em; line-height: 1.5; }
+th, td { padding: 0.45em 0.8em; vertical-align: top; text-align: left; }
+td.todo { color: #999; font-style: italic; }
+
+/* ---- roadmap: a nested list, one item per map step ---- */
+ol.roadmap, ol.roadmap ol { list-style: none; margin: 0; padding: 0; }
+ol.roadmap ol { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 2px solid #c9c9c9; }
+ol.roadmap li { margin: 0.55em 0; line-height: 1.55; }
+.rm-num { display: inline-block; min-width: 2.2em; font-weight: bold; }
+.rm-title { font-weight: bold; }
+li.todo > .rm-num, li.todo > .rm-title, li.todo > .rm-rel { color: #999; }
+li.todo > .rm-title::after { content: ' ○'; font-weight: normal; }
+li.done > .rm-title::after { content: ' ●'; font-weight: normal; color: #2a6f4e; }
+.rm-rel { display: block; margin-left: 2.2em; font-size: 0.93em; color: #444; }
+.rel {
+  display: inline-block; font-size: 0.78em; line-height: 1.5; padding: 0 0.5em; margin-right: 0.4em;
+  border: 1px solid #999; border-radius: 3px; color: #333; white-space: nowrap;
+  font-family: Menlo, Monaco, Consolas, monospace;
+}
+.rel.alt { border-color: #b05a00; color: #b05a00; }
+.rel.fix { border-color: #1f5fa8; color: #1f5fa8; }
+
+/* ---- section parts ---- */
+p.where { padding: 0.6em 0.9em; background: #f5f5f2; border-left: 3px solid #888; }
+p.next { margin-top: 1.6em; font-style: italic; color: #444; }
+:lang(zh) p.next { font-style: normal; }
+.source { font-size: 0.9em; color: #555; }
+
+/* ---- "where this is used" and "from the basics to real systems" ---- */
+dl.systems { display: block; }
+dl.systems dt { float: none; width: auto; font-weight: bold; margin-top: 0.8em; text-align: left; }
+dl.systems dd { display: block; margin: 0.2em 0 0 1.2rem; padding: 0; text-align: left; }
+
+@media print { h2 { break-after: avoid; } figure, pre { break-inside: avoid; } }
+:root { color-scheme: light; }
+
+/* ---- side table of contents (built by the script at the end of the page) ---- */
+nav.toc {
+  position: fixed; top: 2rem; left: max(1rem, calc(50% - 23rem - 15rem));
+  width: 12.5rem; max-height: calc(100vh - 4rem); overflow-y: auto;
+  font-size: 0.85rem; line-height: 1.45; color: #555;
+}
+nav.toc .toc-head { margin: 0 0 0.5em 0.6rem; font-weight: bold; color: #222; letter-spacing: 0.06em; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc ol ol { margin-left: 1.1rem; border-left: 1px solid #d0d0d0; }
+nav.toc li { margin: 0; }
+nav.toc li::before { content: none; }
+nav.toc a, nav.toc span.todo {
+  display: block; padding: 0.24em 0.3em 0.24em 0.6rem; border-left: 2px solid transparent;
+  color: inherit; text-decoration: none;
+}
+nav.toc a:hover { color: #000; text-decoration: underline; }
+nav.toc a.active { color: #000; font-weight: bold; border-left-color: #333; }
+nav.toc span.todo { color: #aaa; }
+nav.toc .toc-num { display: inline-block; min-width: 1.9em; }
+.toc-toggle { display: none; }
+/* the list stays on the left at every width; only its size changes */
+@media (max-width: 78rem) { /* no room in the margin: the text moves right to make space */
+  body { margin-left: 14.5rem; margin-right: 1rem; }
+  nav.toc { left: 1rem; }
+}
+@media (max-width: 50rem) { /* a narrow window, such as half a screen: a slimmer list */
+  body { margin-left: 10.6rem; margin-right: 0.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+  nav.toc { left: 0.5rem; width: 9.8rem; font-size: 0.8rem; }
+  nav.toc ol ol { margin-left: 0.8rem; }
+}
+@media (max-width: 40rem) { /* too narrow for both: the list opens from a button, still on the left */
+  body { margin-left: auto; margin-right: auto; }
+  nav.toc {
+    display: none; left: 0.8rem; top: 3.2rem; width: min(18rem, 80vw); padding: 0.8rem 0.6rem; font-size: 0.85rem;
+    background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); z-index: 20;
+  }
+  body.toc-open nav.toc { display: block; }
+  .toc-toggle {
+    display: block; position: fixed; top: 0.7rem; left: 0.8rem; z-index: 21; font: inherit; font-size: 0.85rem;
+    padding: 0.25em 0.8em; color: #222; background: #fff; border: 1px solid #999; border-radius: 3px; cursor: pointer;
+  }
+}
+
+/* ---- roadmap drawn as a map (built by the script from ol.roadmap) ---- */
+.rmap-fig { margin: 1.6em 0 1.4em; }
+.rmap-scroll { overflow-x: auto; padding: 1rem 0 0.5rem; }
+.rmap { position: relative; display: flex; justify-content: center; min-width: min-content; }
+.rmap svg.rmap-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: #777; }
+.rmap-col { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+.rmap-fork { display: flex; align-items: flex-start; justify-content: center; gap: 1.5rem; }
+.rmap-node {
+  position: relative; z-index: 1; display: block; box-sizing: border-box; width: 12.5rem;
+  padding: 0.8em 0.7em 0.6em; text-align: center; font-size: 0.95rem; line-height: 1.4;
+  color: #111; background: #fff; border: 1.5px solid #333; border-radius: 4px; text-decoration: none;
+}
+a.rmap-node:hover { background: #f1f1ec; }
+.rmap-node.todo { color: #999; background: #fcfcfb; border: 1.5px dashed #aaa; }
+.rmap-node .rmap-num { font-weight: bold; margin-right: 0.45em; }
+.rmap-node .rmap-state { margin-left: 0.35em; }
+.rmap-node.done .rmap-state { color: #2a6f4e; }
+.rmap-node .rel { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); margin: 0; background: #fff; }
+p.rmap-legend { margin: 0.2em 0 0; text-align: center; }
+@media (max-width: 50rem) { .rmap-node { width: 10.4rem; font-size: 0.9rem; } .rmap-fork { gap: 1rem; } }
+
+@media print {
+  nav.toc, .toc-toggle { display: none !important; }
+  body { margin-left: auto; margin-right: auto; }
+  .rmap-fig { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<h1>Graph Neural Networks (GNN)</h1>
+
+<!-- ============ 1. ROADMAP (always first; update with every chunk) ============ -->
+<section id="roadmap">
+<h2>Roadmap</h2>
+<p>The problem the whole field is trying to solve: make predictions on data that consists of a set of entities plus the relations between them (molecules, crystals, social networks). The output can be attached to each node, to each edge, or to the whole graph. It must not depend on the order in which the nodes happen to be numbered, and the same model must work on graphs of any size.</p>
+<p>Steps 2 to 7 belong together. Step 2 is the template, step 3 (GCN) is its simplest instance, and three directions start from GCN: better weights (steps 4 and 5), scale (step 6) and distinguishing power (step 7); the three are largely independent of one another. Step 8 generalizes the template itself, and step 9 keeps the layers but changes the training objective. Steps 10 and 11 form a second group, for graphs whose nodes have coordinates: step 10 states the additional symmetry requirement, and 11A and 11B are two parallel ways of meeting it. This grouping is a synthesis of the overviews listed below; none of them presents the field in exactly this form.</p>
+
+<ol class="roadmap">
+  <li class="done"><span class="rm-num">1</span><a class="rm-title" href="#s1">Graph data, three kinds of tasks, and permutation symmetry</a>
+    <span class="rm-rel"><span class="rel">Prerequisite</span>Every design constraint on the layers that follow comes from here. <span class="source">(GDL §4.1; Veličković 2023 §2; Distill 2021; Zhou 2020 §2.3)</span></span></li>
+  <li class="done"><span class="rm-num">2</span><a class="rm-title" href="#s2">Message passing: the shared layer template</a>
+    <span class="rm-rel"><span class="rel">Prerequisite</span>The models of steps 3 to 7 and of step 11 are each one way of filling in this template; step 8 generalizes it one step further. <span class="source">(Gilmer 2017 §2; GDL §5.3 Eq. 35; Distill 2021; Joshi 2025 Eq. 11–13)</span></span>
+    <ol>
+      <li class="done"><span class="rm-num">3</span><a class="rm-title" href="#s3">GCN: weights fixed by degree</a>
+        <span class="rm-rel"><span class="rel">Special case</span>A special case of step 2: the message uses only the sender’s features, multiplied by a constant determined by the graph structure. <span class="source">(GDL §5.3 Eq. 33; Zhou 2020 §3.1.1)</span></span>
+        <ol>
+          <li class="done"><span class="rm-num">4</span><a class="rm-title" href="#s4">GAT: weights computed by attention</a>
+            <span class="rm-rel"><span class="rel">Generalizes</span>Generalizes step 3: the constant is replaced by a scalar computed from the features at both ends of the edge. It is still a special case of step 2. <span class="source">(GDL §5.3 Eq. 34; Zhou 2020 §3.1.3)</span></span></li>
+          <li class="done"><span class="rm-num">5</span><a class="rm-title" href="#s5">Transformer: attention on the complete graph</a>
+            <span class="rm-rel"><span class="rel">Special case</span>A special case of step 4: the graph is the complete graph. The motivation is that the given graph may be a poor structure for passing information (edges missing or noisy, long-range information squeezed through a bottleneck). <span class="source">(GDL §5.4; Veličković 2023 §4; Joshi 2025 §3)</span></span></li>
+          <li class="done"><span class="rm-num">6</span><a class="rm-title" href="#s6">GraphSAGE: sampling neighbors</a>
+            <span class="rm-rel"><span class="rel fix alt">Fixes</span>The original GCN algorithm (step 3) needs the Laplacian of the whole graph during training, which does not fit in memory for large graphs, and it cannot handle new nodes directly. <span class="source">(Zhou 2020 §3.1.2, §3.4.1; Hamilton 2017)</span></span></li>
+          <li class="done"><span class="rm-num">7</span><a class="rm-title" href="#s7">GIN and the WL test: what message passing can distinguish</a>
+            <span class="rm-rel"><span class="rel fix alt">Fixes</span>Mean and max aggregation (steps 3 and 6) map different multisets of neighbors to the same result; a sum followed by an MLP reaches the upper bound of the step-2 template. The upper bound itself holds for steps 3, 4 and 6 as well, and is not removed. <span class="source">(Xu 2019; Zhou 2020 §7.1.3; GDL §4.1)</span></span></li>
+        </ol>
+      </li>
+    </ol>
+  </li>
+  <li class="done"><span class="rm-num">8</span><a class="rm-title" href="#s8">Graph Networks: edges and the whole graph carry state too</a>
+    <span class="rm-rel"><span class="rel">Generalizes</span>Generalizes step 2: the MPNN is one configuration of it. <span class="source">(Battaglia 2018 §3.2, §4.2; Distill 2021; Zhou 2020 §3.1.4)</span></span></li>
+  <li class="done"><span class="rm-num">9</span><a class="rm-title" href="#s9">Without labels: graph autoencoders (GAE/VGAE)</a>
+    <span class="rm-rel"><span class="rel">Combines</span>Keeps the layers of steps 3 to 8 (the original uses the GCN of step 3 as the encoder) and adds the training objective of an autoencoder; what changes is the objective, not the layer. <span class="source">(Zhou 2020 §5.1; Kipf &amp; Welling 2016)</span></span></li>
+  <li class="done"><span class="rm-num">10</span><a class="rm-title" href="#s10">Graphs of atoms: adding rotation and translation symmetry</a>
+    <span class="rm-rel"><span class="rel">Prerequisite</span>Prepares for 11A and 11B. It also extends the symmetry requirement of step 1 from permutations to permutations plus E(3). <span class="source">(GDL §5.5; Veličković 2023 §5; Duval 2023 §2–3; Reiser 2022 §2.2)</span></span>
+    <ol>
+      <li class="done"><span class="rm-num">11A</span><a class="rm-title" href="#s11A">The invariant route: give the network only distances and angles</a>
+        <span class="rm-rel"><span class="rel alt">Alternative route</span>Parallel to 11B. The shared goal is an output that respects E(3) symmetry; the routes split on whether the features inside the layers carry directional information. This route bets that invariants chosen in advance (distances, angles) are enough to describe an atom’s local environment, and gives up keeping directional information inside the layers. <span class="source">(Duval 2023 §4)</span></span></li>
+      <li class="done"><span class="rm-num">11B</span><a class="rm-title" href="#s11B">The equivariant route: features that rotate with the system</a>
+        <span class="rm-rel"><span class="rel alt">Alternative route</span>Parallel to 11A. It bets that keeping directional information inside the layers lets the network assemble the geometric quantities it needs by itself, and gives up freedom in what a layer may compute: every step can use only operations that preserve the transformation rule. <span class="source">(Duval 2023 §5; GDL §5.5)</span></span></li>
+    </ol>
+  </li>
+</ol>
+<p class="source">Overviews the map is built from (all accessed 2026-12-23): GDL stands for Bronstein, Bruna, Cohen and Veličković 2021, <a href="https://arxiv.org/abs/2104.13478">Geometric Deep Learning: Grids, Groups, Graphs, Geodesics, and Gauges</a>; Veličković 2023, <a href="https://arxiv.org/abs/2301.08210">Everything is Connected: Graph Neural Networks</a> (shares an author with GDL and belongs to the same school); Zhou et al. 2020, <a href="https://arxiv.org/abs/1812.08434">Graph Neural Networks: A Review of Methods and Applications</a> (AI Open 1, 57–81); Battaglia et al. 2018, <a href="https://arxiv.org/abs/1806.01261">Relational inductive biases, deep learning, and graph networks</a>; Sanchez-Lengeling et al. 2021, <a href="https://distill.pub/2021/gnn-intro/">A Gentle Introduction to Graph Neural Networks</a> (Distill); Joshi 2025, <a href="https://arxiv.org/abs/2506.22084">Transformers are Graph Neural Networks</a>; Duval et al. 2023, <a href="https://arxiv.org/abs/2312.07511">A Hitchhiker’s Guide to Geometric GNNs for 3D Atomic Systems</a>; Reiser et al. 2022, <a href="https://arxiv.org/abs/2208.09481">Graph neural networks for materials science and chemistry</a>.</p>
+<p class="source">These overviews divide the field in different ways. GDL and Veličković sort layers into three flavors by how expressive the message is, and point out that each contains the one before it (convolutional ⊆ attentional ⊆ general message passing); steps 2 to 5 of these notes follow this division. Zhou divides the field by module (propagation, sampling, pooling), by graph type and by training setting, and places GCN under “spectral approaches”; the positions of steps 6 and 9 follow its division by module and by training setting, and the spectral origin of GCN is covered only in Section 3. Battaglia starts from the most general GN block and treats every other model as a configuration of it; step 8 rests on that account. For the geometric part, GDL separates approaches built on irreducible representations from those built on regular representations, while Duval separates four families: invariant, Cartesian equivariant, spherical equivariant and unconstrained. Step 11 follows Duval’s division, merges the two equivariant families into 11B, and gives “unconstrained” one sentence only. Recurrent operators (the earliest GNNs), hierarchical pooling, heterogeneous graphs and dynamic graphs, which Zhou treats separately, are outside the scope of these notes.</p>
+
+<h3>Where this is used</h3>
+<dl class="systems">
+  <dt>PinSage (Pinterest, 2018)</dt>
+  <dd>Computes a vector for every pin on a graph of pins and boards with about 3 billion nodes and 18 billion edges; the vectors are used to recommend related content. It belongs to the branch of step 6 (sampling neighbors). <span class="source">(Ying et al. 2018, <a href="https://arxiv.org/abs/1806.01973">arXiv:1806.01973</a>, information dated 2018-06. OmniSage, published by Pinterest in 2025, describes PinSage as its direct predecessor; see Badrinath et al. 2025, <a href="https://arxiv.org/abs/2504.17811">arXiv:2504.17811</a>, information dated 2025-06)</span></dd>
+  <dt>GraphCast (Google DeepMind, 2023)</dt>
+  <dd>Global medium-range weather forecasting: from the global weather state now and 6 hours ago it predicts the state 6 hours ahead, then feeds its own predictions back in to roll out a 10-day forecast step by step. It belongs to the branch of step 8 (Graph Networks). <span class="source">(Lam et al. 2023, Science 382:1416–1421, <a href="https://arxiv.org/abs/2212.12794">arXiv:2212.12794</a>, information dated 2023-12. When accessed on 2026-12-24, the <a href="https://github.com/google-deepmind/graphcast">code repository</a> had been merged into the weathernext repository, where GraphCast is listed as an older model)</span></dd>
+  <dt>GNoME (Google DeepMind, 2023)</dt>
+  <dd>Uses graph networks to predict the energy of crystals in order to screen candidate structures, then verifies the candidates with DFT and feeds the results back into training. The paper reports that this found 2.2 million structures with energies below the previous convex hull, of which 381,000 lie on the updated convex hull. It belongs to step 8 plus step 11A (the invariant route). <span class="source">(Merchant et al. 2023, Nature 624:80–85, <a href="https://www.nature.com/articles/s41586-023-06735-9">doi:10.1038/s41586-023-06735-9</a>, information dated 2023-11)</span></dd>
+  <dt>MACE-MP-0 (released at the end of 2023)</dt>
+  <dd>A general-purpose machine-learning interatomic potential covering 89 elements: trained once on structural relaxation trajectories from the Materials Project, it runs stable molecular dynamics on a wide range of materials and molecules without being retrained for the specific system. It belongs to step 11B (the equivariant route). <span class="source">(Batatia et al. 2023, <a href="https://arxiv.org/abs/2401.00096">arXiv:2401.00096</a>, version 3 dated 2025-09; the <a href="https://mace-docs.readthedocs.io/en/latest/guide/foundation_models.html">Foundation models page</a> of the MACE documentation, accessed 2026-12-23, lists the later versions)</span></dd>
+</dl>
+<p class="source">Systems of this kind change quickly; the descriptions above hold as of the dates given. Step 5 has no system listed for it: it is about the Transformer itself.</p>
+</section>
+
+<!-- ============ 2. NOTATION ============ -->
+<section id="notation">
+<h2>Notation</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>\(G=(\mathcal V,\mathcal E)\)</td><td>graph; node set \(\mathcal V\), edge set \(\mathcal E\) (undirected by default)</td></tr>
+    <tr><td>\(n\)</td><td>number of nodes</td></tr>
+    <tr><td>\(i,\ j\)</td><td>node indices; a message goes from \(j\) to \(i\)</td></tr>
+    <tr><td>\(\mathcal N(i)\)</td><td>set of neighbors of \(i\) (without \(i\) itself by default)</td></tr>
+    <tr><td>\(\deg(i)\)</td><td>number of neighbors of \(i\)</td></tr>
+    <tr><td>\(A\)</td><td>adjacency matrix; \(A_{ij}=1\) if \(i\) and \(j\) share an edge</td></tr>
+    <tr><td>\(D\), \(I\)</td><td>degree matrix (diagonal); identity matrix</td></tr>
+    <tr><td>\(x_i\), \(X\)</td><td>input features of node \(i\); stacked as rows</td></tr>
+    <tr><td>\(h_i^{(k)}\), \(H^{(k)}\)</td><td>node representation after layer \(k\); stacked as rows</td></tr>
+    <tr><td>\(K\)</td><td>total number of layers</td></tr>
+    <tr><td>\(e_{ij}\)</td><td>edge features; from Section 8 on, the edge state</td></tr>
+    <tr><td>\(u\)</td><td>global state of the whole graph (Section 8)</td></tr>
+    <tr><td>\(\psi\), \(m_{ij}\)</td><td>message function; message from \(j\) to \(i\)</td></tr>
+    <tr><td>\(\bigoplus\), \(m_i\)</td><td>order-independent aggregation; its result</td></tr>
+    <tr><td>\(\phi\)</td><td>update function (\(\phi_e,\phi_h,\phi_u\) when there are several)</td></tr>
+    <tr><td>\(R\)</td><td>readout: all node representations to one graph vector</td></tr>
+    <tr><td>\(P\)</td><td>permutation matrix</td></tr>
+    <tr><td>\(f\), \(F\)</td><td>function with a graph-level output; with per-node outputs</td></tr>
+    <tr><td>\(W\), \(b\)</td><td>learnable weight matrix; bias</td></tr>
+    <tr><td>\(\sigma(\cdot)\), \(\Vert\)</td><td>elementwise nonlinearity (e.g. ReLU); concatenation</td></tr>
+    <tr><td>\(c_{ij}\)</td><td>fixed neighbor weight (Section 3)</td></tr>
+    <tr><td>\(s_{ij}\), \(\alpha_{ij}\)</td><td>attention score; normalized attention weight</td></tr>
+    <tr><td>\(\{\!\{\cdot\}\!\}\)</td><td>multiset: a set whose elements may repeat</td></tr>
+    <tr><td>\(\epsilon\)</td><td>scalar in GIN (Section 7)</td></tr>
+    <tr><td>\(\mathcal L\)</td><td>loss function</td></tr>
+    <tr><td>\(\vec r_i\)</td><td>position of atom \(i\)</td></tr>
+    <tr><td>\(\vec r_{ij}\), \(r_{ij}\), \(\hat r_{ij}\)</td><td>\(\vec r_i-\vec r_j\); its length; its unit vector</td></tr>
+    <tr><td>\(r_c\), \(Z_i\)</td><td>cutoff radius; atomic number</td></tr>
+    <tr><td>\(E\), \(\vec F_i\)</td><td>potential energy; force on atom \(i\), \(-\partial E/\partial\vec r_i\)</td></tr>
+    <tr><td>\(Q\), \(\vec t\)</td><td>orthogonal matrix (rotation or reflection); translation</td></tr>
+    <tr><td>\(Y_\ell^m\)</td><td>spherical harmonic of degree \(\ell\)</td></tr>
+    <tr><td>\(\mathcal D^{\ell}(Q)\)</td><td>Wigner D-matrix (Section 11B)</td></tr>
+    <tr><td>\(h_{i,\ell}\)</td><td>the degree-\(\ell\) part of the node features</td></tr>
+    <tr><td>\(z_i\)</td><td>latent variable of node \(i\) (Section 9)</td></tr>
+    <tr><td>\(\mu_i\), \(s_i\)</td><td>mean and standard deviation of its Gaussian</td></tr>
+    <tr><td>\(q(\cdot)\), \(p(\cdot)\)</td><td>distribution given by the encoder; model distribution</td></tr>
+    <tr><td>\(\mathrm{sigmoid}(\cdot)\)</td><td>logistic function (not written \(\sigma\))</td></tr>
+    <tr><td>\(\tilde A\), \(\tilde D\)</td><td>adjacency matrix with self-loops; its degree matrix</td></tr>
+    <tr><td>\(\hat A\)</td><td>symmetrically normalized adjacency (Sections 3, 9)</td></tr>
+    <tr><td>\(\Delta\)</td><td>normalized graph Laplacian (Sections 3, 5)</td></tr>
+    <tr><td>\(\mathbf a\)</td><td>learnable vector in the GAT score (Section 4)</td></tr>
+    <tr><td>\(W_Q,W_K,W_V\)</td><td>query, key and value matrices (Section 5)</td></tr>
+    <tr><td>\(S\), \(\mathcal N_S(i)\)</td><td>number of sampled neighbors; the sample (Section 6)</td></tr>
+    <tr><td>\(\chi_i\)</td><td>label of node \(i\) in the WL test (Section 7)</td></tr>
+    <tr><td>\(w(r_{ij})\)</td><td>filter function computed from distance (Section 11)</td></tr>
+    <tr><td>\(\vec v_i\)</td><td>vector feature on node \(i\) (Section 11B)</td></tr>
+    <tr><td>\(A^{\mathrm{rec}}\)</td><td>reconstructed adjacency matrix (Section 9)</td></tr>
+    <tr><td>\(\xi\), \(\odot\)</td><td>standard Gaussian noise; elementwise product</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="source">Table cells do not wrap in this template, so each row carries one short description; the full definition is given in the section where the symbol is first used. The single-subscript \(s_i\) is a standard deviation; the double-subscript \(s_{ij}\) is an attention score. The layer index is \(k\), and \(\ell\) is reserved for the degree of a spherical harmonic. Vectors in three-dimensional space carry an arrow; other vectors do not. The papers use different symbols: equations are rewritten here in the notation of this table, and the original symbols are stated once where the equation is cited. Quoted code and figures keep their own names, with the mapping given next to them.</p>
+</section>
+
+<!-- ============ 3. SECTIONS (one per map step, in map order) ============ -->
+
+<section id="s1">
+<h2>1. Graph data, three kinds of tasks, and permutation symmetry</h2>
+<p class="where">Where this sits: a prerequisite. Every kind of layer that follows has to satisfy the constraint stated here, and the template of Section 2 is constructed in order to satisfy it. Section 10 extends the same requirement from renumbering the nodes to rotating and translating the whole system.</p>
+<p>A graph consists of a set of nodes and the edges that connect them, and each node carries a feature vector. A molecule is the most direct example: the atoms are the nodes and the chemical bonds are the edges. To hand a graph to a computer, the nodes first have to be numbered from 1 to \(n\), so that the features and the connections can be written as matrices. But the numbering is something we add: the same molecule can be counted starting from any atom, \(n\) nodes can be numbered in \(n!\) ways, and each numbering gives a set of matrices that look different. So the first requirement on a model is that its answer must not depend on which numbering happened to be used. When the output is a single quantity for the whole graph, it should stay the same after renumbering; this is called permutation invariance. When the output has one row per node, the rows should move together with the nodes after renumbering; this is called permutation equivariance. <span class="source">(GDL: Bronstein et al. 2021, §4.1, <a href="https://arxiv.org/abs/2104.13478">arXiv:2104.13478</a>)</span></p>
+<div class="definition">Graph \(G=(\mathcal V,\mathcal E)\): a node set \(\mathcal V\) and an edge set \(\mathcal E\), with \(n=|\mathcal V|\) nodes. Node features: the vector \(x_i\in\mathbb R^d\) carried by node \(i\), stacked as rows into the matrix \(X\in\mathbb R^{n\times d}\). Adjacency matrix \(A\): an \(n\times n\) matrix with \(A_{ij}=1\) if there is an edge between \(i\) and \(j\), and 0 otherwise; for an undirected graph \(A\) is symmetric.</div>
+<p>Prediction tasks on graphs fall into three kinds, according to what the output belongs to. <span class="source">(Zhou et al. 2020, §2.3, <a href="https://doi.org/10.1016/j.aiopen.2021.01.001">AI Open 1, 57–81</a>; Sanchez-Lengeling et al. 2021, section “What types of problems have graph structured data?”, <a href="https://distill.pub/2021/gnn-intro/">Distill</a>)</span></p>
+<div class="definition">Node-level task: one output for each node, for example classifying every paper in a citation network. Edge-level task: one output for a pair of nodes, for example deciding whether there is an edge between two nodes (link prediction). Graph-level task: one output for the whole graph, for example predicting a property of a molecule.</div>
+<p>A renumbering can be represented by a matrix.</p>
+<div class="definition">Permutation matrix \(P\): an \(n\times n\) matrix with exactly one 1 in every row and every column, and 0 elsewhere. \(PX\) rearranges the rows of \(X\) according to the new numbering. Both the rows and the columns of \(A\) are indexed by node number, so they have to be rearranged together, which is written \(PAP^\top\).</div>
+<div class="definition">Permutation-invariant: renumbering the nodes leaves the output of the function unchanged. Permutation-equivariant: renumbering the nodes rearranges the rows of the function’s output in the same way.</div>
+<p>Written as an equation, a function \(f\) whose output belongs to the whole graph is permutation-invariant if, for every permutation matrix \(P\),</p>
+$$ f(PX,\;PAP^\top)=f(X,A) $$
+<p>A different numbering leaves the graph-level output unchanged. A model for a graph-level task must satisfy this. <span class="source">(GDL, Eq. 9; Veličković 2023, Eq. 3, <a href="https://arxiv.org/html/2301.08210v1">arXiv:2301.08210</a>)</span></p>
+<p>A function \(F\) that outputs one row per node is permutation-equivariant if, for every \(P\),</p>
+$$ F(PX,\;PAP^\top)=P\,F(X,A) $$
+<p>However the rows of the input are permuted, the rows of the output are permuted in the same way, so each node still receives its own row. A model for a node-level task, and every intermediate layer of a network, must satisfy this. <span class="source">(GDL, Eq. 10; Veličković 2023, Eq. 4)</span></p>
+<p>GDL first gives the two simplest examples, in the setting without edges. Pass each node’s features through the same function, sum over all nodes, and pass the sum through another function: the result is permutation-invariant (Eq. 6). Apply the same weight matrix as a linear map to every row of \(X\), that is \(XW\): this is permutation-equivariant (Eq. 7, where the original writes \(\Theta\) for \(W\)). Both rely on all nodes sharing the same function, and the construction in Section 2 keeps this property. Edge-level tasks are usually built on top of equivariant node outputs: the outputs of the two nodes at the ends of an edge are concatenated and handed to a classifier. <span class="source">(Veličković 2023, §3)</span></p>
+<p>Why not flatten \(A\) into one long vector and feed it, together with \(X\), to a multilayer perceptron (MLP)? An MLP treats every position of its input as an unrelated coordinate, so the same graph under a different numbering becomes a different input, and nothing guarantees that the two outputs agree. <span class="source">(Sanchez-Lengeling et al. 2021, section “The challenges of using graphs in machine learning”)</span> Battaglia et al. give the example of computing the center of mass from the masses and positions of \(n\) planets: the result does not depend on the order in which the planets are listed, but a prediction that an MLP has learned for one ordering does not necessarily carry over to another, and in the worst case all \(n!\) orderings have to be learned separately. <span class="source">(Battaglia et al. 2018, §2.2, <a href="https://arxiv.org/abs/1806.01261">arXiv:1806.01261</a>)</span> In addition, an MLP has a fixed input length, so a graph with a different number of nodes cannot be fed in at all.</p>
+<figure class="narrow">
+  <img src="https://distill.pub/2021/gnn-intro/othello1.246371ea.png" alt="Adjacency matrix of the character-interaction graph of Othello, with the characters listed in one order">
+  <figcaption>The interactions between the characters of the play <em>Othello</em>, written as an adjacency matrix: rows and columns are characters, and a blue cell means there is an edge between the two. <span class="source">(Sanchez-Lengeling et al., 2021, illustration in the section “The challenges of using graphs in machine learning”, <a href="https://distill.pub/2021/gnn-intro/">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<figure class="narrow">
+  <img src="https://distill.pub/2021/gnn-intro/othello2.6897c848.png" alt="Adjacency matrix of the same character-interaction graph, with the characters listed in a different order">
+  <figcaption>The same graph with the characters listed in a different order, which amounts to replacing the \(A\) of the previous figure by \(PAP^\top\). The two matrices look completely different, yet they represent the same connections; permutation invariance and permutation equivariance require the model to give consistent results for both. <span class="source">(Same source)</span></figcaption>
+</figure>
+<p>What this step provides is a criterion, not a method: any candidate layer can be tested against these two equations, but the equations do not say how to build a function that is equivariant and also makes real use of the edges. It also concerns only one thing, that different ways of writing the same graph give consistent outputs; whether two graphs with different structure can be told apart is a separate question, taken up in Section 7.</p>
+<p class="next">Next is Section 2: message passing. It gives a way of constructing layers by aggregating over neighbors, and the layers built this way are automatically permutation-equivariant.</p>
+</section>
+
+<section id="s2">
+<h2>2. Message passing: the shared layer template</h2>
+<p class="where">Where this sits: a prerequisite. The models of Sections 3 to 7 and of Section 11 are each one way of filling in this template, and Section 8 generalizes it one step further. It answers the question left open by Section 1: how to build a layer that uses the edges and is also permutation-equivariant.</p>
+<p>The approach is to let each node deal only with its own neighbors. Three things happen in one layer. On every edge, a message from the sender \(j\) to the receiver \(i\) is computed; the message is a vector. Node \(i\) combines all the messages it receives into one vector, in a way that must not depend on the order of the neighbors, for example a sum, a mean, or a componentwise maximum. Finally, node \(i\) computes its new representation from its previous representation and the combined vector. All nodes and all edges share the same set of functions.</p>
+<p>Battaglia et al. illustrate this structure with a system of planets: one function computes the force that planet \(j\) exerts on planet \(i\), the forces on \(i\) are added up, and a second function computes the next state of \(i\) from its current state and the total force; when interactions are kept only between some of the pairs of planets, those pairs form a graph. <span class="source">(Battaglia et al. 2018, §2.2, <a href="https://arxiv.org/abs/1806.01261">arXiv:1806.01261</a>)</span> Summing forces over a neighbor list in molecular dynamics (the list of atoms within a certain distance of each atom) has the same structure, and the total force does not depend on the order of the atoms in the list; this sentence is an analogy added by these notes and does not come from a source. The function that computes the force corresponds to the message function, the sum to the aggregation, and the function that computes the new state to the update function. The difference is that in a GNN these two functions are learned, and a message need not be a force.</p>
+<div class="definition">Node representation \(h_i^{(k)}\): the vector of node \(i\) after layer \(k\), with \(h_i^{(0)}=x_i\); the total number of layers is \(K\). Neighbors \(\mathcal N(i)\): the set of nodes connected to \(i\) by an edge, not including \(i\) itself. Message function \(\psi\): computes the message \(m_{ij}\) from \(j\) to \(i\) from the receiver’s representation \(h_i\), the sender’s representation \(h_j\) and the edge features \(e_{ij}\) (if there are any). Aggregation \(\bigoplus\): combines the messages from all neighbors of \(i\) into one vector \(m_i\), with a result that does not depend on the order of the neighbors. Update function \(\phi\): computes the representation in the next layer from \(h_i\) and \(m_i\).</div>
+<p>Written as a formula, layer \(k+1\) is</p>
+$$ m_{ij}=\psi\big(h_i^{(k)},\,h_j^{(k)},\,e_{ij}\big),\qquad m_i=\bigoplus_{j\in\mathcal N(i)}m_{ij},\qquad h_i^{(k+1)}=\phi\big(h_i^{(k)},\,m_i\big) $$
+<p>Each node collects the messages from its neighbors, combines them into one vector, and updates itself from that vector. <span class="source">(Gilmer et al. 2017, Eq. 1 and 2, <a href="https://arxiv.org/abs/1704.01212">arXiv:1704.01212</a>; GDL, Eq. 35, <a href="https://arxiv.org/abs/2104.13478">arXiv:2104.13478</a>; Veličković 2023, Eq. 10, <a href="https://arxiv.org/html/2301.08210v1">arXiv:2301.08210</a>)</span> The original paper by Gilmer et al. fixes the aggregation to a sum, and writes \(v\) for the receiver, \(w\) for the sender, \(t\) for the layer index, \(T\) for the number of layers, \(M_t\) for the message function and \(U_t\) for the update function. Eq. 35 of GDL relaxes the sum to any order-independent operation, writes the nodes as \(u\) and \(v\), and does not include edge features.</p>
+<p>Why a layer built this way is permutation-equivariant: the three functions are the same for all nodes, nothing in the computation uses the numbering of the nodes, and the only place where order could matter is the aggregation, which has been chosen to be order-independent. So under a different numbering each node still computes the same vector as before; the vector merely sits in a different row of the output matrix. <span class="source">(GDL, Eq. 13 and the paragraph after it; Veličković 2023, after Eq. 7)</span></p>
+<p>One layer moves information across one edge only. After \(K\) layers are stacked, \(h_i^{(K)}\) depends on all nodes within \(K\) hops of \(i\) (see the second figure below). A node-level task attaches the same classifier or regressor directly to each \(h_i^{(K)}\); a graph-level task needs one more step, the readout.</p>
+<div class="definition">Readout function \(R\): turns the final representations of all nodes, \(\{h_i^{(K)}: i\in\mathcal V\}\), into a single vector that represents the whole graph. It must not depend on the order of the nodes; an example is summing over all nodes and passing the sum through an MLP.</div>
+<p>Equivariant layers followed by an order-independent readout give, as a whole, the permutation-invariant function that Section 1 requires. <span class="source">(Gilmer et al. 2017, Eq. 3 and the paragraph after it)</span></p>
+<pre><code>out = self.message(**msg_kwargs)
+# ...
+out = self.aggregate(out, **aggr_kwargs)
+# ...
+out = self.update(out, **update_kwargs)</code></pre>
+<p class="source">Source: <a href="https://github.com/pyg-team/pytorch_geometric/blob/45d0d08c62e787291af7cb2e107930795e44481f/torch_geometric/nn/conv/message_passing.py#L519-L546">pyg-team/pytorch_geometric, torch_geometric/nn/conv/message_passing.py, lines 519 to 546</a>, commit 45d0d08c62e787291af7cb2e107930795e44481f (the widely used library PyTorch Geometric, MIT license).</p>
+<p>These are the three steps inside the <code>propagate</code> method of the base class <code>MessagePassing</code>, in the same order as the formula: <code>self.message</code> corresponds to \(\psi\), <code>self.aggregate</code> to \(\bigoplus\), and <code>self.update</code> to \(\phi\). The variable <code>out</code> holds, in turn, \(m_{ij}\) with one row per edge, \(m_i\) with one row per node, and \(h_i^{(k+1)}\) with one row per node. The docstring of this class writes the formula as \(\mathbf x_i'=\gamma_{\Theta}\big(\mathbf x_i,\bigoplus_{j\in\mathcal N(i)}\phi_{\Theta}(\mathbf x_i,\mathbf x_j,\mathbf e_{j,i})\big)\), with the letters the other way round from these notes: its \(\phi_\Theta\) is the message function (\(\psi\) here), and its \(\gamma_\Theta\) is the update function (\(\phi\) here); \(\mathbf x_i\) corresponds to \(h_i\) and \(\mathbf e_{j,i}\) to \(e_{ij}\), with the sender written first in the subscript. In the real code, before these lines the features of the two end nodes are gathered for every edge from the list of edges, so the messages for all edges are computed in one go; the omitted lines mostly distribute arguments and call hooks. A concrete layer inherits from this class and overrides these three methods; the default message of the base class is simply the sender’s features, and the default aggregation is a sum.</p>
+<figure class="narrow">
+  <img src="https://arxiv.org/html/2312.07511v2/message.svg" alt="Node j sends a message to node i, and node i sums the messages from all its neighbors">
+  <figcaption>The message on one edge and the aggregation at one node: \(j\) sends the message \(m_{ij}\) to \(i\), and \(i\) adds up the messages from all its neighbors (the gray arrows on the left are the other neighbors). The figure writes the node representation as \(\mathbf s_i\) (\(h_i\) in these notes) and the message function as an underlined \(f\) (\(\psi\) in these notes), and draws the aggregation as a sum. <span class="source">(Duval et al., 2023, Fig. 3b, <a href="https://arxiv.org/html/2312.07511v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<figure class="narrow">
+  <img src="https://arxiv.org/html/2312.07511v2/tree.svg" alt="Two layers of message passing unrolled into a computation tree rooted at node i">
+  <figcaption>Which nodes the result at node \(i\) uses after two layers of message passing on the chain graph \(l\)–\(k\)–\(i\)–\(j\)–\(m\): the second row holds the neighbors \(k\) and \(j\) of \(i\), and the third row holds their neighbors, among which \(i\) itself appears again. Each additional layer grows the tree by one more row. The arrows in the figure are drawn from the root to the leaves; the messages flow the other way, from the leaves to the root. The original writes \(L\) for the number of layers, which is \(K\) in these notes. <span class="source">(Duval et al., 2023, Fig. 3c, <a href="https://arxiv.org/html/2312.07511v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>GDL sorts the common layers into three flavors by how much freedom the message function has. Convolutional: the message is the sender’s features multiplied by a fixed constant (Eq. 33). Attentional: the constant is replaced by a scalar computed from the features at both ends (Eq. 34). General message passing: the message is an arbitrary vector-valued function of the features at both ends (Eq. 35). Each flavor is always a special case of the next, which the original writes as convolution ⊆ attention ⊆ message-passing. See <a href="https://arxiv.org/abs/2104.13478">GDL (Bronstein et al. 2021), Fig. 17</a> (in the PDF, page 78): the data flow of the three kinds of layer on the same neighborhood, with the edges labeled, from left to right, by the constant \(c\), the scalar \(\alpha\) and the vector message \(\mathbf m\).</p>
+<p>What this template provides is a guarantee: however \(\psi\), \(\bigoplus\) and \(\phi\) are chosen, the resulting layer is permutation-equivariant; and because the functions are shared across all nodes and edges, the same set of parameters can be applied to graphs that differ in the number of nodes and in how they are connected. <span class="source">(Battaglia et al. 2018, §3.2.4, where the statement is made for the more general Graph Network)</span> It does not prescribe what the three functions actually are, and that is where the following sections differ. Three questions are left open. One layer passes information a single hop, so nodes far apart influence each other only after many layers are stacked; Section 5 starts from this. The general message-passing flavor computes a vector on every edge, which takes more memory and is usually also harder to train (GDL §5.3). And there is an upper bound on which graphs layers of this kind can distinguish, with the three aggregations not equivalent in this respect; see Section 7.</p>
+<p class="next">Next is Section 3, GCN: the convolutional flavor, the simplest of the three, in which the message uses only the sender’s features, multiplied by a constant computed from the node degrees. It is a special case of this template.</p>
+</section>
+
+<section id="s3">
+<h2>3. GCN: weights fixed by degree</h2>
+<p class="where">Where this sits: a special case of the template of Section 2. The message uses only the sender’s features, multiplied by a constant determined by the graph structure; GDL calls layers of this kind the convolutional flavor (Eq. 33).</p>
+<p>The GCN (graph convolutional network) is the most economical way of filling in the template of Section 2: each node takes a weighted sum of its neighbors’ representations, and the weights are neither learned nor dependent on the features; they are determined solely by how many neighbors the two end nodes have. Kipf’s blog post starts from the most naive version: simply add up the representations of all neighbors of each node, which in matrix form means multiplying the representation matrix by the adjacency matrix \(A\). This has two defects. First, the sum does not include the node itself; the remedy is to give every node an edge to itself, that is, to replace \(A\) by \(A+I\). Second, \(A\) is not normalized, so each multiplication changes the scale of the feature vectors, and \(A\) therefore has to be normalized by the node degrees. Dividing each node’s sum by its own degree gives exactly the mean over neighbors; GCN uses symmetric normalization instead, which divides by the geometric mean of the degrees of the two end nodes and is no longer strictly a mean. One consequence can be read directly from the formula: a sender with many neighbors gives each of its receivers a smaller weight. <span class="source">(Kipf 2016, blog post “Graph Convolutional Networks”, <a href="https://tkipf.github.io/graph-convolutional-networks/">tkipf.github.io</a>)</span></p>
+<div class="definition">Degree \(\deg(i)\): the number of neighbors of node \(i\); the degree matrix \(D\) is diagonal with \(D_{ii}=\deg(i)\). Self-loop: an edge from a node to itself. The adjacency matrix with self-loops added is written \(\tilde A=A+I\), and its degree matrix \(\tilde D\), with \(\tilde D_{ii}=\sum_j\tilde A_{ij}\), which equals \(\deg(i)+1\) when \(A\) contains only 0 and 1. Symmetric normalization: divide the entry in row \(i\), column \(j\) of \(\tilde A\) by \(\sqrt{\tilde D_{ii}\tilde D_{jj}}\); in matrix form, \(\hat A=\tilde D^{-1/2}\tilde A\,\tilde D^{-1/2}\).</div>
+<p>In matrix form, one GCN layer is</p>
+$$ H^{(k+1)}=\sigma\big(\hat A\,H^{(k)}\,W^{(k)}\big),\qquad \hat A=\tilde D^{-1/2}\,\tilde A\,\tilde D^{-1/2} $$
+<p>First apply the same linear map \(W^{(k)}\) to the representation of every node, then multiply once from the left by the fixed matrix \(\hat A\), which forms a weighted sum of the results for the neighbors and the node itself, and finally apply the nonlinearity. <span class="source">(Kipf and Welling 2017, Eq. 2, <a href="https://arxiv.org/abs/1609.02907">arXiv:1609.02907</a>; the original writes \(l\) for the layer index, \(N\) for the number of nodes and \(I_N\) for the identity matrix)</span></p>
+<p>Taking row \(i\) gives the per-node form (here \(h_j\) is treated as a row vector, namely row \(j\) of \(H\)):</p>
+$$ h_i^{(k+1)}=\sigma\Big(\sum_{j\in\mathcal N(i)\cup\{i\}}c_{ij}\,h_j^{(k)}\,W^{(k)}\Big),\qquad c_{ij}=\frac{1}{\sqrt{(\deg(i)+1)(\deg(j)+1)}} $$
+<p>Compare with the template of Section 2: the message is \(m_{ij}=c_{ij}\,h_j^{(k)}W^{(k)}\), which depends only on the sender and a constant; the aggregation is a sum, whose range includes \(i\) itself because of the self-loop; and the update reduces to \(\sigma\). \(c_{ij}\) is the entry in row \(i\), column \(j\) of \(\hat A\); it is computed from \(A\) before training starts and never changes afterwards. The only learnable quantities are the matrices \(W^{(k)}\) of the layers. <span class="source">(Kipf and Welling 2017, Appendix A, Eq. 12 and footnote 5. Note that the \(c_{ij}\) of the original denotes \(\sqrt{d_id_j}\) and appears in the denominator, so it is the reciprocal of the \(c_{ij}\) of these notes; the \(c_{uv}\) of GDL Eq. 33 has the same meaning as \(c_{ij}\) here)</span></p>
+<div class="definition">Semi-supervised node classification: only a small fraction of the nodes of a graph have class labels, and the classes of the remaining nodes are to be predicted.</div>
+<p>This is the task of the original paper, and its examples are citation networks (the nodes are papers and the edges are citations). The model is a two-layer GCN with a softmax output layer, \(\mathrm{softmax}\big(\hat A\,\mathrm{ReLU}(\hat AXW^{(0)})\,W^{(1)}\big)\) (Eq. 9). The cross-entropy loss is summed over the labeled nodes only (Eq. 10); unlabeled nodes do not enter the loss, but their features take part in the computation through \(\hat A\). <span class="source">(Kipf and Welling 2017, §1, §3.1)</span></p>
+<p>Historically, GCN was not derived from a weighted sum over neighbors; it was obtained by simplifying spectral graph convolutions. The normalized graph Laplacian \(\Delta=I-D^{-1/2}AD^{-1/2}\) (written \(L\) in the original) is a symmetric matrix determined by the graph structure alone, and “spectral” refers to its eigenvalues. Spectral methods use its eigenvectors as a Fourier basis on the graph: a signal on the nodes is transformed into this basis, each component is multiplied by a learnable coefficient, and the result is transformed back (Eq. 3 of the original). This requires an eigendecomposition first, which is too expensive on large graphs. The existing remedy was to approximate the filter by a polynomial in \(\Delta\) (Eq. 4 and 5 of the original; proposed by Hammond et al. 2011 and used for convolutional networks on graphs by Defferrard et al. 2016); the result then depends only on neighbors within as many hops as the degree of the polynomial.</p>
+<p>Kipf and Welling keep only the terms up to first order (Eq. 6) and merge the two coefficients into one (Eq. 7), so that the filter becomes \(I+D^{-1/2}AD^{-1/2}\) times a scalar. They then replace it by \(\tilde D^{-1/2}\tilde A\,\tilde D^{-1/2}\) (which the original calls the renormalization trick; the reason given is that the eigenvalues of the former lie in \([0,2]\), so repeated multiplication across layers would be numerically unstable). Generalized to multi-dimensional features, this is the propagation rule above (Eq. 8). At the end of the derivation no eigendecomposition is left, only a weighted sum over neighbors with fixed weights. <span class="source">(Kipf and Welling 2017, §2.1, §2.2; Zhou et al. 2020, Eq. 5 to 7, restate the same derivation, <a href="https://doi.org/10.1016/j.aiopen.2021.01.001">AI Open 1, 57–81</a>)</span> This is why the overviews classify GCN differently. Zhou et al. (§3.1.1 and Fig. 3) place it under spectral approaches because of its origin, while noting that it can also be regarded as a spatial approach (one that defines the operation directly on the neighbors in the graph). GDL (§5.3) treats it as the convolutional special case of message passing, on the basis of the form of the final computation. The map of these notes follows the latter.</p>
+<pre><code>def normalize_adj(adj):
+    """Symmetrically normalize adjacency matrix."""
+    adj = sp.coo_matrix(adj)
+    rowsum = np.array(adj.sum(1))
+    d_inv_sqrt = np.power(rowsum, -0.5).flatten()
+    d_inv_sqrt[np.isinf(d_inv_sqrt)] = 0.
+    d_mat_inv_sqrt = sp.diags(d_inv_sqrt)
+    return adj.dot(d_mat_inv_sqrt).transpose().dot(d_mat_inv_sqrt).tocoo()
+
+
+def preprocess_adj(adj):
+    """Preprocessing of adjacency matrix for simple GCN model and conversion to tuple representation."""
+    adj_normalized = normalize_adj(adj + sp.eye(adj.shape[0]))
+    return sparse_to_tuple(adj_normalized)</code></pre>
+<p class="source">Source: <a href="https://github.com/tkipf/gcn/blob/39a4089fe72ad9f055ed6fdb9746abdcfebc4d81/gcn/utils.py#L122-L135">tkipf/gcn, gcn/utils.py, lines 122 to 135</a>, commit 39a4089fe72ad9f055ed6fdb9746abdcfebc4d81 (the official implementation by the paper’s authors, TensorFlow, MIT license).</p>
+<p>These two functions compute \(\hat A\). In <code>preprocess_adj</code>, <code>adj</code> is \(A\) and <code>adj + sp.eye(adj.shape[0])</code> is \(\tilde A\). Once that is passed to <code>normalize_adj</code>, <code>rowsum</code> holds the diagonal entries of \(\tilde D\), <code>d_mat_inv_sqrt</code> is \(\tilde D^{-1/2}\), and the return value is \(\hat A\), whose entry in row \(i\), column \(j\) is \(c_{ij}\). The return statement computes \((\tilde A\tilde D^{-1/2})^\top\tilde D^{-1/2}\), which equals \(\tilde D^{-1/2}\tilde A\tilde D^{-1/2}\) when \(A\) is symmetric. In the real code, <code>gcn/train.py</code> calls <code>preprocess_adj</code> once before the model is built, and the result is fed to the model as input data in sparse-matrix form; it is not a trainable variable. The layer itself (<code>GraphConvolution</code> in <code>gcn/layers.py</code>) applies dropout, multiplies by the weight matrix, multiplies from the left by this sparse matrix, and applies the activation function.</p>
+<figure>
+  <img src="https://tkipf.github.io/graph-convolutional-networks/images/gcn_web.png" alt="Schematic of a multi-layer GCN: an input graph passes through several hidden layers and ReLUs to give an output graph">
+  <figcaption>Schematic of a multi-layer GCN. The box of each hidden layer shows the same graph drawn several times, each time marking one node (purple) and the edges to its direct neighbors (bold): the new representation of each node is computed from its direct neighbors only, every layer uses the same graph, and a ReLU sits between layers. <span class="source">(Kipf, 2016, header image of the blog post, <a href="https://tkipf.github.io/graph-convolutional-networks/">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>See <a href="https://arxiv.org/abs/1609.02907">Kipf and Welling (2017), Fig. 1(a)</a> (in the PDF, page 4): all four nodes have an output \(Z_i\), but only the two labels \(Y_1\) and \(Y_4\) are connected to the outputs, which is what “semi-supervised” means.</p>
+<p>What GCN provides is a minimal layer: there is no learnable quantity on the edges, one layer is a single sparse matrix multiplication, and the cost is proportional to the number of edges (§2.2 of the original). It leaves two problems. First, the neighbor weights are determined entirely by the graph structure, so which neighbor matters more is settled before the features are seen; §7.2 of the original also points out that the framework does not directly support edge features. Second, every training step in the original runs a complete forward and backward pass over the whole graph (full-batch gradient descent), so the memory requirement grows linearly with the size of the graph; and the classification experiments all predict on the same graph that was given during training, with no new nodes involved (§3.1, §4.2, §7.2).</p>
+<p class="next">Next is Section 4, GAT: it replaces the fixed constant \(c_{ij}\) by a scalar computed from the features at both ends, and so generalizes this step. The problem of training on the whole graph is handled by GraphSAGE in Section 6.</p>
+</section>
+
+<section id="s4">
+<h2>4. GAT: weights computed by attention</h2>
+<p class="where">Where this sits: it generalizes Section 3. The weight \(c_{ij}\) that GCN gives to neighbor \(j\) is a constant computed from the degrees; the GAT (graph attention network) replaces it by a scalar \(\alpha_{ij}\) computed from the features \(h_i\) and \(h_j\) at the two ends. The message is still the sender’s features multiplied by a scalar, so GAT remains one way of filling in the template of Section 2.</p>
+
+<p>The problem left by Section 3 is that \(c_{ij}\) looks only at the structure of the graph: two neighbors with the same degree receive the same weight, whatever features each of them carries. GAT lets the network decide for itself whom to listen to more. For every neighbor \(j\) of node \(i\), a small learnable function scores this pair of nodes, and the score depends only on the current features at the two ends. The scores of all neighbors of \(i\) are then normalized into weights that sum to 1, and the neighbors’ features are summed with these weights. The parameters of the scoring function are shared across all edges and trained together with the other weights, so the weights are learned from the task, and when the features change, the weights change with them.</p>
+
+<div class="definition">Attention: from the features of the receiver and of each sender, a learnable function computes a set of weights that sum to 1, and the senders’ features are then summed with these weights. When both ends come from the same set of nodes, it is called self-attention.</div>
+
+<p>Formally, one GAT layer has three steps. The first computes an unnormalized score \(s_{ij}\) for every edge (the original writes it \(e_{ij}\), a symbol already reserved here for edge features):</p>
+$$ s_{ij}=\mathrm{LeakyReLU}\!\left(\mathbf a^{\top}\big[\,W h_i^{(k)}\ \Vert\ W h_j^{(k)}\,\big]\right) $$
+<p>The features at the two ends first pass through the same \(W\), are concatenated, and are then combined with a learnable vector \(\mathbf a\) by an inner product, which gives a scalar. \(\mathbf a\) is a symbol new to this section, twice as long as \(Wh_i\); LeakyReLU is a ReLU that keeps a small slope on the negative side (0.2 in the original). <span class="source">(Veličković et al. 2018, Eq. 1 and Eq. 3, <a href="https://arxiv.org/abs/1710.10903">arXiv:1710.10903</a>. The original treats \(h\) as a column vector and writes \(Wh\); Section 3 uses row vectors and writes \(hW\), which is the same linear map)</span></p>
+$$ \alpha_{ij}=\frac{\exp(s_{ij})}{\sum_{j'\in\mathcal N(i)\cup\{i\}}\exp(s_{ij'})} $$
+<p>The second step normalizes with a softmax within the neighborhood of \(i\), so that the weights held by each node sum to 1. In the experiments of the original the neighborhood includes \(i\) itself, hence \(\mathcal N(i)\cup\{i\}\). <span class="source">(Same paper, Eq. 2)</span></p>
+$$ h_i^{(k+1)}=\sigma\Big(\sum_{j\in\mathcal N(i)\cup\{i\}}\alpha_{ij}\,W h_j^{(k)}\Big) $$
+<p>The third step sums with these weights. The structure is the same as that of the GCN layer of Section 3, except that \(c_{ij}\) has been replaced by \(\alpha_{ij}\). <span class="source">(Same paper, Eq. 4)</span></p>
+
+<p>The first half of \(\mathbf a\) touches only \(Wh_i\) and the second half only \(Wh_j\), so the inner product in the first step is one term from each end, added together; this is called additive attention. The original follows Bahdanau et al. (2015) here and says that the framework is not tied to any particular choice of attention mechanism (§2.1). In practice the original uses multi-head attention: \(M\) sets of parameters \((W,\mathbf a)\) each carry out the three steps above, the results are concatenated in the intermediate layers and averaged in the output layer, and the authors say this makes training more stable. <span class="source">(Same paper, Eq. 5 and Eq. 6; the original writes \(K\) for the number of heads, but \(K\) is reserved here for the number of layers. For the name “additive”, see Vaswani et al. 2017, §3.2.1, <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>)</span></p>
+
+<p>Compared with the template of Section 2, the message is \(m_{ij}=\psi(h_i,h_j)=\alpha_{ij}Wh_j\), the aggregation is a sum, and the update only applies a nonlinearity. GDL calls layers of this kind the attentional flavor and writes them as</p>
+$$ h_i^{(k+1)}=\phi\Big(h_i^{(k)},\ \bigoplus_{j\in\mathcal N(i)}\alpha_{ij}\,\psi\big(h_j^{(k)}\big)\Big) $$
+<p>where \(\alpha_{ij}\) is computed from \(h_i\) and \(h_j\). The weight is a scalar: it decides only how much the message of each neighbor counts, and does not change the content of the message. If the scoring function simply looks up \(c_{ij}\) and outputs it, the layer falls back to the convolutional flavor of Section 3, which is why this step is a generalization. <span class="source">(Bronstein et al. 2021, §5.3, Eq. 34, <a href="https://arxiv.org/abs/2104.13478">arXiv:2104.13478</a>; the original writes the nodes as \(u,v\) and \(\alpha_{ij}\) as \(a(x_u,x_v)\); the \(\psi\) in this equation acts on the sender only, as in the original)</span></p>
+
+<pre><code>seq_fts = tf.layers.conv1d(seq, out_sz, 1, use_bias=False)
+
+# simplest self-attention possible
+f_1 = tf.layers.conv1d(seq_fts, 1, 1)
+f_2 = tf.layers.conv1d(seq_fts, 1, 1)
+logits = f_1 + tf.transpose(f_2, [0, 2, 1])
+coefs = tf.nn.softmax(tf.nn.leaky_relu(logits) + bias_mat)
+
+# ...
+
+vals = tf.matmul(coefs, seq_fts)</code></pre>
+<p class="source">Source: <a href="https://github.com/PetarV-/GAT/blob/5af87e7fce2b90ae1cbd621cd58059036a3c7436/utils/layers.py#L11-L24">PetarV-/GAT, utils/layers.py, lines 11 to 24</a>, commit 5af87e7fce2b90ae1cbd621cd58059036a3c7436 (the official implementation by the paper’s authors, TensorFlow 1.x, MIT license).</p>
+<p>This is the core of the function <code>attn_head</code> (one head), which computes all pairs of nodes at once. <code>seq</code> is \(H^{(k)}\) stacked as rows; a <code>conv1d</code> with kernel width 1 applies the same linear map to every node, so the rows of <code>seq_fts</code> are \(Wh_j\). <code>f_1</code> and <code>f_2</code> are the two terms contributed by the two ends; adding one to the transpose of the other gives the \(n\times n\) array <code>logits</code>. <code>coefs</code> is \(\alpha_{ij}\) and <code>vals</code> is the weighted sum. The graph structure appears only in <code>bias_mat</code>: it is 0 at neighbors (including the node itself) and \(-10^{9}\) elsewhere (<code>adj_to_bias</code> in utils/process.py), and since it is added before the softmax, the weights of non-neighbors become 0. The omitted lines are dropout; after these lines come a bias, an optional residual connection and the activation function, and for multiple heads models/gat.py calls this function several times and concatenates the results. A dense \(n\times n\) matrix is suitable for small graphs only, and the README recommends using the implementation in a library such as PyTorch Geometric for practical work.</p>
+
+<p>See <a href="https://arxiv.org/abs/1710.10903">Veličković et al. (2018), Fig. 1</a>. The left panel is the scoring function: the components of \(W\vec h_i\) and \(W\vec h_j\) are connected through the weights \(\vec{\mathbf a}\) to one output unit, and a softmax then gives \(\alpha_{ij}\). The right panel shows node 1 applying three-head attention over its neighborhood (including itself): each of the three line styles is one head, and the results are concatenated or averaged into \(\vec h_1'\). The arrowed \(\vec h_i\), \(\vec h_i'\) and \(\vec{\mathbf a}\) in the figure are \(h_i^{(k)}\), \(h_i^{(k+1)}\) and \(\mathbf a\) here.</p>
+
+<p>What this step gives: the neighbors within one neighborhood now have different weights that change with the features, at the price of only one extra scalar per edge. The time complexity of a single head is \(O(n\,d_{\mathrm{in}}d_{\mathrm{out}}+|\mathcal E|\,d_{\mathrm{out}})\) (\(d_{\mathrm{in}}\) and \(d_{\mathrm{out}}\) are the dimensions of the input and output features of the layer, written \(F\) and \(F'\) in the original), which the original describes as on par with GCN (§2.2). Two points are left open. First, the additive score is weaker than it looks: the \(h_i\) term is the same addend for every \(j\), and both LeakyReLU and softmax are monotonic, so the ranking of the neighbors is the same for every receiver, and \(h_i\) affects only how sharp the distribution is. Brody et al. (2022) prove this and propose GATv2. <span class="source">(Brody, Alon, Yahav 2022, Theorem 1, <a href="https://arxiv.org/abs/2105.14491">arXiv:2105.14491</a>)</span> Second, the weights are computed only on existing edges: attention can push the weight of an edge close to 0, but it cannot let two nodes that are not connected by an edge exchange information directly, and after \(K\) layers each node still sees only the nodes within \(K\) hops (see Section 2).</p>
+
+<p class="next">Next is Section 5, the Transformer, which is a special case of this section. The GAT paper states, right after its Eq. 1, that the most general form of the mechanism lets every node attend to every other node, and that the graph structure is brought in by computing scores for neighbors only (masked attention). Section 5 looks at what results when this restriction is removed.</p>
+</section>
+
+<section id="s5">
+<h2>5. Transformer: attention on the complete graph</h2>
+<p class="where">Where this sits: a special case of Section 4, in which the neighbor set \(\mathcal N(i)\) is taken to be the set of all nodes \(\mathcal V\); that is, attentional message passing on the complete graph (a graph with an edge between every pair of nodes). The motivation is that the given graph may be a poor structure for passing information: it may be absent, it may be noisy, or it may squeeze information from far away through a bottleneck. <span class="source">(Veličković 2023, §4, <a href="https://arxiv.org/abs/2301.08210">arXiv:2301.08210</a>)</span></p>
+
+<p>Section 4 ended with the point that GAT passes messages only along existing edges. This causes two difficulties. The first is reach: \(K\) layers carry information only \(K\) hops, so nodes farther apart cannot see each other. The second is that adding depth does not help either: the number of nodes within \(K\) hops grows roughly exponentially with \(K\), yet all their information has to be compressed into the single fixed-length vector of the target node, so messages from far away get squeezed out.</p>
+
+<div class="definition">Over-squashing: the receptive field (all the nodes within \(K\) hops that can influence a node) grows exponentially with the number of layers, and the information in it is compressed into a fixed-length vector, so long-range messages fail to get through. The structure that causes this is called a bottleneck. <span class="source">(Alon and Yahav 2021, §3 and Fig. 1(b), <a href="https://arxiv.org/abs/2006.05205">arXiv:2006.05205</a>)</span></div>
+
+<p>Alon and Yahav changed the last layer of existing models so that every pair of nodes is connected, and the error on the QM9 dataset dropped by 42% on average (§4.2). A Transformer in effect does this in every layer: each node computes attention weights over all nodes, and it is left to the weights to learn which nodes are closely related.</p>
+
+<p>Formally, replace \(\mathcal N(i)\) by \(\mathcal V\) in the general form of Section 4:</p>
+$$ h_i^{(k+1)}=\phi\Big(h_i^{(k)},\ \bigoplus_{j\in\mathcal V}\alpha_{ij}\,\psi\big(h_j^{(k)}\big)\Big) $$
+<p>The adjacency matrix has disappeared from the formula, and the weights are determined by the features alone. Falling back to the fixed weights of Section 3 is not an option here: without weights, \(\bigoplus_{j\in\mathcal V}\psi(h_j)\) is the same vector for every \(i\), and GDL points out that the model is then no more expressive than one that ignores this term. <span class="source">(Bronstein et al. 2021, §5.4, Eq. 36, <a href="https://arxiv.org/abs/2104.13478">arXiv:2104.13478</a>; Veličković 2023, Eq. 11)</span></p>
+
+<p>The self-attention of the Transformer is one way of filling this in:</p>
+$$ s_{ij}=\frac{(W_Q h_i)^{\top}(W_K h_j)}{\sqrt{d'}},\qquad \alpha_{ij}=\frac{\exp(s_{ij})}{\sum_{j'\in\mathcal V}\exp(s_{ij'})},\qquad m_i=\sum_{j\in\mathcal V}\alpha_{ij}\,W_V h_j $$
+<p>The score is a dot product: \(W_Qh_i\) is the receiver’s query, \(W_Kh_j\) is the sender’s key, and the better the two match, the higher the score; \(W_Vh_j\) is the content that is passed on, the value. \(W_Q\), \(W_K\) and \(W_V\) are three learnable matrices, and \(d'\) is the dimension of the queries and keys. The division by \(\sqrt{d'}\) is explained in the original as preventing large dot products from pushing the softmax into regions with very small gradients. <span class="source">(Vaswani et al. 2017, §3.2.1, Eq. 1, <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>; the original gives the matrix form \(\mathrm{softmax}(QK^{\top}/\sqrt{d_k})\,V\), written out per node here, and \(d'\) is the \(d_k\) of the original. Joshi 2025, Eq. 17 and Eq. 18, <a href="https://arxiv.org/abs/2506.22084">arXiv:2506.22084</a>, writes it as the message \(\psi(h_i,h_j)=\alpha_{ij}W_Vh_j\) but leaves out the scaling)</span> The update function \(\phi\) consists of a residual connection, layer normalization and a per-node MLP, and multiple heads are used here as well. <span class="source">(Vaswani et al. 2017, §3.1, §3.2.2, §3.3)</span></p>
+
+<p>Compared with Section 4, the skeleton is the same: Eq. 34 and Eq. 36 of GDL differ only in the range of the sum. The scoring function is different: GAT uses the additive \(\mathrm{LeakyReLU}(\mathbf a^{\top}[Wh_i\Vert Wh_j])\), while the Transformer uses a scaled dot product. So the statement “a Transformer is an attentional GNN on the complete graph” is about structure, and does not mean that the formulas agree term by term. Joshi (2025, Eq. 14 and Eq. 15) also writes GAT with a dot product for the sake of comparison; that is not the formula of the GAT paper.</p>
+
+<p>Once the graph is taken to be complete, the input no longer contains a graph: the layer is just a permutation-equivariant function on a set of feature vectors (see Section 1), which is why Joshi (2025) describes the Transformer as a network that processes sets. For a sentence, the word order is lost; for a graph, the original edges are lost. The structure has to be fed back in as features.</p>
+
+<div class="definition">Positional encoding: a vector added to the input features \(x_i\) of a node, determined only by the node’s position in the original structure, which allows attention layers that do not look at the structure to tell the positions of the nodes apart.</div>
+
+<p>For sentences, Vaswani et al. (2017, §3.5) add to each position the values, at that position, of a set of sine and cosine functions of different frequencies. For general graphs, the graph Transformer of Dwivedi and Bresson (2020) uses the eigenvectors of the normalized Laplacian of the graph, \(\Delta=I-D^{-1/2}AD^{-1/2}\) (Section 3). GDL (§5.4) points out that the sinusoidal encoding is directly related to the Laplacian eigenvectors of a circular grid graph, which amounts to implicitly assuming that the nodes are connected in such a grid. <span class="source">(Dwivedi and Bresson 2020, Eq. 1, <a href="https://arxiv.org/abs/2012.09699">arXiv:2012.09699</a>)</span></p>
+
+<pre><code>_B, _Nt, E = q.shape
+q_scaled = q * math.sqrt(1.0 / float(E))
+
+# ...
+
+if attn_mask is not None:
+    attn_output_weights = torch.baddbmm(
+        attn_mask, q_scaled, k.transpose(-2, -1)
+    )
+else:
+    attn_output_weights = torch.bmm(q_scaled, k.transpose(-2, -1))
+# ...
+attn_output_weights = softmax(attn_output_weights, dim=-1)
+# ...
+attn_output = torch.bmm(attn_output_weights, v)</code></pre>
+<p class="source">Source: <a href="https://github.com/pytorch/pytorch/blob/9361c9a2557d638bff598c23c0268984af38cca4/torch/nn/functional.py#L7204-L7222">pytorch/pytorch, torch/nn/functional.py, lines 7204 to 7222</a>, commit 9361c9a2557d638bff598c23c0268984af38cca4 (a widely used library, not the official implementation of the paper; BSD-style 3-clause license).</p>
+<p>The rows of <code>q</code>, <code>k</code> and <code>v</code> are \(W_Qh_i\), \(W_Kh_j\) and \(W_Vh_j\) for one head, and <code>E</code> is \(d'\); <code>bmm</code> is batched matrix multiplication, and <code>baddbmm(M, A, B)</code> computes \(M+AB\). After the softmax, <code>attn_output_weights</code> is the \(n\times n\) array of \(\alpha_{ij}\). <code>attn_mask</code> (a boolean mask is first converted into a matrix with \(-\infty\) at the disallowed positions) is added before the softmax, the same device as <code>bias_mat</code> in the code of Section 4: pass in a mask built from the adjacency matrix and attention is restricted to neighbors; pass none and the graph is complete. These lines sit inside <code>multi_head_attention_forward</code>; before them, linear projections produce <code>q</code>, <code>k</code> and <code>v</code>, which are split by head, and after them the heads are joined again and passed through an output linear layer. This is the branch taken when the weights have to be returned; otherwise the built-in <code>scaled_dot_product_attention</code> is called to compute the same expression.</p>
+
+<figure class="narrow">
+  <img src="https://arxiv.org/html/1706.03762v7/Figures/ModalNet-19.png" alt="Computation flow of scaled dot-product attention: matrix product of Q and K, scaling, optional mask, SoftMax, then matrix product with V">
+  <figcaption>Read from bottom to top: Q is multiplied by K (MatMul), which gives all \(n\times n\) scores at once, followed by scaling (Scale), an optional mask (Mask), a SoftMax that gives \(\alpha_{ij}\), and multiplication by V. The original uses the mask to hide positions that must not be seen during generation; replacing it by the adjacency matrix gives attention among neighbors only. In the figure, Q, K and V are \(W_Qh_i\), \(W_Kh_j\) and \(W_Vh_j\) stacked as rows. <span class="source">(Vaswani et al., 2017, Fig. 2 left, <a href="https://arxiv.org/abs/1706.03762">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>What this step gives: any two nodes can exchange information directly within one layer, so the problem of reach is gone, there is no bottleneck caused by the structure of the graph, and the model does not depend on a graph that was given in advance and may be unsuitable; all the operations are dense matrix multiplications, which is exactly what GPUs are good at. <span class="source">(Joshi 2025, §4; Veličković 2023, §4)</span> There are two costs. The first is \(n^2\): every layer has to compute and store the weights for all pairs of nodes, so time and memory grow as \(n^2\). This is the same kind of cost as looping over all pairs of atoms in molecular dynamics without a cutoff radius; Veličković (2023, §4) says that complete graphs are typically used when the number of nodes is small. <span class="source">(Vaswani et al. 2017, Table 1: self-attention costs \(O(n^2 d)\) per layer)</span> The second is that the structural prior is gone: information such as locality can only be hinted at through positional encodings, or learned from enough data. <span class="source">(Joshi 2025, §4)</span></p>
+
+<p class="next">Next is Section 6, GraphSAGE. It does not continue from this section; it goes back to the other problem left by Section 3, namely that the original GCN algorithm uses the whole graph at every step. It moves in the opposite direction from this section: instead of enlarging the neighborhood to all nodes, it takes only a fixed number of neighbors in each layer.</p>
+</section>
+
+<section id="s6">
+<h2>6. GraphSAGE: sampling neighbors</h2>
+<p class="where">Where this sits: it fixes a problem left by Section 3. It is a separate branch that splits off from Section 3 and does not build on Sections 4 and 5. The original GCN algorithm trains on the whole of one fixed graph; in the words of Hamilton et al., it “requires that the full graph Laplacian is known during training”. A large graph does not fit in memory, and the original setting does not consider nodes that are absent from the graph during training. <span class="source">(Hamilton, Ying, Leskovec 2017, §2, <a href="https://arxiv.org/abs/1706.02216">arXiv:1706.02216</a>; for the statement that whole-graph training is infeasible on large graphs, see Ying et al. 2018, §1, <a href="https://arxiv.org/abs/1806.01973">arXiv:1806.01973</a>)</span></p>
+
+<p>Section 5 enlarged the neighborhood to all nodes; this section goes the opposite way. With \(K\) layers stacked, the output of a node depends on all nodes within \(K\) hops of it. The Reddit dataset of the original paper has about 230,000 nodes with an average degree of 492 (§4.1); a rough count based on the average degree gives \(492^2\approx 240{,}000\) nodes within two hops. So even when the loss is computed for a small batch of nodes only, most of the graph may be involved.</p>
+
+<p>GraphSAGE (from “sample and aggregate”) does two things. The first is sampling: in every layer, for every node, a fixed number \(S\) of neighbors is drawn uniformly at random, and only these \(S\) are aggregated. The number of nodes involved in computing one target node is then bounded, independent of its degree and of the size of the graph, and training can proceed in minibatches. The second is to learn a function instead of a table. The common way of computing vector representations of nodes (embeddings) had been to store a separate trainable vector for each node, so a new node that is not in the table has no representation. GraphSAGE trains aggregation functions and weight matrices that are shared by all nodes, and the representation of a node is computed on the fly from the input features of the node and of its neighbors; when a new node arrives, the same functions are applied, provided it has features and edges. <span class="source">(Same paper, §1, §3)</span></p>
+
+<div class="definition">Transductive and inductive: in the transductive setting the whole graph is given during training, and the nodes to be predicted are in the graph, only without labels. In the inductive setting the model faces, at test time, new nodes that were not in the graph during training, or even an entirely new graph, and has to produce results without being retrained. <span class="source">(Hamilton et al. 2017, §1; Zhou et al. 2020, §2.3, <a href="https://doi.org/10.1016/j.aiopen.2021.01.001">doi:10.1016/j.aiopen.2021.01.001</a>)</span></div>
+
+<p>Formally, let \(\mathcal N_S(i)\) denote \(S\) neighbors drawn uniformly from \(\mathcal N(i)\) (a symbol new to this section; the original keeps writing \(\mathcal N(v)\) and states that it now refers to the sample). One layer is:</p>
+$$ m_i=\bigoplus_{j\in\mathcal N_S(i)}h_j^{(k)},\qquad h_i^{(k+1)}=\sigma\Big(W^{(k)}\big[\,h_i^{(k)}\ \Vert\ m_i\,\big]\Big) $$
+<p>The sampled neighbors are first aggregated into one vector, which is then concatenated with the node’s own representation and passed through a linear layer and a nonlinearity; afterwards \(h_i^{(k+1)}\) is divided by its own length. <span class="source">(Hamilton et al. 2017, Algorithm 1, lines 4, 5 and 7, §3.1; Zhou et al. 2020, Eq. 11)</span></p>
+
+<p>There are two differences from the GCN layer of Section 3. What is aggregated is a sample of \(S\) neighbors, not all of them. And the node’s own representation is not averaged in with the neighbors but concatenated alongside; the original regards this as a form of skip connection (§3.3). The time and memory for each minibatch are fixed at \(O(\prod_{k=1}^{K}S_k)\), where \(S_k\) is the sample size in layer \(k\); the original uses \(K=2\), \(S_1=25\), \(S_2=10\) (§3.1, §4).</p>
+
+<p>The original tries three choices for the aggregator \(\bigoplus\) (§3.3). Mean: the elementwise mean. LSTM: the neighbors are fed to an LSTM in a random order; this depends on the order and so does not meet the requirement of Section 2, which the original compensates for by reshuffling every time. Pooling: each neighbor first passes through a fully connected layer of its own, and then the elementwise maximum is taken, \(\max_{j\in\mathcal N_S(i)}\sigma(W_{\mathrm{pool}}h_j+b)\) (Eq. 3).</p>
+
+<p>The original also gives a variant that approximately corresponds to GCN (the node and its neighbors are averaged together, without concatenation, Eq. 2), and calls it an inductive variant of GCN. So in the view of the GraphSAGE authors, the limitation lies in the whole-graph training and the transductive setting of the original algorithm, not in this kind of layer itself. The GAT paper (§1) and Zhou et al. (§3.1.1) make a stronger claim: the filters learned by spectral methods depend on the graph structure and cannot be applied directly to a different graph. Both views are found in the literature.</p>
+
+<pre><code>samples = [inputs]
+# size of convolution support at each layer per node
+support_size = 1
+support_sizes = [support_size]
+for k in range(len(layer_infos)):
+    t = len(layer_infos) - k - 1
+    support_size *= layer_infos[t].num_samples
+    sampler = layer_infos[t].neigh_sampler
+    node = sampler((samples[k], layer_infos[t].num_samples))
+    samples.append(tf.reshape(node, [support_size * batch_size,]))
+    support_sizes.append(support_size)
+return samples, support_sizes</code></pre>
+<p class="source">Source: <a href="https://github.com/williamleif/GraphSAGE/blob/a0fdef95dca7b456dab01cb35034717c8b6dd017/graphsage/models.py#L264-L275">williamleif/GraphSAGE, graphsage/models.py, lines 264 to 275</a>, commit a0fdef95dca7b456dab01cb35034717c8b6dd017 (the official implementation by the paper’s authors, TensorFlow 1.x, MIT license).</p>
+<p><code>inputs</code> holds the indices of the target nodes of one minibatch, <code>num_samples</code> is the \(S\) of each layer, and <code>sampler</code> is the uniform neighbor sampler. The loop starts from the target nodes and moves outward ring by ring: <code>samples[k]</code> holds the node indices of ring \(k\), and <code>support_size</code> is multiplied by \(S\) once per ring, which is the product above; the tensor sizes are therefore fixed in advance and independent of the node degrees. The sampler itself (graphsage/neigh_samplers.py) is three lines: look up an adjacency table that was truncated or padded to equal width during preprocessing, shuffle the columns, and take the first <code>num_samples</code> columns. Validation and test nodes are skipped when the table is built (<code>construct_adj</code> in graphsage/minibatch.py), so the model never touches them during training. The <code>aggregate</code> method that follows this excerpt performs \(K\) rounds of aggregation, each of which pushes information one ring inward.</p>
+
+<figure>
+  <img src="https://arxiv.org/html/1706.02216v4/sample_and_agg.png" alt="The three steps of GraphSAGE: sample a neighborhood, aggregate neighbor features from the outside in, and predict with the resulting representation">
+  <figcaption>Left: starting from the red target node, a few of its one-hop neighbors are sampled, and then a few of the neighbors of each of those; the brown arrows point to the sampled nodes, and the white nodes were not sampled. Middle: aggregation runs from the outside in; the green arrows first aggregate the features at two hops into the nodes at one hop, and the blue arrows then aggregate into the target node. Right: the resulting representation is used for prediction. The \(k\) in the figure and the subscripts of the aggregators count hops from the target node; they are not the layer index of the notation table. <span class="source">(Hamilton, Ying, Leskovec, 2017, Fig. 1, <a href="https://arxiv.org/abs/1706.02216">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+
+<p>What this step gives: the cost of computing a single node is bounded, so training can use minibatches; and the parameters are not tied to particular nodes, so a trained model can be applied directly to new nodes and new graphs. The costs: sampling introduces variance (§4.3), and at inference a node does not see its complete neighborhood either (GAT paper, §2.2). The number of nodes involved still grows as a product over the layers; the original reports that \(K\gt 2\) brings a gain of only 0–5% while increasing the running time by a factor of 10 to 100 (§4.3). And sampling does not pay off on graphs that are not large: the official README says the code is intended for graphs with more than 100,000 nodes. The question left open is how to choose the aggregator: the original compares the three mainly by experiment, and does not say which aggregation can distinguish which different neighborhoods.</p>
+
+<p class="next">Next is Section 7, GIN and the WL test, which answers exactly this question: mean and max map different collections of neighbors to the same result, and only a sum followed by an MLP reaches the upper bound of the template of Section 2. The relation is a fix.</p>
+</section>
+
+<section id="s7">
+<h2>7. GIN and the WL test: what message passing can distinguish</h2>
+<p class="where">Where this sits: a fix. Mean and max aggregation (used by the GraphSAGE of Section 6; Xu et al. also count the GCN of Section 3 as a mean-type aggregator) map different neighborhoods to the same result. GIN uses a sum followed by an MLP instead, and reaches the upper bound on the distinguishing power of the template of Section 2. The upper bound itself holds equally for the models of Sections 3, 4 and 6; GIN only attains it and does not go beyond it.</p>
+<p>Different neighbors can carry exactly the same feature vector, so the input to the aggregation is not an ordinary set but a multiset.</p>
+<div class="definition">A multiset is a set in which elements may occur more than once, written \(\{\!\{\cdot\}\!\}\): \(\{\!\{a,a,b\}\!\}\) and \(\{\!\{a,b\}\!\}\) are two different multisets, while the order of the elements still does not matter. A function is injective if different inputs always give different outputs.</div>
+<p>If the aggregation maps two different multisets to the same vector, the two neighborhoods can no longer be told apart in the output of that layer. So the key question is whether the aggregation is injective. <span class="source">(Xu et al. 2019, §3, <a href="https://arxiv.org/abs/1810.00826">arXiv:1810.00826</a>)</span></p>
+<p>“What it can distinguish” is measured by graph isomorphism. Two graphs are isomorphic if they become identical once the nodes of one of them are renumbered, that is, if they differ only by a permutation \(P\) in the sense of Section 1. No polynomial-time algorithm for deciding isomorphism is known (Xu et al. 2019, §2), and the Weisfeiler-Lehman (WL) test is a cheap substitute; here it means the one-dimensional version, also called 1-WL. It gives every node a label \(\chi_i\), with nodes that have the same features starting with the same label, and then repeats:</p>
+$$\chi_i^{(k+1)}=\mathrm{HASH}\Big(\chi_i^{(k)},\ \{\!\{\chi_j^{(k)}:j\in\mathcal N(i)\}\!\}\Big)$$
+<p>Each node hands its own label, together with the multiset of its neighbors’ labels, to an injective function HASH and receives a new label: two nodes get the same new label if and only if their old labels are the same and the multisets of their neighbors’ labels are the same. <span class="source">(Xu et al. 2019, Appendix B; the original writes the nodes as \(v,u\), the label as \(l_v\) and the injective function as \(g\). For the step-by-step algorithm see <a href="https://www.jmlr.org/papers/v12/shervashidze11a.html">Shervashidze et al. 2011</a>, Algorithm 1. \(\chi_i\) and HASH are symbols new to this section.)</span></p>
+<p>The iteration is run on two graphs at the same time, and after every round the multisets of all labels on the two sides are compared. If they differ in some round, the graphs are declared non-isomorphic, and this conclusion is always correct. If they stay the same throughout, the test is “passed”; but passing is only a necessary condition for isomorphism, not a sufficient one (<a href="https://arxiv.org/abs/2104.13478">Bronstein et al. 2021</a>, GDL below, §4.1). The example in GDL is a six-membered ring versus two triangles: both have 6 nodes, every node has exactly 2 neighbors, and with identical initial labels every node sees the same thing in every round, so the test is passed although the two graphs are not isomorphic. <span class="source">(GDL, margin note in §7, “The Weisfeiler-Lehman formalism”)</span></p>
+<p>The WL iteration has the same form as the template of Section 2, \(h_i^{(k+1)}=\phi\big(h_i^{(k)},\bigoplus_{j\in\mathcal N(i)}m_{ij}\big)\): the label corresponds to \(h_i\), and HASH corresponds to aggregation followed by update. The only difference is that HASH is injective by definition, whereas a network layer need not be. Two conclusions follow. The upper bound: if a GNN that aggregates over neighbors computes different representations for two graphs, the WL test also declares them non-isomorphic; in other words, graphs that WL cannot tell apart cannot be told apart by any network of this kind (Lemma 2). The condition for attaining the bound: if the aggregation, the update and the graph-level readout are all injective, then with enough layers the network distinguishes every pair of graphs that WL distinguishes (Theorem 3). <span class="source">(Xu et al. 2019, §4)</span></p>
+<p>Which aggregation is injective? Assume the node features come from a countable set (for example discrete categories). Then there is a function \(f\) such that \(\sum_x f(x)\) takes a different value for every multiset of bounded size (Lemma 5), so a sum can do it. A mean keeps only the proportions of the different elements (Corollary 8), and a max keeps only which elements occur (Corollary 9). The example of Fig. 3(c) in the original: whether the neighbors are \(\{\!\{\text{green},\text{red}\}\!\}\) or \(\{\!\{\text{green},\text{green},\text{red},\text{red}\}\!\}\), mean and max each give the same result for both. <span class="source">(Xu et al. 2019, §4.1, §5.2–5.4, <a href="https://arxiv.org/html/1810.00826v3#S5.F3">Fig. 3</a>)</span> GIN is constructed to meet the conditions of Theorem 3:</p>
+$$h_i^{(k+1)}=\mathrm{MLP}^{(k+1)}\Big(\big(1+\epsilon^{(k+1)}\big)\,h_i^{(k)}+\sum_{j\in\mathcal N(i)}h_j^{(k)}\Big)$$
+<p>The representations of the neighbors are summed directly, the node’s own representation is multiplied by \(1+\epsilon\) and added in, and the result passes through a multilayer perceptron. <span class="source">(Xu et al. 2019, Eq. 4.1; the original writes the nodes as \(v,u\) and the layers run from \(k-1\) to \(k\))</span> Compared with Section 2: the message is \(m_{ij}=h_j\), the aggregation is a sum, and the update is \(\phi(h_i,m_i)=\mathrm{MLP}\big((1+\epsilon)h_i+m_i\big)\). The scalar \(\epsilon\) can be learned or fixed, and serves to keep the node itself distinguishable from its neighbors after the addition (Corollary 6). An MLP is used instead of a single layer because the \(f\) of Lemma 5 has to be represented by a sufficiently flexible function; Lemma 7 of the original gives counterexamples that a single-layer perceptron without bias cannot tell apart. The graph-level readout is also a sum (Eq. 4.2).</p>
+<pre><code>if self.neighbor_pooling_type == "max":
+    ##If max pooling
+    pooled = self.maxpool(h, padded_neighbor_list)
+else:
+    #If sum or average pooling
+    pooled = torch.spmm(Adj_block, h)
+    if self.neighbor_pooling_type == "average":
+        #If average pooling
+        degree = torch.spmm(Adj_block, torch.ones((Adj_block.shape[0], 1)).to(self.device))
+        pooled = pooled/degree
+
+#Reweights the center node representation when aggregating it with its neighbors
+pooled = pooled + (1 + self.eps[layer])*h
+pooled_rep = self.mlps[layer](pooled)</code></pre>
+<p class="source">Source: <a href="https://github.com/weihua916/powerful-gnns/blob/9a2ce8ac3e99278307093a464a95caf0fb04b602/models/graphcnn.py#L150-L163">weihua916/powerful-gnns, models/graphcnn.py, lines 150 to 163</a>, commit 9a2ce8ac3e99278307093a464a95caf0fb04b602 (the official implementation released by the paper’s authors, MIT license).</p>
+<p><code>h</code> is \(H^{(k)}\); <code>Adj_block</code> is the block-diagonal sparse matrix formed from the adjacency matrices of all graphs in a minibatch, so <code>torch.spmm(Adj_block, h)</code> is \(\sum_{j\in\mathcal N(i)}h_j^{(k)}\); <code>self.eps[layer]</code> is \(\epsilon^{(k+1)}\) and <code>self.mlps[layer]</code> is \(\mathrm{MLP}^{(k+1)}\). The last two lines are Eq. 4.1, and the max and average branches before them are the two other aggregations that the paper compares against. In the real code these lines are followed by batch normalization and a ReLU; the version that does not learn \(\epsilon\) is written in a separate function, and works by adding self-loops to the adjacency matrix.</p>
+<figure>
+  <img src="https://arxiv.org/html/1810.00826v3/rank.png" alt="The information that sum, mean and max aggregation each retain about the same multiset of neighbors">
+  <figcaption>On the far left is the input multiset of neighbors (4 blue, 2 red). The sum keeps the whole multiset; the mean keeps only the proportions (blue to red is 2 to 1); the max keeps only the kinds that occur (one blue, one red). The greater-than signs indicate the ranking by distinguishing power. <span class="source">(Xu et al., 2019, Fig. 2, <a href="https://arxiv.org/html/1810.00826v3#S5.F2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>This step provides a yardstick and one example that reaches it. The yardstick does not constrain GIN alone: as GDL puts it, none of the three flavors of layer in Section 2 can be more powerful than the WL test, so the models of Sections 3, 4 and 6 all lie within the bound (GDL §7). High distinguishing power says only that suitable parameters exist; it does not guarantee that training finds them, nor does it mean better generalization. Xu et al. point out that when node features are rich and rarely repeat, the mean is as powerful as the sum (§5.3). The result that the sum is injective depends on the assumption of countable features and does not hold for continuous features; GDL, citing Corso et al. 2020, says that several aggregators then have to be used together. Whether this upper bound is a fundamental limitation is a matter on which researchers disagree. Veličković (2023, §3) writes that the results of Xu et al. and of Morris et al. 2019 seem to indicate that such models are fundamentally limited, but that most of the proposals for overcoming the limitation can still be written as the same message passing on a modified graph; and Loukas (2020) proved that with suitable initial features and sufficient depth and width such networks are Turing universal. <span class="source">(<a href="https://arxiv.org/abs/2301.08210">Veličković 2023</a>, end of §3; Zhou et al. 2020, §7.1.3, only restates that GCN and GraphSAGE are weaker than the WL test)</span></p>
+<p class="next">The next step on the map is Section 8, Graph Networks. It is not a fix for this upper bound; it starts from the template of Section 2 and generalizes in a different direction, by giving the edges and the whole graph states that are updated layer by layer as well.</p>
+</section>
+
+<section id="s8">
+<h2>8. Graph Networks: edges and the whole graph carry state too</h2>
+<p class="where">Where this sits: it generalizes Section 2. In the template of Section 2 only the nodes carry a representation that is updated layer by layer: the edge features \(e_{ij}\) are merely an input to the message function and do not change, and an output for the whole graph is computed once, at the very end, by the readout function \(R\). Graph Networks (GN) give the edges and the whole graph a state of their own that is updated in every layer, and the template of Section 2 (the MPNN) becomes one configuration of this framework.</p>
+<p>Battaglia et al. carry one example through their definitions: a set of rubber balls, some of which are connected to each other by springs, all placed in some gravitational field. The balls are the nodes, with position, velocity and mass as attributes; the springs are the edges, with the spring constant as attribute; and the gravitational field belongs to no single ball or spring, so it is a global attribute \(u\) of the whole graph. To predict the state of this system at the next instant, the natural order is: first, for every spring, compute the force or potential energy from the states of the balls at its two ends; next, for every ball, add up the forces acting on it and update its position and velocity; finally, collect quantities of the whole system, such as its total energy. One step of molecular dynamics has the same structure: compute pairwise interactions, sum them per atom, then collect system-wide quantities. A GN block replaces each of these three steps by a learnable function. <span class="source">(Battaglia et al. 2018, §3.2, <a href="https://arxiv.org/abs/1806.01261">arXiv:1806.01261</a>; the molecular-dynamics analogy is added by these notes)</span></p>
+<p>Formally, the input of a GN block consists of the node states \(h_i\), the edge states \(e_{ij}\) and the global state \(u\), and the output consists of new values for all three. The block contains three updates and three aggregations, carried out in the order edges, nodes, global:</p>
+$$\begin{aligned}
+e_{ij}^{(k+1)}&amp;=\phi_e\big(e_{ij}^{(k)},\ h_i^{(k)},\ h_j^{(k)},\ u^{(k)}\big)\\
+h_i^{(k+1)}&amp;=\phi_h\Big(\bigoplus_{j\in\mathcal N(i)}e_{ij}^{(k+1)},\ h_i^{(k)},\ u^{(k)}\Big)\\
+u^{(k+1)}&amp;=\phi_u\Big(\bigoplus_{(i,j)\in\mathcal E}e_{ij}^{(k+1)},\ \bigoplus_{i\in\mathcal V}h_i^{(k+1)},\ u^{(k)}\Big)
+\end{aligned}$$
+<p>The first line is applied once per edge: the new state of an edge is computed from its old state, the nodes at its two ends and the global state. The second line is applied once per node: the new states of the edges pointing to the node are aggregated first, and the node is then updated from this together with its own old state and the global state. The third line is applied once for the whole graph: all edges and all nodes are aggregated separately, and the global state is then updated. <span class="source">(Battaglia et al. 2018, Eq. 1 and Algorithm 1, §3.2.2–3.2.3. The original writes the node attributes as \(\mathbf v_i\) and an edge as \(\mathbf e_k\), with \(r_k,s_k\) for its receiver and sender; the three update functions as \(\phi^e,\phi^v,\phi^u\); and the three aggregation functions as \(\rho^{e\to v},\rho^{e\to u},\rho^{v\to u}\). Here the receiver is \(i\) and the sender is \(j\), and all three aggregations are written \(\bigoplus\), distinguished by the range of the subscript.)</span> The graph of the original is directed, and an edge is aggregated only into its receiver; an undirected graph can be handled by treating every edge as two directed edges in opposite directions (as Gilmer et al. 2017, §5, do for the MPNN), and in a GN each of the two then carries its own state. The three aggregations must still be order-independent, for the same reason as in Section 2. The original notes that the order edges, nodes, global is not mandatory and could also be reversed.</p>
+<p>Compared with Section 2: the updated edge state \(e_{ij}^{(k+1)}\) plays the role of the message \(m_{ij}\), \(\phi_e\) is the message function \(\psi\), and \(\phi_h\) is the update function \(\phi\). There are two differences. First, the message is no longer discarded after use but stored back on the edge, where \(\phi_e\) of the next layer reads it again. Second, there is the additional \(u\): in every layer it summarizes the whole graph, and in the next layer it is fed as an input to every edge and every node. Without \(u\), after \(K\) layers a node can obtain information only from within \(K\) hops (Battaglia et al. 2018, §4.3, where the number of layers is written \(m\)); with \(u\), nodes far apart can also exchange information through it (<a href="https://distill.pub/2021/gnn-intro/">Sanchez-Lengeling et al. 2021</a>, “Adding global representations”). Writing the MPNN as a configuration of the GN means letting \(\phi_e\) ignore \(u\), taking the aggregation to be a sum, and letting \(\phi_u\) read only the aggregated nodes, so that \(\phi_u\) is exactly the readout function \(R\) (§4.2.1). The attention of Sections 4 and 5 fits in as well: \(\phi_e\) outputs an unnormalized score and a vector, and the aggregation first normalizes the scores per receiver and then forms the weighted sum (§4.2.2).</p>
+<pre><code>with self._enter_variable_scope():
+  self._edge_block = blocks.EdgeBlock(
+      edge_model_fn=edge_model_fn, **edge_block_opt)
+  self._node_block = blocks.NodeBlock(
+      node_model_fn=node_model_fn, **node_block_opt)
+  self._global_block = blocks.GlobalBlock(
+      global_model_fn=global_model_fn, **global_block_opt)
+# ...
+node_input = self._edge_block(graph, edge_model_kwargs)
+global_input = self._node_block(node_input, node_model_kwargs)
+return self._global_block(global_input, global_model_kwargs)</code></pre>
+<p class="source">Source: <a href="https://github.com/google-deepmind/graph_nets/blob/adf25162ba21bb0ae176c35483a74fb0c9dff576/graph_nets/modules.py#L296-L329">google-deepmind/graph_nets, graph_nets/modules.py, lines 296 to 329</a>, commit adf25162ba21bb0ae176c35483a74fb0c9dff576 (the official library released with the paper, TensorFlow/Sonnet, Apache-2.0 license; the repository was originally deepmind/graph_nets and now belongs to google-deepmind, with its last commit in December 2022).</p>
+<p>These lines are the construction and the call of the <code>GraphNetwork</code> class; what is omitted between them is the signature and docstring of the call method. <code>_edge_block</code>, <code>_node_block</code> and <code>_global_block</code> correspond, in order, to the three lines of the formula above. <code>graph</code> holds all three kinds of state (node, edge, global) at once, and each sub-block replaces just one of them and passes the rest along, so the last three lines are precisely the order edges, nodes, global. <code>edge_model_fn</code>, <code>node_model_fn</code> and <code>global_model_fn</code> are supplied by the user and are \(\phi_e,\phi_h,\phi_u\) respectively. The three aggregations are in <code>NodeBlock</code> and <code>GlobalBlock</code> in <code>blocks.py</code> of the same repository, and default to a sum (<code>tf.math.unsorted_segment_sum</code>). Each sub-block first concatenates the inputs it reads into one vector and then hands it to the model, with flags (such as <code>use_globals</code>) deciding which inputs are read; switching some of them off gives other configurations.</p>
+<figure>
+  <img src="https://arxiv.org/html/1806.01261v3/figures/GN-full-block.png" alt="Data flow of a full GN block: the edge, node and global update sub-blocks and the three aggregations between them">
+  <figcaption>The full GN block. From left to right are the edge, node and global sub-blocks; the circles are the three update functions, the boxes are the three aggregation functions, and the arrows show which element reads whose output. \(\mathbf u\), \(V\) and \(E\) are the global, node and edge states entering the block, and the primed symbols are the updated values. Mapping of symbols: \(\phi^e,\phi^v,\phi^u\) are \(\phi_e,\phi_h,\phi_u\) of this section, and the three \(\rho\) are the three occurrences of \(\bigoplus\). <span class="source">(Battaglia et al., 2018, Fig. 4(a), <a href="https://arxiv.org/html/1806.01261v3#S4.F4">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<figure>
+  <img src="https://arxiv.org/html/1806.01261v3/GN-mpnn-block.png" alt="Data flow when the MPNN is drawn as a GN block: no global input, no edge-to-global aggregation, and no edge state in the output">
+  <figcaption>The MPNN as drawn in the same figure of the original. Compared with the figure above, three things are missing: the \(\mathbf u\) entering the block, the edge-to-global aggregation \(\rho^{e\to u}\), and the output \(E'\). What remains is exactly the message, aggregation, update and readout of Section 2. <span class="source">(Battaglia et al., 2018, Fig. 4(c), <a href="https://arxiv.org/html/1806.01261v3#S4.F4">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>What this step provides is a framework, not a specific model: it fixes which states exist and which can read which, and leaves to the user what functions the \(\phi\) are and which inputs are switched on (Battaglia et al. 2018, §4). The benefit is that edge-level and graph-level outputs have representations of their own (§4.1.1). The cost is that every edge has to store a state and evaluate \(\phi_e\) once, so the expense grows with the number of edges; the original mentions that when no relations are given and all nodes are connected pairwise, the number of edges grows quadratically with the number of nodes, which becomes prohibitive for many nodes (§4.1.2). Nor does it get past the upper bound of Section 7: the original itself states that message passing of the GN and MPNN kind cannot be guaranteed to distinguish certain non-isomorphic graphs (§5.2).</p>
+<p class="next">The next step on the map is Section 9, graph autoencoders. It leaves the layers of Sections 3 to 8 as they are and changes the training objective, for the case in which no labels are available.</p>
+</section>
+
+<section id="s9">
+<h2>9. Without labels: graph autoencoders (GAE/VGAE)</h2>
+<p class="where">Where this sits: a combination. The earlier sections are about how layers are built, and they assume that labels are available for training (the class of a node, a property of the whole graph). Here there are no labels, so the GCN of Section 3 is used as an encoder and paired with the training objective of an autoencoder. What changes is the training objective, not the layer: the encoder can be replaced by any of the layers of Sections 3 to 8.</p>
+<div class="definition">An autoencoder is a pair of networks: the encoder compresses the input into a low-dimensional vector, and the decoder reconstructs the input from that vector. The training signal is how well the reconstruction matches the input, so no labels are needed.</div>
+<p>Carried over to graphs: the encoder reads the node features \(X\) and the adjacency matrix \(A\) and gives every node \(i\) a vector \(z_i\); the decoder uses only these vectors to reconstruct \(A\), by looking at inner products: the larger \(z_i^\top z_j\) is, the more likely it considers an edge between \(i\) and \(j\). Every pair of nodes is thus a ready-made binary classification example whose label is \(A_{ij}\), and the supervision comes from the graph itself. For the inner products to reproduce the edges, the encoder has to place connected nodes at positions that point in similar directions, and so the vectors come to carry information about the structure of the graph. The task that matches this objective is link prediction (the edge-level task of Section 1): some edges are hidden before training, and after training one checks whether the model can separate the hidden true edges from randomly drawn pairs of unconnected nodes. <span class="source">(Kipf and Welling 2016, §1–2, <a href="https://arxiv.org/abs/1611.07308">arXiv:1611.07308</a>)</span></p>
+<p>The version without probabilities is called GAE and does literally what was just described:</p>
+$$Z=\mathrm{GCN}(X,A),\qquad A^{\mathrm{rec}}=\mathrm{sigmoid}\big(ZZ^\top\big)$$
+<p>\(Z\) stacks all \(z_i\) as rows, and the \((i,j)\) entry of \(A^{\mathrm{rec}}\), \(\mathrm{sigmoid}(z_i^\top z_j)\), is the predicted probability of an edge between \(i\) and \(j\). The GCN here is the two-layer GCN of Section 3, \(\mathrm{GCN}(X,A)=\hat A\,\mathrm{ReLU}(\hat AXW_0)W_1\). <span class="source">(Kipf and Welling 2016, Eq. 4. The original writes the normalized adjacency matrix as \(\tilde A\) and the reconstruction as \(\hat A\), and uses \(\sigma\) for the sigmoid; since \(\hat A\) already denotes the normalized adjacency matrix in Section 3, the reconstruction is written \(A^{\mathrm{rec}}\) here. The matrix \(Z\) has nothing to do with the atomic number \(Z_i\) of Section 10.)</span> The loss is the elementwise cross-entropy between \(A^{\mathrm{rec}}\) and \(A\); the original does not write it out as a separate formula, but this is how the official code computes it.</p>
+<p>The variational version, VGAE, puts the same thing into a probabilistic model, which first requires the idea of the variational autoencoder (VAE).</p>
+<div class="definition">A latent variable is a variable that the model assumes to exist but that is not observed in the data. A VAE assumes that the data are generated as follows: first \(z\) is drawn from a simple prior distribution \(p(z)\), and then the data are produced from the distribution \(p(\text{data}\mid z)\) given by the decoder.</div>
+<p>Training aims to make the probability of the observed data under this model as large as possible, but this probability involves an integral over all possible \(z\) and cannot be computed; nor can the posterior distribution of \(z\) given the data. The VAE approach is to use an additional encoder that outputs a distribution \(q(z\mid\text{data})\) approximating the posterior, and to maximize a lower bound on the log-probability of the data instead. The key step is this: the log-probability of the data equals the lower bound plus the KL divergence between \(q\) and the true posterior. The KL divergence measures how much two distributions differ; it is non-negative, and zero when the two distributions are the same. So the lower bound never exceeds the log-probability, and pushing the bound up pushes the log-probability up indirectly. <span class="source">(<a href="https://arxiv.org/abs/1312.6114">Kingma and Welling 2014</a>, §2.1, §2.2 Eq. 1–3; the full derivation is in the original, and only the result is given here)</span> The lower bound can be written as two terms. Applied to graphs, and with the sign flipped to give a loss to be minimized:</p>
+$$\mathcal L=-\,\mathbb E_{q(Z\mid X,A)}\big[\log p(A\mid Z)\big]+\mathrm{KL}\big[q(Z\mid X,A)\,\Vert\,p(Z)\big]$$
+<p>The first term is the reconstruction term: draw \(Z\) from the distribution given by the encoder and see how much probability the decoder assigns to the true \(A\) given this \(Z\); with the minus sign it is a cross-entropy. The second term penalizes the encoder’s distribution for departing from the prior and acts as a regularizer. <span class="source">(Kipf and Welling 2016, Eq. 3; the original writes the lower bound itself as \(\mathcal L\) and maximizes it, whereas here \(\mathcal L\) denotes a loss, as in the notation table, so the two differ by an overall sign. For the regularization reading, see Kingma and Welling 2014, §2.3.)</span> The encoder and the decoder in it are:</p>
+$$q(Z\mid X,A)=\prod_{i=1}^{n}q(z_i\mid X,A),\qquad q(z_i\mid X,A)=\mathrm{Normal}\big(\mu_i,\ \mathrm{diag}(s_i^2)\big)$$
+$$p(A\mid Z)=\prod_{i=1}^{n}\prod_{j=1}^{n}p(A_{ij}\mid z_i,z_j),\qquad p(A_{ij}=1\mid z_i,z_j)=\mathrm{sigmoid}\big(z_i^\top z_j\big)$$
+<p>First line: the encoder no longer gives each node a definite vector but a Gaussian distribution, whose mean \(\mu_i\) and log standard deviation \(\log s_i\) are each computed by a two-layer GCN, the two GCNs sharing their first layer. Second line: the decoder is still an inner product followed by a sigmoid, and given \(Z\), whether or not there is an edge is independent across pairs of nodes. The prior is a standard Gaussian, \(p(Z)=\prod_i\mathrm{Normal}(0,I)\). <span class="source">(Kipf and Welling 2016, Eq. 1 and Eq. 2; the original writes the Gaussian distribution as \(\mathcal N\), the standard deviation as \(\boldsymbol\sigma_i\) and the number of nodes as \(N\). In these notes \(\mathcal N\) is reserved for the neighbor set, so the Gaussian is written Normal.)</span> Sampling is written \(z_i=\mu_i+s_i\odot\xi\), where \(\xi\sim\mathrm{Normal}(0,I)\) and \(\odot\) is the elementwise product: all the randomness is in \(\xi\), so gradients can pass through the sampling step back to \(\mu_i\) and \(s_i\). This is called reparameterization (Kingma and Welling 2014, §2.4; the original writes the noise as \(\epsilon\), replaced here by \(\xi\) because \(\epsilon\) is already used in Section 7). Dropping the sampling and the KL term and keeping only the reconstruction term gives back GAE.</p>
+<pre><code>self.cost = norm * tf.reduce_mean(tf.nn.weighted_cross_entropy_with_logits(logits=preds_sub, targets=labels_sub, pos_weight=pos_weight))
+self.optimizer = tf.train.AdamOptimizer(learning_rate=FLAGS.learning_rate)  # Adam Optimizer
+
+# Latent loss
+self.log_lik = self.cost
+self.kl = (0.5 / num_nodes) * tf.reduce_mean(tf.reduce_sum(1 + 2 * model.z_log_std - tf.square(model.z_mean) -
+                                                           tf.square(tf.exp(model.z_log_std)), 1))
+self.cost -= self.kl</code></pre>
+<p class="source">Source: <a href="https://github.com/tkipf/gae/blob/0ebbe9b9a8f496eb12deb9aa6a62e7016b5a5ac3/gae/optimizer.py#L28-L35">tkipf/gae, gae/optimizer.py, lines 28 to 35</a>, commit 0ebbe9b9a8f496eb12deb9aa6a62e7016b5a5ac3 (the official implementation released by the first author of the paper, TensorFlow, MIT license).</p>
+<p><code>preds_sub</code> holds \(z_i^\top z_j\) for all pairs of nodes, before the sigmoid (the sigmoid is inside the cross-entropy function); <code>labels_sub</code> is the flattened \(A\) (the training graph after some edges have been hidden, with the diagonal set to 1). So the first line is the reconstruction term, and <code>pos_weight</code> up-weights the terms with \(A_{ij}=1\), because \(A\) is very sparse. <code>model.z_mean</code> and <code>model.z_log_std</code> are \(\mu\) and \(\log s\). Mind the name: what <code>self.kl</code> computes is the negative of the KL divergence (which has a closed form between two Gaussians; Kingma and Welling 2014, Appendix B), so <code>self.cost -= self.kl</code> adds the KL divergence to the loss, and the result is the \(\mathcal L\) above up to normalization factors. These lines are in the class <code>OptimizerVAE</code>; <code>OptimizerAE</code> in the same file has only the first line and corresponds to GAE. Encoding, sampling and inner-product decoding are written in <code>gae/model.py</code>, and the sampling line there is the reparameterization.</p>
+<figure>
+  <img src="https://raw.githubusercontent.com/tkipf/gae/0ebbe9b9a8f496eb12deb9aa6a62e7016b5a5ac3/figure.png" alt="Schematic of the VGAE: X and A pass through the encoder to give Z, and Z passes through the decoder to give the reconstructed adjacency matrix; on the right, the multi-layer GCN used as the encoder">
+  <figcaption>On the left is the structure of the model: \(X\) and \(A\) pass through the encoder \(q(Z\mid A,X)\) to give \(Z\), and \(Z\) passes through the decoder \(p(A\mid Z)\) to give the reconstructed adjacency matrix. On the right is a schematic of the GCN used as the encoder (input, several hidden layers, output). The \(\hat A\) of the figure is the reconstruction, that is, \(A^{\mathrm{rec}}\) in this section, and not the normalized adjacency matrix of Section 3. <span class="source">(Kipf, the image figure.png in the README of the tkipf/gae repository, <a href="https://github.com/tkipf/gae/tree/0ebbe9b9a8f496eb12deb9aa6a62e7016b5a5ac3">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>What this step gives is node vectors obtained without labels. The original runs link prediction on the three citation networks Cora, Citeseer and Pubmed: the GAE and VGAE that use node features have higher AUC and AP than the versions without features, and also higher than spectral clustering and DeepWalk, two baselines that cannot use node features; VGAE is slightly higher than GAE on Cora and Citeseer and lower than GAE on Pubmed (Table 1). There are four costs or open problems. The decoder has to score all \(n^2\) pairs of nodes; the original trains full-batch on the whole graph and names scalable training as future work. The inner product is symmetric, and the original handles undirected graphs only. The original itself points out that a Gaussian prior is a poor match for an inner-product decoder, because the inner-product decoder tends to push the vectors away from the origin. <span class="source">(Kipf and Welling 2016, “Learning” in §1 and “Discussion” in §2)</span> Finally, looking back at this line of work, GDL says that objectives of this kind, which pull connected nodes together, met with mixed results, that pulling the representations of neighboring nodes together was later found to be a tendency already built into GNNs, and that the focus of learning without labels then shifted to contrastive learning. <span class="source">(<a href="https://arxiv.org/abs/2104.13478">Bronstein et al. 2021</a>, “Node embeddings” in §7)</span> As for the encoder being replaceable: the original says that it uses a GCN encoder and an inner-product decoder to demonstrate the model; Zhou et al. place this class of methods in their section “Variants for different training settings” (Zhou et al. 2020, §5, §5.1 Eq. 28); and the <a href="https://github.com/pyg-team/pytorch_geometric/blob/45d0d08c62e787291af7cb2e107930795e44481f/torch_geometric/nn/models/autoencoder.py#L57-L72">GAE class</a> of PyG takes the encoder as an arbitrary module passed in by the user.</p>
+<p>In the summary tables this section is a different kind of thing from the other rows: the other rows specify a layer, whereas this one specifies a training objective, so columns such as “neighbor weights” and “aggregation” are not comparable for it.</p>
+<p class="next">The next step on the map is Section 10, which opens a new part and is a prerequisite for the two routes 11A and 11B: the nodes become atoms with three-dimensional coordinates, so rotation and translation symmetry come in on top of the permutation symmetry of Section 1.</p>
+</section>
+
+<section id="s10">
+<h2>10. Graphs of atoms: adding rotation and translation symmetry</h2>
+<p class="where">Where this sits: a prerequisite from which both Section 11A and Section 11B start. It also extends the symmetry requirement of Section 1 from permutations to permutations plus E(3). The graphs of Sections 1 to 9 say only which node is connected to which, and the nodes have no position; from this section on, the nodes are atoms with three-dimensional coordinates.</p>
+<p>A machine-learning interatomic potential has the same job as the potential function in molecular dynamics (MD): it takes the species and positions of the atoms as input and outputs the potential energy \(E\) of the system, from which the forces are obtained. The only difference is that the function is now a graph neural network. The graph is built exactly like the neighbor list of MD: every atom is a node, two atoms closer than the cutoff radius \(r_c\) are joined by an edge, and under periodic boundary conditions the neighbors include periodic images. Unlike in the earlier sections, this graph is computed from the coordinates, so when the atoms move, the graph changes with them.</p>
+<p>Coordinates bring a new constraint. Translating or rotating the whole system changes nothing physically, so the potential energy should not change, and the force on each atom should rotate together with the system. Classical potentials such as Lennard-Jones and EAM are written as functions of distances (and angles) and satisfy this automatically. A neural network does not: if the coordinate components are fed in as ordinary numbers, the same configuration in a different orientation gives an entirely different input, and the output changes too. This is the same kind of problem as in Section 1: there the numbering of the nodes was arbitrary, here the coordinate frame is arbitrary, and neither should affect the result.</p>
+<div class="definition">Geometric graph: a graph in which every node carries, in addition to ordinary features (here the atomic number \(Z_i\)), a position \(\vec r_i\in\mathbb R^3\). The edges are given by the cutoff radius: for two distinct atoms, \(A_{ij}=1\) if and only if \(r_{ij}\le r_c\).</div>
+<div class="definition">Group: a set of transformations such that performing any two of them one after the other gives another member of the set, and every transformation can be undone. E(3), the Euclidean group in three dimensions, consists of all distance-preserving transformations of three-dimensional space, \(\vec r\mapsto Q\vec r+\vec t\), where \(Q\) is a \(3\times3\) orthogonal matrix (\(Q^\top Q=I\); it represents a rotation, combined with a mirror reflection when its determinant is \(-1\)) and \(\vec t\) is a translation vector. The part that contains rotations and translations only, without reflections, is called SE(3).</div>
+<p>The requirements on the potential energy and the forces have the same form as the permutation invariance and equivariance of Section 1, with the permutation matrix \(P\) replaced by a transformation in E(3). When the atomic species stay fixed and all positions are transformed together:</p>
+$$E\big(Q\vec r_1+\vec t,\dots,Q\vec r_n+\vec t\big)=E\big(\vec r_1,\dots,\vec r_n\big),\qquad \vec F_i\big(Q\vec r_1+\vec t,\dots,Q\vec r_n+\vec t\big)=Q\,\vec F_i\big(\vec r_1,\dots,\vec r_n\big).$$
+<p>The first equation says that the potential energy is invariant under E(3). The second says that the forces are equivariant under E(3): when the input is rotated, the output is rotated by the same \(Q\), and a translation has no effect on the forces. The permutation requirement still holds as before: when the atoms are renumbered (with species and positions following the numbering), \(E\) is unchanged and the rows of forces are permuted accordingly. <span class="source">(Duval et al. 2023, §1, the definitions of invariant and equivariant functions in §2.2, §3.1 Eq. 2, Appendix A.2, <a href="https://arxiv.org/abs/2312.07511">arXiv:2312.07511</a>; the original writes positions as \(\vec x_i\), the rotation as \(\mathbf R\) and the cutoff as \(c\). Bronstein et al. 2021, §5.5, <a href="https://arxiv.org/abs/2104.13478">arXiv:2104.13478</a>)</span></p>
+<p>Force and potential energy are related by \(\vec F_i=-\partial E/\partial\vec r_i\). This gives the most useful result of this section: as long as the \(E\) output by the network is invariant, the forces obtained as its gradient are automatically equivariant. Only one step matters: take the gradient with respect to \(\vec r_i\) on both sides of \(E(Q\vec r_1+\vec t,\dots)=E(\vec r_1,\dots)\); the chain rule produces an extra \(Q^\top\) on the left, and moving it to the right gives the second equation above. Forces obtained this way are also conservative, which is what makes energy conserved in MD. The interatomic potentials of Sections 11A and 11B all let the network output only \(E\), written as a sum of per-atom contributions \(E=\sum_i E_i\) (the readout \(R\) of Section 2 taken as a sum), and leave the forces to automatic differentiation. <span class="source">(Schütt et al. 2017, §4.2 Eq. 4, <a href="https://arxiv.org/abs/1706.08566">arXiv:1706.08566</a>; Batzner et al. 2022, Eq. 2–3, <a href="https://arxiv.org/abs/2101.03164">arXiv:2101.03164</a>)</span> There are also models that attach a separate output head to predict forces directly, which saves the backward pass needed for the gradient but no longer guarantees energy conservation; Duval et al. list this trade-off as an open question (§3.3, §8.1).</p>
+<pre><code>sender = edge_index[0]
+receiver = edge_index[1]
+vectors = positions[receiver] - positions[sender] + shifts  # [n_edges, 3]
+lengths = torch.linalg.norm(vectors, dim=-1, keepdim=True)  # [n_edges, 1]
+if normalize:
+    vectors_normed = vectors / (lengths + eps)
+    return vectors_normed, lengths
+
+return vectors, lengths</code></pre>
+<p class="source">Source: <a href="https://github.com/ACEsuit/mace/blob/79e484ac46e3de5d061caa8be4de885456b41787/mace/modules/utils.py#L465-L473">ACEsuit/mace, mace/modules/utils.py, lines 465 to 473</a>, commit 79e484ac46e3de5d061caa8be4de885456b41787 (the official implementation of MACE, MIT license).</p>
+<p>Mapping from the code to the notation table: <code>positions</code> holds all \(\vec r_i\); <code>sender</code> and <code>receiver</code> are the sender \(j\) and the receiver \(i\) of every edge; <code>vectors</code> is \(\vec r_{ij}=\vec r_i-\vec r_j\), <code>lengths</code> is \(r_{ij}\), and <code>vectors_normed</code> is \(\hat r_{ij}\); <code>shifts</code> is the lattice translation to be added when the edge crosses a periodic boundary. These lines do not depend on the kind of model (MACE itself comes up in Section 11B). The edge list before them is obtained by <code>get_neighborhood</code> in the same repository, which calls a neighbor-list routine (<code>neighbour_list</code> from matscipy, whose arguments are the coordinates, the cell, the periodicity flags and the cutoff radius). The message-passing layers after them use only <code>vectors</code> and <code>lengths</code>, and no longer <code>positions</code>: translations have already cancelled out in the relative positions, so only rotations remain to be dealt with. The forces are computed by <code>compute_forces</code> in the same file, which uses <code>torch.autograd.grad</code> to take the gradient of the energy with respect to <code>positions</code> and flips the sign.</p>
+<figure>
+  <img src="https://arxiv.org/html/2312.07511v2/physical-sym.png" alt="The same six-atom molecule after renumbering and after a 3D rotation: the potential energy is unchanged both times, the list of atomic species only has its rows permuted by the renumbering, and the coordinate table has its rows permuted by the renumbering and the values in each row changed by the rotation">
+  <figcaption>From left to right, the same molecule: as given, after renumbering, and after an additional rotation of the whole molecule. Look at the second row: the potential energy is unchanged under both transformations. Look at the last two rows: the list of atomic species only has its rows permuted by the renumbering and is unaffected by the rotation; the coordinate table has its rows permuted by the renumbering, and under the rotation the \((x,y,z)\) of every atom becomes \((x',y',z')\). The permutation matrix \(\mathbf P\) of the figure is the same as in the notation table, and the rotation matrix \(\mathbf R\) corresponds to \(Q\); translations and forces are not drawn. <span class="source">(Duval et al., 2023, Fig. 2, <a href="https://arxiv.org/html/2312.07511v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<figure>
+  <img src="https://arxiv.org/html/2312.07511v2/geometric-graph-rototrans.png" alt="A geometric graph is rotated and then translated: the scalar features of the nodes are unchanged, the positions transform by the rotation plus the translation, and the vectors on the nodes are only rotated">
+  <figcaption>Left: a geometric graph in which every node carries scalar features (blue squares), a position, and a vector attached to the node (red arrow; for example the force on that atom). Middle and right: first a rotation or reflection \(\mathbf R\) is applied, then a translation \(\vec t\). Look at the three lines of formulas at the bottom right: the scalars are unchanged, the positions become \(\mathbf R\vec x_i+\vec t\), and the vectors are rotated but not shifted. Mapping to the notation table: \(\vec x_i\) is \(\vec r_i\), \(\mathbf R\) is \(Q\), \(\mathbf s_i\) are the node features without direction, and \(\vec v_i\) is the vector on the node. <span class="source">(Duval et al., 2023, Fig. 4, <a href="https://arxiv.org/html/2312.07511v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>What this step provides is the target: the output of an interatomic potential must respect permutation symmetry and E(3) symmetry at the same time. Once the network uses only relative positions and the forces come from the gradient, the only thing left to design is how the direction of \(\vec r_{ij}\) is used inside the layers. Two problems related to the cutoff are left open. When an atom crosses \(r_c\), an edge suddenly appears or disappears and the potential energy would jump, so practical models make the contribution of an edge go smoothly to zero at \(r_c\). And interactions beyond \(r_c\) (electrostatics, dispersion) can be covered only indirectly, through several layers of message passing, or have to be treated separately. <span class="source">(Duval et al. 2023, §3.1 Eq. 3 and the discussion of long-range interactions that follows it)</span></p>
+<p class="next">The next step on the map splits into two parallel routes. Their shared goal is the requirement of this section, and they part on whether the features inside the layers carry directional information: Section 11A gives the network only invariants such as \(r_{ij}\), while Section 11B lets the features themselves carry direction and rotate with the system.</p>
+</section>
+
+<section id="s11A">
+<h2>11A. The invariant route: give the network only distances and angles</h2>
+<p class="where">Where this sits: an alternative route, parallel to Section 11B; both start from Section 10. The shared goal: an output that respects E(3) symmetry, that is, an invariant potential energy and equivariant forces. The point where they split: whether the node features inside the layers carry directional information. The answer of this route is that they do not: the geometric information is first converted into scalars that neither rotations nor translations can change (distances, plus angles where needed), and the network sees only these scalars. The route bets that these scalars, chosen in advance, are enough to describe the local environment of an atom, and in exchange any ordinary network can be used inside the layers; what it gives up is keeping directional information inside the layers.</p>
+<p>Classical potential functions are written in exactly this way: a pair potential is a function of \(r_{ij}\), a bond-angle term is a function of the angle formed by three atoms, and a dihedral term involves four atoms. When the whole system is rotated, none of these quantities changes, so the energy computed from them does not change either. The invariant route carries the same practice over into message passing: the geometric inputs of the message function are scalars of this kind only, so the \(h_i\) of every layer do not change with the orientation of the system, the energy \(E\) that is read out is invariant, and the forces, obtained from the gradient as in Section 10, are automatically equivariant. No extra restriction is placed on the structure of the layers, and the template of Section 2 can be used as it stands. <span class="source">(Duval et al. 2023, §4, <a href="https://arxiv.org/abs/2312.07511">arXiv:2312.07511</a>; for the decomposition of classical force fields into bond lengths, bond angles and dihedral angles, see Gasteiger et al. 2020, Eq. 1, <a href="https://arxiv.org/abs/2003.03123">arXiv:2003.03123</a>)</span></p>
+<p>SchNet is one of the earliest models on this route. Its message depends only on the sender’s features and the distance:</p>
+$$m_{ij}=h_j^{(k)}\odot w^{(k)}(r_{ij}),\qquad m_i=\sum_{j\in\mathcal N(i)}m_{ij}.$$
+<p>\(\odot\) is the elementwise product. \(w^{(k)}\) is a small network that maps the distance to a vector of the same dimension as \(h\); the original calls it the filter-generating network, and calls this aggregation a continuous-filter convolution: the filter of an image convolution has values only on the pixel grid, whereas atoms can sit at arbitrary positions, so the filter has to be defined for any distance. In the terms of Section 2, this is a layer whose message is the sender’s features multiplied by a weight; the difference from the GCN of Section 3 is that the weight is not a constant but a function of distance, with one weight per feature channel. <span class="source">(Schütt et al. 2017, Eq. 2, <a href="https://arxiv.org/abs/1706.08566">arXiv:1706.08566</a>; Schütt et al. 2018, Eq. 3, <a href="https://arxiv.org/abs/1712.06113">arXiv:1712.06113</a>. The original writes the features as \(\mathbf x_i^l\) and the filter as \(W^l\); a lower-case letter is used here to avoid confusion with the weight matrix \(W\). This is a simplified form: before and after the aggregation there are atom-wise linear layers and a residual connection, see the code and the figure below. The 2017 paper sums over all atoms of the molecule; the cutoff radius and periodic boundary conditions are in §II.4 of the 2018 version)</span></p>
+<p>The distance is not fed to \(w\) directly; it is first expanded in a set of Gaussian functions centered at different distances \(\bar r_q\), with \(\gamma\) controlling their width:</p>
+$$\mathrm{rbf}_q(r_{ij})=\exp\!\big(-\gamma\,(r_{ij}-\bar r_q)^2\big),\qquad q=1,\dots,N_{\mathrm{rbf}}.$$
+<p>Each basis function has an appreciable value only near \(\bar r_q\), and \(w\) acts on these \(N_{\mathrm{rbf}}\) numbers. This resembles a pair potential tabulated over distance, except that the bins overlap smoothly and the numbers in the table are determined by training (an analogy added by these notes). The reason given in the original concerns optimization: when a single number is fed in, a freshly initialized network is close to linear, the filter values are highly correlated, and training stalls right at the start. <span class="source">(Schütt et al. 2017, §4.1, where a center is placed every 0.1 Å between 0 and 30 Å; Schütt et al. 2018, §II.4.1)</span></p>
+<p>Using distances alone leaves a gap. In one aggregation, the central atom receives some sum over its distances to its neighbors, and the relative arrangement of the neighbors is not contained in it: if the two O–H bond lengths of a water molecule stay the same while the bond angle changes, the oxygen atom receives exactly the same messages. The distances between all pairs of atoms do in principle determine the whole configuration, but with a cutoff radius the network does not have all the distances, so there are structures it cannot distinguish; for example, a six-membered ring and two three-membered rings with the same bond lengths, where with a cutoff of at most 2.5 Å the neighborhood of every atom is exactly the same. <span class="source">(Schütt et al. 2021, Table 1, <a href="https://arxiv.org/abs/2102.03150">arXiv:2102.03150</a>; Gasteiger et al. 2020, §4 and Fig. 8 in the appendix)</span></p>
+<div class="definition">Body order: how many atoms a quantity involves at once. A distance is a two-body quantity, a bond angle a three-body quantity, and a dihedral angle a four-body quantity.</div>
+<p>DimeNet closes the gap by taking angles as inputs too. The state is placed not on the atoms but on the directed edges (comparable to the edges with state of Section 8): \(m_{ij}\) is the message from \(j\) to \(i\), and updating it involves the messages that the sender \(j\) has received from its other neighbors \(a\), together with the angle \(\theta_{aji}\) between the two edges at \(j\):</p>
+$$m_{ij}^{(k+1)}=\phi_e\Big(m_{ij}^{(k)},\ \sum_{a\in\mathcal N(j)\setminus\{i\}}\psi\big(m_{ja}^{(k)},\ r_{ij},\ r_{ja},\ \theta_{aji}\big)\Big),\qquad h_i=\sum_{j\in\mathcal N(i)}m_{ij}.$$
+<p>Distances and angles are likewise expanded in basis functions before they enter \(\psi\). An angle is also an invariant, so the whole network remains invariant; in effect the network learns the bond-angle terms of a classical force field directly. <span class="source">(Gasteiger et al. 2020, Eq. 4. The original writes the message from \(j\) to \(i\) as \(\mathbf m_{ji}\), the third atom as \(k\), the angle as \(\alpha_{(kj,ji)}\), and the update and interaction functions as \(f_{\text{update}}\) and \(f_{\text{int}}\))</span></p>
+<pre><code>x = self.in2f(x)
+Wij = self.filter_network(f_ij)
+Wij = Wij * rcut_ij[:, None]
+
+# continuous-filter convolution
+x_j = x[idx_j]
+x_ij = x_j * Wij
+x = scatter_add(x_ij, idx_i, dim_size=x.shape[0])
+
+x = self.f2out(x)
+return x</code></pre>
+<p class="source">Source: <a href="https://github.com/atomistic-machine-learning/schnetpack/blob/69d26f3842a012f1f1e461ad7f1984d353843c8d/src/schnetpack/representation/schnet.py#L60-L70">atomistic-machine-learning/schnetpack, src/schnetpack/representation/schnet.py, lines 60 to 70</a>, commit 69d26f3842a012f1f1e461ad7f1984d353843c8d (the official implementation by the SchNet authors, MIT license).</p>
+<p>This excerpt implements the aggregation formula of SchNet. <code>x</code> holds all \(h_i\), <code>idx_i</code> and <code>idx_j</code> are the receiver and the sender of every edge, <code>f_ij</code> is \(\mathrm{rbf}(r_{ij})\), <code>filter_network</code> is \(w\), <code>x_ij</code> is \(m_{ij}\), and <code>scatter_add</code> sums over each receiver to give \(m_i\). <code>rcut_ij</code> is the smooth cutoff factor mentioned in Section 10, <code>in2f</code> and <code>f2out</code> are atom-wise fully connected layers, and the return value is added back as a residual in the enclosing code (<code>x = x + v</code>). <code>SchNet.forward</code> in the same file contains the line <code>d_ij = torch.norm(r_ij, dim=1)</code>: the relative positions are converted into distances before they enter any layer, and it is on this line that the directional information is discarded.</p>
+<figure>
+  <img src="https://arxiv.org/html/1706.08566v5/fig1.svg" alt="Architecture of SchNet: the whole network on the left, one interaction block in the middle, and the continuous-filter convolution with its filter-generating network on the right">
+  <figcaption>Left: the whole SchNet. The atomic numbers are turned into initial features by an embedding layer, pass through three interaction blocks, and are then mapped atom by atom to a single number; summing these gives \(\hat E\). Middle: one interaction block; the cfconv in the center is the aggregation above, wrapped in atom-wise layers and a residual connection. Right: inside cfconv, \(\lVert\mathbf r_i-\mathbf r_j\rVert\) is first expanded in radial basis functions (rbf, 300), two fully connected layers then produce the filter \(W^l\), which is multiplied with the neighbors’ features and summed. In the figure, \(\mathbf x_i^l\) corresponds to \(h_i^{(k)}\), the superscript \(l\) is the layer index (\(k\) in these notes), \(W^l\) is the filter function \(w^{(k)}\) and not a weight matrix, and \(\mathbf v_i^l\) is the residual term. <span class="source">(Schütt et al., 2017, Fig. 2, <a href="https://arxiv.org/html/1706.08566v5">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>What this route gives is models that are structurally simple and cheap per layer: everything inside the layers is ordinary scalar arithmetic, and the symmetry is guaranteed by the inputs. The cost shows in three places. First, which invariants are used is fixed before message passing begins. Second, the only way to distinguish more structures is to raise the body order; every edge then has to sum over the other neighbors of the sender, so the cost per atom goes from being proportional to the number of neighbors to being proportional to its square, and four-body terms cost more still. Even with distances plus angles there are known configurations that cannot be distinguished, and what body order is sufficient has not been settled. Third, there are no directional quantities inside the layers, so apart from the forces obtained from the gradient, vector or tensor properties such as the dipole moment cannot be read out directly from the features. <span class="source">(Duval et al. 2023, the Summary of §4 and the Overview of §5; for the square of the number of neighbors, see Schütt et al. 2021, Table 1)</span> CGCNN, used for predicting crystal properties, is also on this route: its edge features are interatomic distances, and because of periodicity there can be several edges between the same pair of atoms. <span class="source">(Xie and Grossman 2018, <a href="https://arxiv.org/abs/1710.10324">arXiv:1710.10324</a>)</span></p>
+<p class="next">The next step on the map is Section 11B, the other route, parallel to this one: instead of converting directions into scalars, it lets the node features themselves carry direction.</p>
+</section>
+
+<section id="s11B">
+<h2>11B. The equivariant route: features that rotate with the system</h2>
+<p class="where">Where this sits: an alternative route, parallel to Section 11A; both start from Section 10. The shared goal is the same: an invariant potential energy and equivariant forces. The point where they split: whether the node features inside the layers carry directional information. The answer of this route is that they do: besides scalar features, every atom also stores vector features and even higher-order tensor features, and when the system is rotated they change according to a known rule. The route bets that keeping directional information inside the layers lets the network assemble the geometric quantities it needs by itself, without angles having to be enumerated in advance; what it gives up is freedom in what a layer may compute, since every step can use only operations that preserve the transformation rule.</p>
+<p>MD has always had quantities of this kind: forces, velocities and dipole moments are arrows, and when the system rotates they rotate with it. This route makes the intermediate features of the network arrows of the same kind. The simplest one is the sum of the unit vectors pointing to the neighbors, \(\sum_j\hat r_{ij}\): it takes a single sum over the neighbors, so its cost is proportional to the number of neighbors, yet its squared length equals the sum of the cosines of the angles between all pairs of neighbors. The angular information is therefore already in it, with no need to enumerate triplets as in Section 11A. Features that carry direction can also be passed on from layer to layer, taking information about local orientation to places farther away. <span class="source">(Schütt et al. 2021, §III.3 and Table 1, <a href="https://arxiv.org/abs/2102.03150">arXiv:2102.03150</a>)</span></p>
+<p>The formal requirement is that every layer is equivariant: if the whole system is transformed first (the positions become \(Q\vec r_i+\vec t\) and the input vector features are multiplied by \(Q\)) and then passed through the layer, the output scalar features \(h_i\) are unchanged and the output vector features \(\vec v_i\) (a symbol new to this section; each channel is a three-dimensional vector) are likewise multiplied by \(Q\). If every layer satisfies this, so does the whole network. <span class="source">(Duval et al. 2023, the Overview of §5, <a href="https://arxiv.org/abs/2312.07511">arXiv:2312.07511</a>; that layerwise equivariance implies equivariance of the whole is in Thomas et al. 2018, §3, <a href="https://arxiv.org/abs/1802.08219">arXiv:1802.08219</a>)</span> The simplest layer that satisfies it comes from EGNN, which treats the positions themselves as the vectors to be updated:</p>
+$$m_{ij}=\psi\big(h_i,\,h_j,\,r_{ij}^2,\,e_{ij}\big),\qquad \vec r_i^{\,\prime}=\vec r_i+C\sum_{j\ne i}\vec r_{ij}\,\phi_r(m_{ij}),\qquad h_i'=\phi\Big(h_i,\ \sum_{j\ne i}m_{ij}\Big).$$
+<p>The only geometric input of \(\psi\) is the distance, so \(m_{ij}\) is an invariant; \(\phi_r\) reduces it to a single number, which multiplies the relative position \(\vec r_{ij}\). When the system is rotated, every \(\vec r_{ij}\) becomes \(Q\vec r_{ij}\) while the coefficients stay the same, so the sum as a whole acquires a factor \(Q\); the translation cancels in \(\vec r_{ij}\) and survives only in the leading \(\vec r_i\). Hence the new positions are equivariant and the new scalars are invariant. \(C=1/(n-1)\) is a normalization constant. <span class="source">(Satorras et al. 2021, Eq. 3–6, <a href="https://arxiv.org/abs/2102.09844">arXiv:2102.09844</a>; the same set of equations appears in Bronstein et al. 2021, §5.5, <a href="https://arxiv.org/abs/2104.13478">arXiv:2104.13478</a>, and in Veličković 2023, Eq. 12–13, <a href="https://arxiv.org/abs/2301.08210">arXiv:2301.08210</a>. The original writes positions as \(\mathbf x_i\), and \(\psi\), \(\phi\), \(\phi_r\) as \(\phi_e\), \(\phi_h\), \(\phi_x\))</span></p>
+<p>This layer applies arbitrary networks to the scalars and does nothing to the vectors except multiply them by scalars and sum them, and that is the general rule on this route. The available operations are mainly these: any nonlinearity on scalars, multiplying a vector by a scalar, linear combinations of vectors, and the inner product of two vectors, which gives a scalar. Applying a ReLU to each of the three components of a vector separately is not allowed, because the result depends on how the coordinate axes are chosen. EGNN updates the positions directly (one experiment of the original predicts the motion of a many-body system). PaiNN, which is used for interatomic potentials, does not move the atoms; it stores an additional set of vector features \(\vec v_i\) on every atom (initialized to zero) and updates them by the same rules. <span class="source">(Schütt et al. 2021, §III.2 and Eq. 7–10; Duval et al. 2023, §5.1)</span></p>
+<p>Vectors are not the only quantities that carry direction. Multiplying the components of two vectors \(\vec a\) and \(\vec b\) pairwise gives a \(3\times3\) matrix \(M=\vec a\,\vec b^\top\), which transforms under rotation as \(M\mapsto QMQ^\top\) (the stress tensor in MD transforms in the same way), so that its nine components mix with one another. Split it into three parts: the trace (one number, equal to \(\vec a\cdot\vec b\), unaffected by rotation), the antisymmetric part (three independent components, corresponding to \(\vec a\times\vec b\), which transform like a vector under rotation), and the symmetric traceless part (five independent components, which mix only among themselves). Under rotation the three parts never mix with each other. <span class="source">(Duval et al. 2023, §5.2 Eq. 29–30; the stress example is added by these notes)</span></p>
+<div class="definition">Representation and irreducible representation: a kind of feature together with the rule for how it changes under rotation is called a representation of the rotation group; parts like those above, which cannot be split any further, are called irreducible representations. The irreducible representations of rotations in three dimensions are labeled by a non-negative integer \(\ell\), and the one of degree \(\ell\) has \(2\ell+1\) components: \(\ell=0\) is a scalar, \(\ell=1\) is a vector, and \(\ell=2\) is the five components above. A rotation \(Q\) acts on a feature of degree \(\ell\) by multiplication with a \((2\ell+1)\times(2\ell+1)\) matrix \(\mathcal D^\ell(Q)\), called the Wigner D-matrix; in a suitable basis \(\mathcal D^0=1\) and \(\mathcal D^1=Q\).</div>
+<p>Equivariant networks based on spherical harmonics store the features of each atom in blocks by \(\ell\): \(h_{i,\ell}\) is the part of degree \(\ell\), and under rotation \(h_{i,\ell}\mapsto\mathcal D^\ell(Q)\,h_{i,\ell}\). Building a layer needs two more tools. The first is the spherical harmonics \(Y_\ell^m\), functions defined on directions (the angular parts of the atomic orbitals s, p and d are the spherical harmonics with \(\ell=0,1,2\); this correspondence is added by these notes). The \(2\ell+1\) functions with the same \(\ell\), arranged in a column, are written \(Y_\ell(\hat r)\); they satisfy \(Y_\ell(Q\hat r)=\mathcal D^\ell(Q)\,Y_\ell(\hat r)\), which is exactly what turns a direction into a feature of degree \(\ell\). \(Y_0\) is a constant, \(Y_1(\hat r)\) is proportional to \(\hat r\), and the larger \(\ell\) is, the finer the angular resolution. The second is the Clebsch-Gordan coefficients: when the components of a feature of degree \(\ell_1\) and a feature of degree \(\ell_2\) are multiplied pairwise, the resulting numbers do not belong to any single degree, but this fixed set of coefficients recombines them into one block for each \(\ell_3=|\ell_1-\ell_2|,\dots,\ell_1+\ell_2\); the inner product and the cross product above are the two blocks \(\ell_3=0\) and \(1\) for \(\ell_1=\ell_2=1\). The message is written as:</p>
+$$m_{i,\ell_3}=\sum_{j\in\mathcal N(i)}\ \sum_{\ell_1,\ell_2}w_{\ell_1\ell_2\ell_3}(r_{ij})\ \big[\,Y_{\ell_1}(\hat r_{ij})\otimes h_{j,\ell_2}\,\big]_{\ell_3}.$$
+<p>\(\otimes\) is the pairwise product of components (the tensor product), and \([\cdot]_{\ell_3}\) means extracting the block of degree \(\ell_3\) with the Clebsch-Gordan coefficients. Direction enters only through the spherical harmonics, and all the learnable parameters of the filter are in the radial functions \(w_{\ell_1\ell_2\ell_3}\), which act on the radial-basis expansion of the distance just like the \(w\) of Section 11A; if only \(\ell_1=\ell_2=\ell_3=0\) is kept, the layer falls back to a distance-only layer like that of SchNet. Nonlinearities are applied only to the \(\ell=0\) blocks; a block with \(\ell\ge1\) can only be multiplied as a whole by a coefficient computed from scalars. The energy is read out from the \(\ell=0\) block of the last layer, and the forces are again obtained from the gradient. An early model with layers of this kind is Tensor Field Networks, and NequIP applies them to interatomic potentials. MACE takes the tensor product of the aggregated message with itself, so that one message involves several neighbors at once (four-body), and two layers are enough. These operations are provided by the e3nn library. <span class="source">(Thomas et al. 2018, §3.3 and Eq. 2–3; Batzner et al. 2022, Eq. 4 and Eq. 8, <a href="https://arxiv.org/abs/2101.03164">arXiv:2101.03164</a>; Duval et al. 2023, Eq. 32–33, 39, 42–43, 45; Batatia et al. 2022, <a href="https://arxiv.org/abs/2206.07697">arXiv:2206.07697</a>. The papers write the degree as \(l\) or \(L\), and their sign conventions for the relative position are not all the same; the equation above omits channel indices and parity labels)</span></p>
+<pre><code>def coord_model(self, coord, edge_index, coord_diff, edge_feat):
+    row, col = edge_index
+    trans = coord_diff * self.coord_mlp(edge_feat)
+    if self.coords_agg == 'sum':
+        agg = unsorted_segment_sum(trans, row, num_segments=coord.size(0))
+    elif self.coords_agg == 'mean':
+        agg = unsorted_segment_mean(trans, row, num_segments=coord.size(0))
+    else:
+        raise Exception('Wrong coords_agg parameter' % self.coords_agg)
+    coord = coord + agg
+    return coord</code></pre>
+<p class="source">Source: <a href="https://github.com/vgsatorras/egnn/blob/e9ca6c0c3e1d30a7598efbd66034121b4af8dccc/models/egnn_clean/egnn_clean.py#L72-L82">vgsatorras/egnn, models/egnn_clean/egnn_clean.py, lines 72 to 82</a>, commit e9ca6c0c3e1d30a7598efbd66034121b4af8dccc (the official implementation by the EGNN authors, MIT license).</p>
+<p>This excerpt implements the position update among the EGNN equations. <code>coord</code> holds all \(\vec r_i\), <code>coord_diff</code> is \(\vec r_{ij}\) (<code>row</code> is the receiver \(i\)), <code>edge_feat</code> is \(m_{ij}\), <code>coord_mlp</code> is \(\phi_r\), and the default <code>'mean'</code> aggregation corresponds to the constant \(C\). In the <code>forward</code> method of the same class, <code>coord_diff</code> is first turned into the squared distance <code>radial</code>, and only <code>radial</code> and the scalar features enter the MLP that computes <code>edge_feat</code>; the vector <code>coord_diff</code> is only ever multiplied by a scalar and summed, and never passes through a nonlinearity.</p>
+<figure>
+  <img src="https://arxiv.org/html/2102.03150v4/dirprop.svg" alt="Two arrangements of a chain of four atoms: on the left, with angles, the two arrangements have the same representation; on the right, with direction vectors, they can be distinguished">
+  <figcaption>Four atoms form an equally spaced chain; the dashed circles are the cutoff, and only adjacent atoms are neighbors. Left half: in the two different arrangements, the blue atom and the red atom each see exactly the same distances and the same angle \(\alpha\), so message passing that uses only distances and angles cannot tell the arrangements apart. Right half: when direction vectors are stored on the atoms instead, the blue atom obtains different vectors in the two arrangements (\([-r_x,-r_y]\) versus \([r_x,-r_y]\)), so they can be distinguished. <span class="source">(Schütt et al., 2021, Fig. 1, <a href="https://arxiv.org/html/2102.03150v4">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<figure>
+  <img src="https://arxiv.org/html/2312.07511v2/spherical_tensor_lists.svg" alt="The spherical-harmonic features on one atom drawn as a three-level pyramid with 1, 3 and 5 components per level, with the channels along the depth direction">
+  <figcaption>Far left: all the features on one atom arranged in levels by degree; from top to bottom the three levels have 1, 3 and 5 components (tensor components), and the depth direction is the channels. The three panels to the right are slices of it; the second, for example, is the vector part of all channels. The figure writes the degree as \(l\), which is \(\ell\) in these notes, and \(\vec{\mathbf H}_i^{(l)}\) corresponds to \(h_{i,\ell}\). <span class="source">(Duval et al., 2023, Fig. 18, <a href="https://arxiv.org/html/2312.07511v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<figure>
+  <img src="https://arxiv.org/html/2312.07511v2/axes.svg" alt="Families of geometric GNNs placed on axes of the tensor order of the features (horizontal) and the body order of the messages in one layer (vertical)">
+  <figcaption>Where the two routes sit relative to each other. The horizontal axis is the tensor order \(l\) of the features (\(\ell\) in these notes), and the vertical axis is the body order of the messages in one layer. The invariant models, in green, are all in the column \(l=0\) and gain expressive power by moving up: SchNet uses distances, DimeNet adds angles, and further up come dihedral angles. The equivariant models, in blue and red, move to the right: E(n)-GNN (that is, EGNN) and PaiNN are at \(l=1\), and TFN and others at \(l\ge1\); MACE moves in both directions. Purple marks models that do not enforce the symmetry in their architecture, and the third axis is the number of layers. <span class="source">(Duval et al., 2023, Fig. 9, <a href="https://arxiv.org/html/2312.07511v2">source</a>, accessed 2026-12-24)</span></figcaption>
+</figure>
+<p>What this route gives is a representation that carries direction inside the layers: angular information enters at a cost proportional to the number of neighbors, direction can be passed across layers, and vector and tensor properties can be read out directly from the blocks with \(\ell\ge1\). The cost is that every operation is restricted, and the computation and GPU memory needed for tensor products grow quickly with \(\ell\); Duval et al. write that most models use only \(\ell_{\max}=1\) or 2. Truncating at a finite \(\ell\) is also not a complete description. <span class="source">(Duval et al. 2023, §5.3.1 footnote 38 and final paragraph; Schütt et al. 2021, §III.3)</span></p>
+<p>As to which does better on real benchmarks, the sources report the following numbers. NequIP switches the blocks with \(\ell\gt0\) on and off within the same network: on a dataset of water, with training sets of 10 to 1000 configurations, the force errors for \(\ell\in\{1,2,3\}\) are all lower than for \(\ell=0\), and the learning curves are steeper as well; Duval et al. caution that these models were evaluated on the same system they were trained on. <span class="source">(Batzner et al. 2022, §II.2 Fig. 7; Duval et al. 2023, §5.3.2)</span> For PaiNN, removing all vector features on the aspirin trajectory of MD17, with the number of parameters kept roughly the same, raises the mean absolute error of the forces from 0.371 to 1.194 kcal/mol/Å. <span class="source">(Schütt et al. 2021, Table 4)</span> On the other hand, the authors of MACE report that using invariant messages only, but raising the body order to four, gives an accuracy close to that of a highly accurate two-body equivariant model, and they describe raising the body order and adding equivariant features as two ways of improving on two-body invariant models. <span class="source">(Batatia et al. 2022, §5.1 Fig. 2)</span></p>
+<p>The disagreement has two levels. The first is whether higher-order tensors are worth it: Duval et al. consider them more expressive in theory, but tensor products are memory-hungry and slow, and the practical benefit is not yet clear. The second is whether the symmetry should be hard-wired into the architecture at all: there is a class of “unconstrained” networks that do not enforce E(3) symmetry and satisfy it approximately, through data augmentation or by first bringing the input into a canonical orientation. Duval et al. list the question of when strict enforcement is needed as open, and conjecture that tasks such as MD, in which errors accumulate, have a greater need for strict symmetry. <span class="source">(Duval et al. 2023, §6, §8.1)</span></p>
+<p class="next">This completes the two routes that split off from Section 10. It is also the last step on the map; the summary follows.</p>
+</section>
+
+<!-- ANCHOR: new sections go directly above this line -->
+
+<!-- ============ 4. SUMMARY (always last; the table exists from the first chunk) ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>Where neighbor weights come from</th><th>Aggregation</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#s2">Template (§2)</a></td><td>not comparable: no separate weight</td><td>any order-independent operation</td></tr>
+    <tr><td><a href="#s3">GCN</a></td><td>constant from the degrees</td><td>sum (including the self-loop)</td></tr>
+    <tr><td><a href="#s4">GAT</a></td><td>learned scalar, additive score</td><td>weighted sum over neighbors</td></tr>
+    <tr><td><a href="#s5">Transformer</a></td><td>learned scalar, scaled dot product</td><td>weighted sum over all nodes</td></tr>
+    <tr><td><a href="#s6">GraphSAGE</a></td><td>mean aggregator: all equal</td><td>mean or max over the sample</td></tr>
+    <tr><td><a href="#s7">GIN</a></td><td>no weights</td><td>sum</td></tr>
+    <tr><td><a href="#s8">Graph Networks</a></td><td>not fixed by the framework</td><td>three aggregations, free choice</td></tr>
+    <tr><td><a href="#s9">GAE/VGAE</a></td><td>not comparable: training objective</td><td>not comparable: same reason</td></tr>
+    <tr><td><a href="#s11A">Invariant route</a></td><td>learnable function of distance</td><td>sum</td></tr>
+    <tr><td><a href="#s11B">Equivariant route</a></td><td>function of distance × direction</td><td>sum or mean</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>State updated in each layer</th><th>Symmetry guaranteed</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#s2">Template (§2)</a></td><td>nodes</td><td>permutation equivariance</td></tr>
+    <tr><td><a href="#s3">GCN</a></td><td>nodes</td><td>permutation equivariance</td></tr>
+    <tr><td><a href="#s4">GAT</a></td><td>nodes</td><td>permutation equivariance</td></tr>
+    <tr><td><a href="#s5">Transformer</a></td><td>nodes</td><td>permutation equivariance</td></tr>
+    <tr><td><a href="#s6">GraphSAGE</a></td><td>nodes</td><td>permutation equivariance (not LSTM)</td></tr>
+    <tr><td><a href="#s7">GIN</a></td><td>nodes</td><td>permutation equivariance</td></tr>
+    <tr><td><a href="#s8">Graph Networks</a></td><td>edges, nodes, global</td><td>permutation equivariance</td></tr>
+    <tr><td><a href="#s9">GAE/VGAE</a></td><td>not comparable: set by encoder</td><td>set by the encoder</td></tr>
+    <tr><td><a href="#s11A">Invariant route</a></td><td>nodes (DimeNet: directed edges)</td><td>also E(3): features invariant</td></tr>
+    <tr><td><a href="#s11B">Equivariant route</a></td><td>scalar, vector, tensor features</td><td>also E(3): features equivariant</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="scroll-wrapper">
+<table>
+  <thead><tr><th>Method</th><th>Relation to the template (§2)</th><th>Cost or open problem</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#s2">Template (§2)</a></td><td>the template itself</td><td>one layer passes one hop only</td></tr>
+    <tr><td><a href="#s3">GCN</a></td><td>special case (convolutional)</td><td>ignores features; full-graph training</td></tr>
+    <tr><td><a href="#s4">GAT</a></td><td>special case (attentional)</td><td>still only along the given edges</td></tr>
+    <tr><td><a href="#s5">Transformer</a></td><td>special case of Section 4</td><td>\(n^2\) cost; graph structure lost</td></tr>
+    <tr><td><a href="#s6">GraphSAGE</a></td><td>special case</td><td>sampling introduces variance</td></tr>
+    <tr><td><a href="#s7">GIN</a></td><td>special case; reaches 1-WL bound</td><td>does not go beyond the bound</td></tr>
+    <tr><td><a href="#s8">Graph Networks</a></td><td>generalization</td><td>every edge stores a state</td></tr>
+    <tr><td><a href="#s9">GAE/VGAE</a></td><td>combination: layer plus objective</td><td>decoder scores \(n^2\) pairs</td></tr>
+    <tr><td><a href="#s11A">Invariant route</a></td><td>a choice: invariant inputs only</td><td>invariants fixed in advance</td></tr>
+    <tr><td><a href="#s11B">Equivariant route</a></td><td>a choice: restricted operations</td><td>tensor products costly as \(\ell\) grows</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="source">The same set of methods is listed in three tables because table cells do not wrap in this template and one table cannot hold seven columns. Each cell holds keywords only; the full statements and their sources are in the last paragraph of the body of the corresponding section. Section 10 is the symmetry requirement itself, not a method, so it has no row. “Not comparable” means that the question asked by the column does not apply to that row. In the symmetry column, “also E(3)” means permutation equivariance plus the stated behavior of the features under E(3). The tables do not rank the methods: as to which method does better on a specific task, the sections report only the numbers given in the sources.</p>
+<!-- ANCHOR: wrap-up goes below this line when the map is finished:
+     h3 Unified view, or what separates the routes / h3 From the basics to real systems (dl.systems) /
+     h3 Common confusions / h3 What to read next -->
+
+<h3>A unified view</h3>
+<p>Except for Section 9, all the methods share the skeleton of Section 2: every node aggregates the messages sent by its neighbors in an order-independent way and then updates itself. The methods differ in only three choices: what the message depends on (a fixed constant, a learned scalar, an arbitrary vector, a quantity that carries direction), who the neighbors are (the given edges, a sampled subset, all nodes, the atoms within a cutoff radius), and what carries state (the nodes only, or the edges and a global state as well). Symmetry comes in two levels along one line: permutation symmetry (Section 1) holds for all the methods; graphs with coordinates add E(3) symmetry (Section 10), and 11A and 11B are two ways of satisfying it. Section 9 is not on this line: what it changes is the training objective, and its encoder can be any of the earlier layers.</p>
+
+<h3>From the basics to real systems</h3>
+<dl class="systems">
+  <dt>PinSage</dt>
+  <dd>The form of the layer is the same as in Section 6 (the neighbors are aggregated into one vector, which is concatenated with the node’s own representation, passed through a fully connected layer and then normalized). On top of this it adds four things. Neighbors are chosen by importance: several short random walks are run from a node and the nodes visited most often are taken as its neighbors, in place of the uniform sampling of Section 6; these neighbors are not necessarily directly connected to the node. The visit counts serve as weights in the aggregation: the weights are computed from the graph structure and not learned, which is closer to the fixed weights of Section 3 than to the attention of Section 4. The training objective becomes a ranking loss: the inner product of a related pair of pins should be higher than that of an unrelated pair, with negative examples going from easy to hard. On the engineering side, sampling and computation are separated: CPUs sample the neighbors and fetch the features, GPUs only run the model, and after training the vectors of all nodes are computed in bulk. <span class="source">(Ying et al. 2018, §3, <a href="https://arxiv.org/abs/1806.01973">arXiv:1806.01973</a>)</span></dd>
+  <dt>GraphCast</dt>
+  <dd>It uses one configuration of the GN block of Section 8: only the edge update and the node update, no global state, sum aggregation, and a residual connection after every update. On top of this it adds three things. An encode, process, decode structure: one layer first maps the data on the latitude–longitude grid onto a mesh on the sphere, 16 layers of message passing run on that mesh, and one layer maps the result back to the latitude–longitude grid; this is a composition of the blocks of Section 8 placed end to end. The graph is constructed, not given by the data: an icosahedron is refined level by level and the edges of every level are kept, so that the long edges let information travel far within a few steps. This addresses the same long-range problem that Section 5 addresses with a complete graph and Section 8 with a global state; the paper says that full connectivity is infeasible on a million grid points because of the quadratic cost. Autoregression and multi-step training: the model outputs the increment relative to the previous time step, and during training its own predictions are fed back in. <span class="source">(Lam et al. 2023, main text and supplementary materials §3–4, <a href="https://arxiv.org/abs/2212.12794">arXiv:2212.12794</a>)</span></dd>
+  <dt>GNoME</dt>
+  <dd>The network itself is the block of Section 8 with the inputs of Section 11A: nodes are embedded by atomic species, edges are created by a cutoff radius (4.0 Å for the structural models) and embedded by interatomic distance, and there is in addition a global feature connected to all nodes; the node, edge and global states are updated layer by layer, and after 3 to 6 layers the energy is read out from the global vector. What is added on top is mostly outside the network. Active learning: the models screen candidate structures, DFT computes the energies of the selected ones, and the results both verify the predictions and are fed back to train the next round, six rounds in all. Uncertainty is estimated with an ensemble of several models. The candidate structures are supplied by dedicated generation methods (substituting elements in known structures, random structure search). In addition, the paper uses the relaxation trajectories accumulated in this process to pretrain a NequIP potential, which belongs to the equivariant route of Section 11B. <span class="source">(Merchant et al. 2023, main text and the Methods subsections “Graph networks” and “Training structural and composition models”, <a href="https://www.nature.com/articles/s41586-023-06735-9">doi:10.1038/s41586-023-06735-9</a>)</span></dd>
+  <dt>MACE-MP-0</dt>
+  <dd>It is the MACE mentioned at the end of Section 11B: two layers of message passing, with four-body messages in each layer, directions expanded in spherical harmonics up to \(\ell=3\), and the features passed between layers kept up to \(\ell=1\). On top of Sections 10 to 11B it adds the following. The radial part uses a cutoff radius of 6 Å; the distance is expanded in 10 Bessel functions multiplied by a smooth polynomial cutoff, which corresponds to the radial-basis expansion of Section 11A and the smooth cutoff of Section 10. A ZBL pair potential is added at short range, which guarantees repulsion when atoms come very close to each other. The energy is a sum of per-atom contributions, and forces and stresses are obtained by differentiating the energy (Section 10). What really makes it “general-purpose” is the data: it is trained on the structural relaxation trajectories of the Materials Project (MPtrj), and a single model covers 89 elements. Where needed it can be fine-tuned on a small amount of specialized data, and the documentation also provides an optional D3 dispersion correction. <span class="source">(Batatia et al. 2023, Methods, <a href="https://arxiv.org/abs/2401.00096">arXiv:2401.00096</a>; the <a href="https://mace-docs.readthedocs.io/en/latest/guide/foundation_models.html">Foundation models page</a> of the MACE documentation, accessed 2026-12-23. That page shows that since version 0.3.10 the default model has been the later MACE-MPA-0)</span></dd>
+</dl>
+
+<h3>Common confusions</h3>
+<p>What invariance and equivariance each refer to. Equivariance does not mean “the output is unaffected by the numbering”; it means “the rows of the output are permuted along with the numbering”. Every intermediate layer of a network is equivariant, and only the final readout of a graph-level task turns this into invariance; a node-level task needs equivariance from beginning to end (Sections 1 and 2). The E(3) case is exactly parallel: the energy is invariant, and the forces are equivariant (Section 10).</p>
+<p>The “convolutional” in the name of GCN and the “spectral” in its derivation easily suggest that it performs a Fourier transform on the graph at run time. What it actually computes is just a multiplication from the left by a sparse matrix \(\hat A\) prepared before training, that is, a weighted sum over neighbors with fixed weights. The weights of the symmetric normalization do not in general sum to 1, so it is not strictly a mean over neighbors either (Section 3).</p>
+<p>“A Transformer is a GAT on the complete graph” is a statement about structure, not about formulas. What is the same is the skeleton: a weighted sum of the features of other nodes, with scalar weights that depend on the features. What differs is the scoring function: additive in the GAT paper, a scaled dot product in the Transformer. Joshi (2025) also writes GAT in dot-product form for the sake of comparison; that is not the formula of the GAT paper (Sections 4 and 5). Moreover, a “graph Transformer” is not the same thing as “attention on the complete graph”: in the model of Dwivedi and Bresson, attention is still computed among neighbors, and the graph structure enters additionally through positional encodings.</p>
+<p>“GIN is the most powerful GNN” is easily read as saying that it performs best or has broken through the limit. The accurate statement is this: among networks that aggregate over neighbors, its distinguishing power reaches the upper bound, 1-WL; and the bound holds for GCN, GAT and GraphSAGE as well. Distinguishing power means that suitable parameters exist, not that training is certain to find them, nor that generalization is better. And “passing the WL test” does not mean “isomorphic”; it is only a necessary condition (Section 7).</p>
+<p>“The invariant route” does not mean that the model cannot produce equivariant forces. What is invariant are the features inside the layers and the output energy; the force is the negative gradient of the energy with respect to the coordinates and is automatically equivariant (Section 10). The difference between 11A and 11B is whether the features inside the layers carry direction; the two routes are parallel, and neither is a fix of the other (Sections 11A and 11B).</p>
+
+<h3>What to read next</h3>
+<p>In reading order. Start with two introductions: Sanchez-Lengeling et al. 2021, <a href="https://distill.pub/2021/gnn-intro/">A Gentle Introduction to Graph Neural Networks</a> (with interactive figures), and Veličković 2023, <a href="https://arxiv.org/abs/2301.08210">Everything is Connected: Graph Neural Networks</a> (a short survey, and the source of the division used in steps 2 to 5 of these notes).</p>
+<p>Then read the original papers in the order of these notes: Gilmer et al. 2017, <a href="https://arxiv.org/abs/1704.01212">Neural Message Passing for Quantum Chemistry</a> (Section 2); Kipf and Welling 2017, <a href="https://arxiv.org/abs/1609.02907">Semi-Supervised Classification with Graph Convolutional Networks</a> (Section 3); Veličković et al. 2018, <a href="https://arxiv.org/abs/1710.10903">Graph Attention Networks</a> (Section 4), followed by Joshi 2025, <a href="https://arxiv.org/abs/2506.22084">Transformers are Graph Neural Networks</a> (Section 5); Hamilton et al. 2017, <a href="https://arxiv.org/abs/1706.02216">Inductive Representation Learning on Large Graphs</a> (Section 6); Xu et al. 2019, <a href="https://arxiv.org/abs/1810.00826">How Powerful are Graph Neural Networks?</a> (Section 7); Battaglia et al. 2018, <a href="https://arxiv.org/abs/1806.01261">Relational inductive biases, deep learning, and graph networks</a> (Section 8); Kipf and Welling 2016, <a href="https://arxiv.org/abs/1611.07308">Variational Graph Auto-Encoders</a> (Section 9).</p>
+<p>For interatomic potentials, after Sections 10 to 11B read the survey first, Duval et al. 2023, <a href="https://arxiv.org/abs/2312.07511">A Hitchhiker’s Guide to Geometric GNNs for 3D Atomic Systems</a>, and then three original papers: Schütt et al. 2017, <a href="https://arxiv.org/abs/1706.08566">SchNet</a> (invariant route); Batzner et al. 2022, <a href="https://arxiv.org/abs/2101.03164">NequIP</a>; Batatia et al. 2022, <a href="https://arxiv.org/abs/2206.07697">MACE</a> (equivariant route).</p>
+<p>Finally, for a unified perspective, read §4.1 and §5.3 to §5.5 of Bronstein et al. 2021, <a href="https://arxiv.org/abs/2104.13478">Geometric Deep Learning</a>.</p>
+</section>
+
+<!-- Draws the roadmap map and builds the side contents list from the roadmap list. Keep it as it is. -->
+<script>
+/* Builds two things from what is already on the page, so the notes themselves need no extra markup:
+   1. the roadmap drawn as a map, from the nested list ol.roadmap;
+   2. a side table of contents that follows the reader. */
+(function () {
+  'use strict';
+  var zh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
+  var road = document.querySelector('ol.roadmap');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function child(parent, sel) {
+    for (var i = 0; i < parent.children.length; i++) if (parent.children[i].matches(sel)) return parent.children[i];
+    return null;
+  }
+  function info(li) {
+    var title = child(li, '.rm-title'), num = child(li, '.rm-num'), relBox = child(li, '.rm-rel');
+    var sentence = '';
+    if (relBox) {
+      var copy = relBox.cloneNode(true), tag = child(copy, '.rel');
+      if (tag) copy.removeChild(tag);
+      sentence = copy.textContent.replace(/\s+/g, ' ').trim();
+    }
+    return {
+      done: li.classList.contains('done'), href: title ? title.getAttribute('href') : null,
+      num: num ? num.textContent.trim() : '', titleHTML: title ? title.innerHTML : '',
+      rel: relBox ? child(relBox, '.rel') : null, sentence: sentence, sub: child(li, 'ol')
+    };
+  }
+
+  /* ---------- 1. the roadmap as a map ---------- */
+  function makeNode(it) {
+    var linked = it.done && it.href;
+    var n = el(linked ? 'a' : 'div', 'rmap-node ' + (it.done ? 'done' : 'todo'));
+    if (linked) n.setAttribute('href', it.href);
+    if (it.rel) n.appendChild(it.rel.cloneNode(true));
+    n.appendChild(el('span', 'rmap-num', it.num));
+    var t = el('span', 'rmap-title');
+    t.innerHTML = it.titleHTML;
+    n.appendChild(t);
+    n.appendChild(el('span', 'rmap-state', it.done ? '\u25CF' : '\u25CB'));
+    if (it.sentence) n.title = it.sentence;
+    return n;
+  }
+  function makeColumn(lis) { /* steps in order, top to bottom */
+    var col = { el: el('div', 'rmap-col'), blocks: [] };
+    lis.forEach(function (li) {
+      var it = info(li), n = makeNode(it);
+      col.el.appendChild(n);
+      col.blocks.push({ node: n });
+      if (it.sub) {
+        var f = makeFork(it.sub);
+        col.el.appendChild(f.el);
+        col.blocks.push(f);
+      }
+    });
+    return col;
+  }
+  function makeFork(ol) { /* an item tagged alt opens a new route; the items after it continue that route */
+    var routes = [], cur = null;
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var rel = info(li).rel;
+      if (!cur || (rel && rel.classList.contains('alt'))) { cur = []; routes.push(cur); }
+      cur.push(li);
+    });
+    var f = { el: el('div', 'rmap-fork'), cols: routes.map(makeColumn) };
+    f.cols.forEach(function (c) { f.el.appendChild(c.el); });
+    return f;
+  }
+  function tails(col) {
+    var last = col.blocks[col.blocks.length - 1];
+    if (last.node) return [last.node];
+    return last.cols.reduce(function (all, c) { return all.concat(tails(c)); }, []);
+  }
+  function edgesOf(col, out) {
+    col.blocks.forEach(function (b, i) {
+      var next = col.blocks[i + 1];
+      if (b.cols) b.cols.forEach(function (c) { edgesOf(c, out); });
+      if (!next) return;
+      if (b.node && next.node) out.push([b.node, next.node]);
+      else if (b.node) next.cols.forEach(function (c) { out.push([b.node, c.blocks[0].node]); });
+      else b.cols.forEach(function (c) { tails(c).forEach(function (t) { out.push([t, next.node, b.el]); }); });
+    });
+    return out;
+  }
+  function draw(map, svg, edges) {
+    var box = map.getBoundingClientRect();
+    svg.setAttribute('width', map.scrollWidth);
+    svg.setAttribute('height', map.scrollHeight);
+    var paths = edges.map(function (e) {
+      var a = e[0].getBoundingClientRect(), b = e[1].getBoundingClientRect();
+      var tag = child(e[1], '.rel'), top = tag ? Math.min(tag.getBoundingClientRect().top, b.top) : b.top;
+      var x1 = (a.left + a.width / 2 - box.left).toFixed(1), y1 = (a.bottom - box.top).toFixed(1);
+      var x2 = (b.left + b.width / 2 - box.left).toFixed(1), y2 = (top - box.top - 2).toFixed(1);
+      var yj = e[2] ? (e[2].getBoundingClientRect().bottom - box.top).toFixed(1) : y1; /* a branch drops to the fork's bottom first */
+      var ym = ((parseFloat(yj) + parseFloat(y2)) / 2).toFixed(1);
+      return '<path d="M' + x1 + ' ' + y1 + ' L' + x1 + ' ' + yj + ' C' + x1 + ' ' + ym + ' ' + x2 + ' ' + ym + ' ' + x2 + ' ' + y2 +
+        '" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#rmap-arrow)"/>';
+    });
+    svg.innerHTML = '<defs><marker id="rmap-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+      '<path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>' + paths.join('');
+  }
+  if (road && road.children.length) {
+    var trunk = makeColumn(Array.prototype.slice.call(road.children));
+    var fig = el('div', 'rmap-fig'), scroll = el('div', 'rmap-scroll'), map = el('div', 'rmap');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rmap-edges');
+    svg.setAttribute('aria-hidden', 'true');
+    map.setAttribute('role', 'group');
+    map.setAttribute('aria-label', zh ? '路线图' : 'Roadmap');
+    map.appendChild(svg);
+    map.appendChild(trunk.el);
+    scroll.appendChild(map);
+    fig.appendChild(scroll);
+    fig.appendChild(el('p', 'source rmap-legend', zh
+      ? '\u25CF 已写　\u25CB 未写　箭头末端的标签是这一步与上一步的关系，完整说明见下面的列表。'
+      : '\u25CF written  \u25CB upcoming. The tag at the end of each arrow is the relation to the step before; the list below has the full sentence.'));
+    road.parentNode.insertBefore(fig, road);
+    var edges = edgesOf(trunk, []);
+    var redraw = function () { draw(map, svg, edges); };
+    redraw();
+    if (window.ResizeObserver) { /* fonts and math change the box sizes after load */
+      var ro = new ResizeObserver(redraw);
+      ro.observe(map);
+      Array.prototype.forEach.call(map.querySelectorAll('.rmap-node'), function (n) { ro.observe(n); });
+    }
+    window.addEventListener('resize', redraw);
+    window.addEventListener('load', redraw);
+  }
+
+  /* ---------- 2. the side table of contents ---------- */
+  var nav = el('nav', 'toc'), top = el('ol'), targets = [];
+  nav.setAttribute('aria-label', zh ? '目录' : 'Contents');
+  nav.appendChild(el('p', 'toc-head', zh ? '目录' : 'Contents'));
+  nav.appendChild(top);
+  function entry(href, num, html, linked) {
+    var li = el('li'), a = el(linked ? 'a' : 'span', linked ? '' : 'todo');
+    if (linked) { a.setAttribute('href', href); targets.push(a); }
+    if (num) a.appendChild(el('span', 'toc-num', num));
+    var t = el('span');
+    t.innerHTML = html;
+    a.appendChild(t);
+    li.appendChild(a);
+    return li;
+  }
+  function heading(id) {
+    var h = document.querySelector('#' + id + ' > h2');
+    if (h) top.appendChild(entry('#' + id, '', h.innerHTML, true));
+  }
+  function steps(ol, into) {
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var it = info(li), e = entry(it.href, it.num, it.titleHTML, it.done && !!it.href);
+      into.appendChild(e);
+      if (it.sub) { var sub = el('ol'); e.appendChild(sub); steps(it.sub, sub); }
+    });
+  }
+  heading('roadmap');
+  heading('notation');
+  if (road) steps(road, top);
+  heading('summary');
+  document.body.appendChild(nav);
+
+  var btn = el('button', 'toc-toggle', zh ? '目录' : 'Contents');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  function setOpen(open) {
+    document.body.classList.toggle('toc-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function () { setOpen(!document.body.classList.contains('toc-open')); });
+  var clicked = null; /* the entry just clicked: near the end of the page the scroll cannot bring its section to the top */
+  nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { clicked = a; setOpen(false); } });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { clicked = null; }, { passive: true }); });
+  document.body.appendChild(btn);
+
+  var waiting = false;
+  function spy() { /* mark the entry of the section being read */
+    waiting = false;
+    if (!targets.length) return;
+    var line = Math.min(160, window.innerHeight * 0.3), current = targets[0];
+    targets.forEach(function (a) {
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (t && t.getBoundingClientRect().top <= line) current = a;
+    });
+    if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 2) {
+      var t = clicked && document.getElementById(clicked.getAttribute('href').slice(1));
+      current = t && t.getBoundingClientRect().top < window.innerHeight ? clicked : targets[targets.length - 1];
+    }
+    targets.forEach(function (a) { a.classList.toggle('active', a === current); });
+    var r = current.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top) nav.scrollTop -= n.top - r.top + 16;
+    else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 16;
+  }
+  window.addEventListener('scroll', function () {
+    if (!waiting) { waiting = true; window.requestAnimationFrame(spy); }
+  }, { passive: true });
+  window.addEventListener('resize', spy);
+  spy();
+})();
+</script>
+</body>
+</html>
